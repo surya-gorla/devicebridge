@@ -27,6 +27,8 @@ type sample struct {
 type report struct {
 	Target         string  `json:"target"`
 	Rate           int     `json:"requested_rps"`
+	Expected       int     `json:"expected_requests"`
+	SchedulingSecs float64 `json:"scheduling_seconds"`
 	Seconds        int     `json:"requested_seconds"`
 	Workers        int     `json:"workers"`
 	Sent           int64   `json:"sent"`
@@ -123,19 +125,28 @@ func run(target string, rate, seconds, workers int) report {
 		}()
 	}
 
-	ticker := time.NewTicker(time.Second / time.Duration(rate))
+	// Schedule in 5 ms batches to avoid relying on sub-millisecond
+	// timer ticks for local 500-2000 RPS tests. Track scheduler lag separately:
+	// an overloaded load generator is NOT proof of gateway saturation.
+	const ticksPerSecond = 200
+	ticker := time.NewTicker(time.Second / ticksPerSecond)
 	defer ticker.Stop()
 	start := time.Now()
-	deadline := start.Add(time.Duration(seconds) * time.Second)
-	for id := 1; time.Now().Before(deadline); id++ {
+	issued := 0
+	for tick := 1; tick <= seconds*ticksPerSecond; tick++ {
 		<-ticker.C
-		select {
-		case jobs <- id:
-			atomic.AddInt64(&sent, 1)
-		default:
-			atomic.AddInt64(&dropped, 1)
+		goal := rate * tick / ticksPerSecond
+		for issued < goal {
+			issued++
+			select {
+			case jobs <- issued:
+				atomic.AddInt64(&sent, 1)
+			default:
+				atomic.AddInt64(&dropped, 1)
+			}
 		}
 	}
+	schedulingSeconds := time.Since(start).Seconds()
 	close(jobs)
 	wg.Wait()
 	close(latencies)
@@ -148,7 +159,7 @@ func run(target string, rate, seconds, workers int) report {
 	elapsed := time.Since(start).Seconds()
 	completed := int64(len(values))
 	return report{
-		Target: target, Rate: rate, Seconds: seconds, Workers: workers,
+		Target: target, Rate: rate, Expected: rate*seconds, SchedulingSecs: schedulingSeconds, Seconds: seconds, Workers: workers,
 		Sent: sent, Completed: completed, Failed: failed, Dropped: dropped,
 		ElapsedSeconds: elapsed,
 		CompletedRPS:   float64(completed) / elapsed,
@@ -158,17 +169,30 @@ func run(target string, rate, seconds, workers int) report {
 	}
 }
 
+// Even a user opting into a remote target cannot exceed the 200-RPS provider
+// safety ceiling. Higher-rate mode is permitted ONLY for local loopback tests.
+func validateLimits(rate, seconds, workers int, allowRemote bool) error {
+	maxRate := 2000
+	if allowRemote {
+		maxRate = 200
+	}
+	if rate < 1 || rate > maxRate || seconds < 1 || seconds > 120 ||
+		workers < 1 || workers > 100 || rate*seconds > 24000 {
+		return errors.New("benchmark rate/duration/worker safety limits exceeded")
+	}
+	return nil
+}
+
 func main() {
 	target := flag.String("url", "http://127.0.0.1:8080/mcp", "MCP endpoint")
-	rate := flag.Int("rate", 25, "target operations per second, max 200")
+	rate := flag.Int("rate", 25, "target operations per second, max 2000 on loopback; max 200 if -allow-remote")
 	seconds := flag.Int("seconds", 10, "test duration, max 120")
 	workers := flag.Int("workers", 20, "concurrent workers, max 100")
 	allowRemote := flag.Bool("allow-remote", false, "explicitly allow external target after provider approval")
 	flag.Parse()
 
-	if *rate < 1 || *rate > 200 || *seconds < 1 || *seconds > 120 ||
-		*workers < 1 || *workers > 100 || *rate**seconds > 24000 {
-		fmt.Fprintln(os.Stderr, "benchmark rate/duration/worker limits exceeded")
+	if err := validateLimits(*rate, *seconds, *workers, *allowRemote); err != nil {
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
 	if err := validateTarget(*target, *allowRemote); err != nil {
@@ -180,7 +204,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	if r.Failed != 0 || r.Dropped != 0 {
+	if r.Failed != 0 || r.Dropped != 0 || r.SchedulingSecs > float64(*seconds)*1.05 {
 		os.Exit(1)
 	}
 }
