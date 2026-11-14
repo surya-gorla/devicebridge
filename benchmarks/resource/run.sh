@@ -7,9 +7,15 @@ PROFILE="${1:-small}"
 RATE="${BENCH_RATE:-200}"
 DURATION="${BENCH_SECONDS:-30}"
 WORKERS="${BENCH_WORKERS:-20}"
+ORDER="${BENCH_ORDER:-go-rust}"
 
 die() { echo "ERROR: $*" >&2; exit 2; }
 is_number() { [[ "$1" =~ ^[0-9]+$ ]]; }
+
+case "$ORDER" in
+  go-rust|rust-go) ;;
+  *) die "BENCH_ORDER must be go-rust or rust-go" ;;
+esac
 
 case "$PROFILE" in
   low)    CPUS="0.5"; MEM_MIB=256 ;;
@@ -68,6 +74,7 @@ echo "profile=$PROFILE cpus=$CPUS hard_memory=${MEM_MIB}MiB architecture=$ARCH r
   printf 'docker_arch=%s\n' "$ARCH"
   printf 'docker_mem_bytes=%s\n' "$VM_BYTES"
   printf 'profile=%s\n' "$PROFILE"
+  printf 'execution_order=%s\n' "$ORDER"
   printf 'cpu_cap=%s\n' "$CPUS"
   printf 'memory_cap_mib=%s\n' "$MEM_MIB"
   printf 'rate=%s\nseconds=%s\nworkers=%s\n' "$RATE" "$DURATION" "$WORKERS"
@@ -135,8 +142,13 @@ run_one() {
   (( result == 0 )) || die "benchmark generator failed for $lang; logs retained at $RUN_DIR"
 }
 
-run_one go
-run_one rust
+if [[ "$ORDER" == "go-rust" ]]; then
+  run_one go
+  run_one rust
+else
+  run_one rust
+  run_one go
+fi
 
 python3 - "$RUN_DIR" <<'PY'
 import json, pathlib, sys
