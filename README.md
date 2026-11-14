@@ -54,6 +54,19 @@ See [demo walkthrough](docs/mvp/synthetic-three-process-demo.md) and
 [restart-safe permissions decision](docs/adr/0006-durable-device-permission-state.md)
 and [new 10-check evidence](benchmarks/reports/durable-permissions-2026-11-14.md).
 
+## Local synthetic device enrollment (not account login)
+
+The Go enrollment state machine verifies a unique device's Ed25519
+private-key possession and separately verified owner approval, with
+one-time short-lived codes, wrong-account rejection, durable individual
+revocation and signed connection challenges. It does not add any real
+computer access; its sample account verifier is deliberately fake.
+
+Try `go run ./cmd/pairing-lab`; it uses disposable test records
+and opens no network listener. See
+[ADR-0007](docs/adr/0007-device-enrollment-boundary.md) and
+[verification record](benchmarks/reports/pairing-local-2026-11-14.md).
+
 ## Components
 
 - `cmd/gateway-go/`: loopback-only Go MCP legacy-protocol test gateway.

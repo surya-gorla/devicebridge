@@ -10,3 +10,10 @@
 - Use small PRs from feature branches to development; reserve main for reviewed releases.
 - Never let a connected device fall back to in-memory-only authorization state; failed, missing, locked, mismatched or corrupt replay storage must deny access.
 - A device must not silently reinitialize deleted used-grant or revoked-permission state; explicit enrollment is the only initialization path.
+- Enrollment and device revocation must use an externally validated owner identity
+  with exact issuer, audience, expiry and required scope; never accept tenant/user
+  from a request body as authenticated identity.
+- A display pairing code or AI-client login is never sufficient for device
+  enrollment; require explicit owner consent plus possession of the device key.
+- Do not expose the synthetic pairing-lab's fake account verifier on a network
+  or claim RFC 8628 compliance for its custom local demo.
