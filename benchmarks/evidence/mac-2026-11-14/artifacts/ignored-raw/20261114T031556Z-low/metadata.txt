@@ -1,0 +1,11 @@
+git_sha=9451bfb5b9d836d8e9d88a41adaa21da9982e6a4
+go_version=go version go1.27.4 darwin/arm64
+docker_arch=arm64
+docker_mem_bytes=4107141120
+profile=low
+cpu_cap=0.5
+memory_cap_mib=256
+rate=200
+seconds=10
+workers=20
+tooling=cgroup v2 hard caps; no external networking

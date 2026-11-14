@@ -1,0 +1,4 @@
+   Compiling devicebridge-gateway-rs v0.1.0 (<REPOSITORY_ROOT>/rust/crates/gateway-rs)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.56s
+     Running `target/debug/devicebridge-gateway-rs`
+DeviceBridge Rust gateway listening on 127.0.0.1:8081

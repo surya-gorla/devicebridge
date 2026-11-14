@@ -1,0 +1,1 @@
+{"target":"http://127.0.0.1:8080/mcp","requested_rps":25,"requested_seconds":3,"workers":3,"sent":75,"completed":75,"failed":0,"dropped":0,"elapsed_seconds":3.002382668,"completed_rps":24.980160190559694,"p50_ms":0.493,"p95_ms":0.788,"p99_ms":0.876}

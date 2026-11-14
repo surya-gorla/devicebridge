@@ -1,0 +1,5 @@
+run_dir=<REPOSITORY_ROOT>/benchmarks/reports/raw/20261114T031556Z-low
+profile=low cpus=0.5 hard_memory=256MiB architecture=arm64 rate=200 duration=10
+Starting constrained go: cpus=0.5 memory=256MiB
+{"target":"http://127.0.0.1:8080/mcp","requested_rps":200,"requested_seconds":43,"workers":20,"sent":8575,"completed":8575,"failed":0,"dropped":0,"elapsed_seconds":43.000769936,"completed_rps":199.4150340275898,"p50_ms":0.349,"p95_ms":0.545,"p99_ms":0.782}
+benchmarks/resource/run.sh: line 101: go_env[@]: unbound variable
