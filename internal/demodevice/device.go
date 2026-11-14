@@ -7,7 +7,6 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -15,7 +14,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
@@ -189,36 +187,7 @@ func Run(ctx context.Context, endpoint, token, fixture string, verifier *opauth.
 		if err := wsjson.Read(ctx, conn, &req); err != nil {
 			return err
 		}
-		resp := demorpc.Message{Type: "result", ID: req.ID}
-		if req.Type != "request" || len(req.ID) != 32 || len(req.Path) == 0 || len(req.Path) > 512 {
-			resp.Error = "invalid demo operation envelope"
-		} else if err := verifier.VerifyAndConsume(req.Approval, req.Operation, req.Path); err != nil {
-			// Do not reveal whether a signed grant was forged, replayed,
-			// revoked or simply scoped to another workspace.
-			resp.Error = "owner authorization denied"
-		} else {
-			switch req.Operation {
-			case demorpc.OperationList:
-				entries, err := files.ListDir(req.Path)
-				if err != nil {
-					resp.Error = "directory access denied"
-				} else {
-					resp.Entries = entries
-				}
-			case demorpc.OperationRead:
-				data, err := files.ReadFile(req.Path)
-				if err != nil || !utf8.Valid(data) {
-					resp.Error = "file access denied"
-				} else {
-					resp.Content = string(data)
-				}
-			default:
-				resp.Error = "operation not permitted"
-			}
-		}
-		if len(resp.Error) > 160 {
-			return fmt.Errorf("unbounded synthetic error")
-		}
+		resp := Execute(files, verifier, req)
 		if err := wsjson.Write(ctx, conn, resp); err != nil {
 			return err
 		}
