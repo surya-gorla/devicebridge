@@ -81,7 +81,11 @@ func handleMCP(w http.ResponseWriter, r *http.Request) {
 	}
 	var q request
 	if err := json.Unmarshal(body, &q); err != nil {
-		writeRPCStatus(w, http.StatusBadRequest, json.RawMessage("null"), nil, &rpcError{-32700, "parse error"})
+		code, message := -32700, "parse error"
+		if json.Valid(body) {
+			code, message = -32600, "invalid JSON-RPC request"
+		}
+		writeRPCStatus(w, http.StatusBadRequest, json.RawMessage("null"), nil, &rpcError{code, message})
 		return
 	}
 	if q.JSONRPC != "2.0" || q.Method == "" || !validID(q.ID) {
