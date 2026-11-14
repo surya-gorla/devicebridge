@@ -66,13 +66,13 @@ func TestReadiness(t *testing.T) {
 
 func TestLegacyTransportSecurity(t *testing.T) {
 	tests := []struct {
-		name string
+		name        string
 		contentType string
-		accept string
-		origin string
-		version string
-		payload string
-		want int
+		accept      string
+		origin      string
+		version     string
+		payload     string
+		want        int
 	}{
 		{"bad content type", "text/plain;application/json", "application/json, text/event-stream", "", "", `{"jsonrpc":"2.0","id":1,"method":"ping"}`, 415},
 		{"no accept", "application/json", "", "", "", `{"jsonrpc":"2.0","id":1,"method":"ping"}`, 406},
@@ -82,16 +82,24 @@ func TestLegacyTransportSecurity(t *testing.T) {
 		{"bad id", "application/json", "application/json, text/event-stream", "", "", `{"jsonrpc":"2.0","id":true,"method":"ping"}`, 400},
 		{"null id valid", "application/json", "application/json, text/event-stream", "", "", `{"jsonrpc":"2.0","id":null,"method":"ping"}`, 200},
 	}
-	for _,tc := range tests {
-		t.Run(tc.name,func(t *testing.T) {
-			req:=httptest.NewRequest(http.MethodPost,"http://127.0.0.1:8080/mcp", strings.NewReader(tc.payload))
-			req.Header.Set("Content-Type",tc.contentType)
-			if tc.accept!="" {req.Header.Set("Accept",tc.accept)}
-			if tc.origin!="" {req.Header.Set("Origin",tc.origin)}
-			if tc.version!="" {req.Header.Set("MCP-Protocol-Version",tc.version)}
-			rec:=httptest.NewRecorder()
-			NewHandler().ServeHTTP(rec,req)
-			if rec.Code!=tc.want {t.Fatalf("status=%d want=%d body=%s",rec.Code,tc.want,rec.Body.String())}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:8080/mcp", strings.NewReader(tc.payload))
+			req.Header.Set("Content-Type", tc.contentType)
+			if tc.accept != "" {
+				req.Header.Set("Accept", tc.accept)
+			}
+			if tc.origin != "" {
+				req.Header.Set("Origin", tc.origin)
+			}
+			if tc.version != "" {
+				req.Header.Set("MCP-Protocol-Version", tc.version)
+			}
+			rec := httptest.NewRecorder()
+			NewHandler().ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("status=%d want=%d body=%s", rec.Code, tc.want, rec.Body.String())
+			}
 		})
 	}
 }

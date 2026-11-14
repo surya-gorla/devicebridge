@@ -26,7 +26,10 @@ fn is_local_host(raw: &str) -> bool {
         return false;
     };
     let host = auth.host().trim_start_matches('[').trim_end_matches(']');
-    host == "localhost" || host.parse::<std::net::IpAddr>().is_ok_and(|ip| ip.is_loopback())
+    host == "localhost"
+        || host
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
 }
 
 fn safe_origin(headers: &HeaderMap, raw_host: &str) -> bool {
@@ -43,25 +46,42 @@ fn accepts_mcp(headers: &HeaderMap) -> bool {
     let mut json_ok = false;
     let mut sse_ok = false;
     for accept in headers.get_all(header::ACCEPT) {
-        let Ok(accept) = accept.to_str() else { continue };
+        let Ok(accept) = accept.to_str() else {
+            continue;
+        };
         for part in accept.split(',') {
             let media = part.split(';').next().unwrap_or("").trim();
-            if media.eq_ignore_ascii_case("application/json") { json_ok = true; }
-            if media.eq_ignore_ascii_case("text/event-stream") { sse_ok = true; }
+            if media.eq_ignore_ascii_case("application/json") {
+                json_ok = true;
+            }
+            if media.eq_ignore_ascii_case("text/event-stream") {
+                sse_ok = true;
+            }
         }
     }
     json_ok && sse_ok
 }
 
-fn rpc_response(status: StatusCode, id: Value, result: Result<Value, (i64, &'static str)>) -> Response {
+fn rpc_response(
+    status: StatusCode,
+    id: Value,
+    result: Result<Value, (i64, &'static str)>,
+) -> Response {
     let mut response = (status, Json(rpc(id, result))).into_response();
-    response.headers_mut().insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
-    response.headers_mut().insert(header::X_CONTENT_TYPE_OPTIONS, "nosniff".parse().unwrap());
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
+    response
+        .headers_mut()
+        .insert(header::X_CONTENT_TYPE_OPTIONS, "nosniff".parse().unwrap());
     response
 }
 
 async fn mcp(headers: HeaderMap, body: Bytes) -> Response {
-    let Some(raw_host) = headers.get(header::HOST).and_then(|value| value.to_str().ok()) else {
+    let Some(raw_host) = headers
+        .get(header::HOST)
+        .and_then(|value| value.to_str().ok())
+    else {
         return (StatusCode::FORBIDDEN, "local host required").into_response();
     };
     if !is_local_host(raw_host) || !safe_origin(&headers, raw_host) {
@@ -74,13 +94,18 @@ async fn mcp(headers: HeaderMap, body: Bytes) -> Response {
         .unwrap_or("")
         .trim();
     if !content_type.eq_ignore_ascii_case("application/json") {
-        return (StatusCode::UNSUPPORTED_MEDIA_TYPE, "application/json required").into_response();
+        return (
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "application/json required",
+        )
+            .into_response();
     }
     if !accepts_mcp(&headers) {
         return (
             StatusCode::NOT_ACCEPTABLE,
             "Accept must include application/json and text/event-stream",
-        ).into_response();
+        )
+            .into_response();
     }
     if let Some(version) = headers.get("mcp-protocol-version") {
         let version = version.to_str().unwrap_or("");
@@ -91,33 +116,62 @@ async fn mcp(headers: HeaderMap, body: Bytes) -> Response {
 
     let request: Value = match serde_json::from_slice(&body) {
         Ok(v) => v,
-        Err(_) => return rpc_response(StatusCode::BAD_REQUEST, Value::Null, Err((-32700, "parse error"))),
+        Err(_) => {
+            return rpc_response(
+                StatusCode::BAD_REQUEST,
+                Value::Null,
+                Err((-32700, "parse error")),
+            )
+        }
     };
     let obj = match request.as_object() {
         Some(o) => o,
-        None => return rpc_response(StatusCode::BAD_REQUEST, Value::Null, Err((-32600, "invalid JSON-RPC request"))),
+        None => {
+            return rpc_response(
+                StatusCode::BAD_REQUEST,
+                Value::Null,
+                Err((-32600, "invalid JSON-RPC request")),
+            )
+        }
     };
     let method = request.get("method").and_then(Value::as_str).unwrap_or("");
     let id = obj.get("id");
-    if request.get("jsonrpc").and_then(Value::as_str) != Some("2.0") ||
-        method.is_empty() || id.is_some_and(|v| !(v.is_null() || v.is_string() || v.is_number())) {
-        return rpc_response(StatusCode::BAD_REQUEST, Value::Null, Err((-32600, "invalid JSON-RPC request")));
+    if request.get("jsonrpc").and_then(Value::as_str) != Some("2.0")
+        || method.is_empty()
+        || id.is_some_and(|v| !(v.is_null() || v.is_string() || v.is_number()))
+    {
+        return rpc_response(
+            StatusCode::BAD_REQUEST,
+            Value::Null,
+            Err((-32600, "invalid JSON-RPC request")),
+        );
     }
     let Some(id) = id else {
         if method.starts_with("notifications/") {
             return StatusCode::ACCEPTED.into_response();
         }
-        return rpc_response(StatusCode::BAD_REQUEST, Value::Null, Err((-32600, "request ID required")));
+        return rpc_response(
+            StatusCode::BAD_REQUEST,
+            Value::Null,
+            Err((-32600, "request ID required")),
+        );
     };
     let id = id.clone();
     let params = request.get("params").unwrap_or(&Value::Null);
     let result = match method {
         "initialize" => {
-            let version = params.get("protocolVersion").and_then(Value::as_str).unwrap_or("");
+            let version = params
+                .get("protocolVersion")
+                .and_then(Value::as_str)
+                .unwrap_or("");
             if version.is_empty() {
                 Err((-32602, "protocolVersion is required"))
             } else {
-                let version = if supported_legacy_version(version) { version } else { "2025-11-25" };
+                let version = if supported_legacy_version(version) {
+                    version
+                } else {
+                    "2025-11-25"
+                };
                 Ok(json!({"protocolVersion":version,
                     "capabilities":{"tools":{"listChanged":false}},
                     "serverInfo":{"name":"devicebridge-rust","version":"0.1.1"}}))
@@ -132,8 +186,14 @@ async fn mcp(headers: HeaderMap, body: Bytes) -> Response {
         "tools/call" => {
             if params.get("name").and_then(Value::as_str) != Some("devicebridge_status") {
                 Err((-32602, "unknown or malformed tool"))
-            } else if params.get("arguments").is_some_and(|v| !v.is_object() && !v.is_null()) ||
-                params.get("arguments").and_then(Value::as_object).is_some_and(|m| !m.is_empty()) {
+            } else if params
+                .get("arguments")
+                .is_some_and(|v| !v.is_object() && !v.is_null())
+                || params
+                    .get("arguments")
+                    .and_then(Value::as_object)
+                    .is_some_and(|m| !m.is_empty())
+            {
                 Err((-32602, "this tool takes no arguments"))
             } else {
                 Ok(json!({"content":[{"type":"text",
@@ -160,8 +220,13 @@ fn app() -> Router {
 async fn main() {
     let addr = std::env::var("DEVICEBRIDGE_LISTEN").unwrap_or_else(|_| "127.0.0.1:8081".into());
     let parsed: std::net::SocketAddr = addr.parse().expect("use numeric loopback address");
-    assert!(parsed.ip().is_loopback(), "unauthenticated gateway may only bind to loopback");
-    let listener = tokio::net::TcpListener::bind(&addr).await.expect("bind local address");
+    assert!(
+        parsed.ip().is_loopback(),
+        "unauthenticated gateway may only bind to loopback"
+    );
+    let listener = tokio::net::TcpListener::bind(&addr)
+        .await
+        .expect("bind local address");
     println!("DeviceBridge Rust gateway listening on {addr}");
     axum::serve(listener, app()).await.expect("run server");
 }
@@ -175,7 +240,10 @@ mod tests {
     }
     #[test]
     fn rpc_error_code() {
-        assert_eq!(rpc(json!(1), Err((-32601,"method not found")))["error"]["code"], -32601);
+        assert_eq!(
+            rpc(json!(1), Err((-32601, "method not found")))["error"]["code"],
+            -32601
+        );
     }
     #[test]
     fn origin_and_host_validation() {

@@ -7,8 +7,8 @@ import (
 	"io"
 	"mime"
 	"net"
-	"net/url"
 	"net/http"
+	"net/url"
 	"strings"
 )
 
@@ -153,12 +153,19 @@ func supportedLegacyVersion(v string) bool {
 }
 
 func validID(id json.RawMessage) bool {
-	if len(id) == 0 { return true }
-	if string(id) == "null" { return true }
+	if len(id) == 0 {
+		return true
+	}
+	if string(id) == "null" {
+		return true
+	}
 	switch id[0] {
-	case '"': return true
-	case '-': return true
-	default: return id[0] >= '0' && id[0] <= '9'
+	case '"':
+		return true
+	case '-':
+		return true
+	default:
+		return id[0] >= '0' && id[0] <= '9'
 	}
 }
 
@@ -168,8 +175,10 @@ func acceptsMCP(headers []string) bool {
 		for _, part := range strings.Split(header, ",") {
 			media := strings.TrimSpace(strings.SplitN(part, ";", 2)[0])
 			switch {
-			case strings.EqualFold(media, "application/json"): jsonOK = true
-			case strings.EqualFold(media, "text/event-stream"): sseOK = true
+			case strings.EqualFold(media, "application/json"):
+				jsonOK = true
+			case strings.EqualFold(media, "text/event-stream"):
+				sseOK = true
 			}
 		}
 	}
@@ -178,19 +187,27 @@ func acceptsMCP(headers []string) bool {
 
 func isLoopbackHost(hostPort string) bool {
 	u, err := url.Parse("http://" + hostPort)
-	if err != nil || u.User != nil { return false }
+	if err != nil || u.User != nil {
+		return false
+	}
 	host := u.Hostname()
-	if host == "localhost" { return true }
+	if host == "localhost" {
+		return true
+	}
 	ip := net.ParseIP(host)
 	return ip != nil && ip.IsLoopback()
 }
 
 func validLocalOrigin(r *http.Request) bool {
 	o := r.Header.Get("Origin")
-	if o == "" { return true }
+	if o == "" {
+		return true
+	}
 	u, err := url.Parse(o)
 	if err != nil || u.Scheme != "http" || u.Host != r.Host || u.User != nil ||
-		u.Path != "" || u.RawQuery != "" || u.Fragment != "" { return false }
+		u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+		return false
+	}
 	return isLoopbackHost(u.Host)
 }
 
