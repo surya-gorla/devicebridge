@@ -123,4 +123,15 @@ Compare economics at 1k / 10k / 100k users, each using 10%, 50%, 100% of the **4
 
 ## 10. Measurements so far (local only)
 
-On 2026-11-14, using Docker Desktop Linux arm64, a static Go gateway was run with 1 vCPU, 512 MiB hard memory, swap disabled, isolated network and read-only filesystem. A separate constrained load-generator container completed 10,000 lightweight `tools/list` requests with 0 failed calls in 0.181 seconds (~55,214 observed RPS); post-burst memory was 14.91 MiB; no OOM was reported. **This is a burst-only screening measurement**. It is not sustained throughput, peak memory, Rust comparison, or Agent37 performance. The formal resource curve and Rust Linux run remain pending.
+On 2026-11-14, using Docker Desktop Linux **arm64** on an Apple M5 Mac, the Go and Rust gateways were each run in **separate containers** with exactly **1 vCPU, 512 MiB hard memory, no extra swap, read-only root filesystem, no external network and reduced Linux capabilities**. A separate Go load-generator container sharing the gateway's network namespace sent fixed-rate lightweight `tools/list` requests. Neither test is an Agent37 measurement.
+
+| Gateway | Requested rate | Duration | Sent | Successful | Failed | Dropped | p95 | p99 | Sampled memory |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Go, GOMEMLIMIT 384MiB | 200 RPS | 30s | 5,999 | 5,999 | 0 | 0 | 0.412 ms | 0.579 ms | roughly 10–13 MiB |
+| Rust, release build | 200 RPS | 30s | 5,994 | 5,994 | 0 | 0 | 0.382 ms | 0.515 ms | roughly 1.2 MiB |
+
+`docker inspect` showed **OOMKilled=false** for both. Memory data are periodic Docker stats readings and **not exact peak RSS, cgroup memory.peak or allocator-attributed memory**; output excludes image layers. Difference between sent counts is scheduling jitter (all issued calls succeeded), not failure. These are single-run, unsaturated, static tool-list microbenchmarks. They are **insufficient** to declare a Go/Rust winner, memory-per-connection capacity, production throughput, or an Agent37 fleet size.
+
+Earlier in the same session, Go also completed 10,000 lightweight calls in 0.181s (~55,214 observed *burst* RPS) under the same 1-vCPU/512-MiB cap with 0 failures and 14.91 MiB post-burst memory; that isolated burst is **not sustainable throughput**.
+
+The formal repeated resource curve, WebSocket/device workloads, genuine 2-vCPU/4-GiB provider test and production cost model remain pending.
