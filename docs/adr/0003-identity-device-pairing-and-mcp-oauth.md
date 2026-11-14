@@ -1,7 +1,7 @@
 # ADR-0003 — Separate AI-client identity, user identity and computer-device trust
 
-**Status:** Accepted as a *security architecture direction*; implementation **NOT YET AUTHORIZED FOR PUBLIC ACCESS**.  
-**Date:** 2026-11-14.  
+**Status:** Accepted as a *security architecture direction*; implementation **NOT YET AUTHORIZED FOR PUBLIC ACCESS**.
+**Date:** 2026-11-14.
 **Owners:** CTO, Security, Platform, Legal/Compliance.
 
 ## Decision from verified standards
