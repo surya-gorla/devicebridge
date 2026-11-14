@@ -1,95 +1,130 @@
-# DeviceBridge — isolated three-process local demo
+# DeviceBridge — signed owner-grant synthetic demo
 
-**Status:** tested prototype, not real customer-device access.
+**Status: tested only with disposable local files; no production computer access.**
 
-This demonstration proves that our **official MCP client** can request a file through the **Go broker** and receive a result from a **separate outbound WebSocket device process**. The device is allowed to open only a specially marked **temporary synthetic fixture**. It cannot open the user's Documents folder or run shell commands.
+## What this proves
 
-## Flow
+A legitimate owner-authorized operation travels over MCP and a separately
+connected device process, and the device itself verifies the authorization
+before returning a file. The broker never has the owner's signing private key.
 
-```text
-MCP SDK client: cmd/demo-client
-             |
-             | HTTP POST, 2026-07-28, MCP-only development Bearer token
-             v
-Go broker: cmd/demo-bridge (127.0.0.1:8092)
-             |
-             | bounded request ID + "read" / "list" only
-             | one outbound-connected synthetic demo device
-             v
-Device: cmd/demo-device --root TEMP/devicebridge-demo-*
-             |
-             | on-device os.Root restriction, 64 KiB read cap
-             v
-hello.txt -> bounded JSON response -> official MCP result
-```
+`text
+Owner's local demo signer ──(signed 30s, one-use permit)──> MCP client
+                                                         │
+                                    2026-07-28 + MCP dev token
+                                                         ▼
+                                Go MCP broker (127.0.0.1:8092)
+                                                         │
+                                       outbound WebSocket + device dev token
+                                                         ▼
+                         Synthetic device + pinned owner PUBLIC key
+                                                         │
+                          verify device, workspace, path, operation, expiry
+                          and one-use ID; deny on mismatch/replay/revocation
+                                                         ▼
+                         os.Root read-only TEMP/devicebridge-demo-* fixture
+                                                         │
+                                    text result back to official MCP client
+`
 
-## One-command verification of the protocol and permissions
+## One-command smoke test (Mac, Linux or WSL2)
 
-Go **1.25+**:
+Install Go **1.25+**, OpenSSL and curl. From the repository root:
 
-```sh
-go test -race ./internal/demorpc ./internal/demodevice -count=10
-go vet ./internal/demorpc ./internal/demodevice
-```
+``sh
+sh scripts/demo/approval-smoke.sh
+``
 
-The Go tests start real HTTP/WebSocket listeners and exercise the SDK client, the broker and the device library. They also test denial cases and 24 concurrent reads. They are **not** a cloud network test.
+The script generates **two different random development tokens**, a disposable
+test folder, an Ed25519 owner keypair, and separate broker, device, and client
+processes; cleans up created files/processes on exit. All network traffic
+stays on loopback. It checks six outcomes:
 
-## Separate-process demonstration
+1. Synthetic device connects even when started before the broker
+2. Signed/approved text read returns 46 bytes
+3. Reusing the same signed permission is denied
+4. Changing the path covered by the permission is denied
+5. Separately approved directory listing succeeds
+6. Broker restart is followed by device reconnect and a newly approved read
 
-Build the three programs:
+Expect: `DEVICEBRIDGE_OWNER_APPROVAL_SYNTHETIC_SMOKE_PASS`.
 
-```sh
-go build -o /tmp/devicebridge-demo-bridge ./cmd/demo-bridge
-go build -o /tmp/devicebridge-demo-device ./cmd/demo-device
-go build -o /tmp/devicebridge-demo-client ./cmd/demo-client
-```
+The deeper test suite exercises cross-tenant, wrong-owner, wrong-device,
+wrong-workspace, wrong-key, forgery, expiry, revocation, 24 parallel reads,
+64-way single-grant replay, symlink escape attempts and malformed credentials:
 
-Generate TWO distinct random 32+ byte tokens. Set DEVICEBRIDGE_DEMO_MCP_TOKEN for the broker and MCP client, and DEVICEBRIDGE_DEMO_DEVICE_TOKEN for the broker and device. The broker rejects identical role tokens. Never print, share or commit either token.
+``sh
+go test -race -count=10 ./internal/opauth ./internal/demoowner ./internal/demorpc ./internal/demodevice ./internal/mcplocal
+``
 
-Generate a permitted synthetic fixture:
+## Manual independent-process demo
 
-```sh
-/tmp/devicebridge-demo-device -create-fixture
-```
+Generate a disposable fixture and keypair (the returned paths are for the
+operator, **not secrets to upload**):
 
-Start the broker and device in separate terminals, supplying the generated fixture path:
+``sh
+go run ./cmd/demo-device -create-fixture
+go run ./cmd/demo-owner -action init
+``
 
-```sh
-/tmp/devicebridge-demo-bridge
-/tmp/devicebridge-demo-device -root /absolute/temp/devicebridge-demo-xxxxxx
-```
+In different local terminals, set the *same two* development test tokens
+without printing them. Use **distinct** random values:
 
-Then call from a third shell:
+``sh
+export DEVICEBRIDGE_DEMO_MCP_TOKEN="$(openssl rand -hex 32)"
+export DEVICEBRIDGE_DEMO_DEVICE_TOKEN="$(openssl rand -hex 32)"
+``
 
-```sh
-/tmp/devicebridge-demo-client -mode read -path hello.txt
-/tmp/devicebridge-demo-client -mode list -path .
-```
+Start the broker, then start the device with the two disposable paths you
+received (the device may start before the broker and reconnect automatically):
 
-`http://127.0.0.1:8092/demo-status` reports synthetic device presence only. The demo device retries with a bounded backoff when the broker is unavailable; restart the broker to verify it reconnects. **A disconnected in-flight read fails rather than being replayed automatically.**
+``sh
+go run ./cmd/demo-bridge
+go run ./cmd/demo-device -root /your/temp/devicebridge-demo-... -owner-dir /your/temp/devicebridge-demo-owner-...
+``
+
+Issue one explicit approval **from the separate owner CLI**. This stores a
+short-lived signed JWT as a restricted temporary file and prints the *file
+path*, not its contents:
+
+``sh
+go run ./cmd/demo-owner -action approve -owner-dir /your/temp/devicebridge-demo-owner-... -root /your/temp/devicebridge-demo-... -operation read -path hello.txt
+``
+
+Then the official MCP client can use that approved grant *exactly once*:
+
+``sh
+go run ./cmd/demo-client -mode read -path hello.txt -approval-file /your/temp/devicebridge-demo-owner-.../approvals/grant-....jwt
+``
+
+For a directory listing, issue a new grant for `-operation list -path .`
+and use `-mode list -path .`. Never reuse an approval file.
 
 ## Windows notes
 
-All four Go entrypoints — `demo-bridge`, `demo-device`, `demo-client` and `mcp-local-go` — were cross-compiled successfully from macOS to **Windows amd64**. They have **not yet been executed and visually verified on Windows**.
+Go code for broker, device, owner signer, MCP client and local MCP gateway has
+been cross-compiled for Windows/amd64; this **does not** establish runtime
+compatibility. The complete shell smoke uses POSIX sh, curl and OpenSSL. On
+Windows use WSL2, or run the Go tests natively in PowerShell. The temporary
+owner key files and approvals are for **synthetic local demonstration only**.
 
-Use demo-device -create-fixture in PowerShell to create a disposable Windows fixture. Configure the two different role tokens in separate PowerShell sessions for the broker, client and device processes. Only an absolute path under the OS temporary directory is permitted. Never paste tokens into chat or GitHub.
+## Security boundaries and remaining blockers
 
-The [Windows migration guide](../handoff/WINDOWS_MIGRATION.md) contains the ordinary clone and test commands.
-
-## Security and limits
-
-- **No public listener:** all three programs refuse non-loopback addresses.
-- **Not account authentication:** two separate development tokens stand in for the MCP-client and device roles; neither has a real account or per-device identity. This cannot be offered to customers.
-- **No production device pairing, revocation, authorization tickets or tenant isolation.**
-- **No shell, write/delete, browser control or real personal documents.**
-- **No usage-credit metering, durable jobs, retries of file actions or external network deployment.**
-- **No Agent37 qualification:** all traffic stays on the authorized test machine.
-
-Do not connect this demo implementation to a public URL. Production needs unique device credentials, a human owner approving each device and its workspace, OAuth for the AI client, and an independently checked operation permission on the physical device.
-
-For POSIX development shells, the broker environment can be prepared with two separate commands:
-
-    export DEVICEBRIDGE_DEMO_DEVICE_TOKEN="$(openssl rand -hex 32)"
-    export DEVICEBRIDGE_DEMO_MCP_TOKEN="$(openssl rand -hex 32)"
-
-Start the three programs from that shell (or propagate only the appropriate token to each process). A demo-device process retries safely if the broker starts later; stop it with Ctrl+C.
+- The owner signer and user-approved key live outside the broker and outside
+  the device's allowed test workspace. This is a CLI simulation, **not**
+  customer authentication or a consent screen.
+- Every device operation must contain a signature bound to one tenant, owner,
+  demo device, unique workspace ID, operation and exact filename.
+- Grants expire within 30 seconds in this demo, are one-use while the device
+  process runs, and are checked *again by the device*. File reads remain
+  confined by OS-rooted paths and output-size limits.
+- **Replay tracking and revocation are not persistent.** Restarting the device
+  process resets both. A previously captured, still-unexpired grant could be
+  reused after a restart; production must address this before any real device
+  is connected.
+- Owner signing keys are temporary files, not OS keychain or hardware-backed
+  credentials. The product still lacks secure device enrollment, real OAuth
+  login, user approval UI, recovery, multi-tenant brokering, durable operations,
+  audit logs, payment settlement and production hosting.
+- No public listener, shell/write/delete tool, personal workspace or external
+  network endpoint is enabled.

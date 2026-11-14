@@ -40,15 +40,17 @@ configurations, with a per-file SHA-256 manifest.
 
 ## Synthetic three-process workflow (NOT customer access)
 
-The first independent-process demo now connects an official MCP client to a
-local Go broker, then to a separate outbound-connected synthetic device
-restricted to a marked temporary test folder. File listing and bounded reads
-work; path escapes and unauthorized requests fail, and device reconnection
-after a broker restart is tested. **No real personal files or public computer
-access are enabled.**
+The independent-process demo connects an official MCP client to a local Go
+broker and a separate outbound-connected synthetic device, restricted to a
+marked temporary test folder. A **separate owner CLI** signs a one-use
+permission lasting 30 seconds for a particular operation and file; the device
+validates that permission itself before accessing the synthetic file. Replays,
+wrong files, wrong owners/devices/workspaces and path escapes are denied.
+Reconnect after broker restart is tested. **No real personal files or public
+computer access are enabled.**
 
 See [demo walkthrough](docs/mvp/synthetic-three-process-demo.md) and
-[measured verification evidence](benchmarks/reports/synthetic-three-process-2026-11-14.md).
+[signed-operation test evidence](benchmarks/reports/owner-grants-three-process-2026-11-14.md).
 
 ## Components
 

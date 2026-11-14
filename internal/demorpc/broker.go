@@ -42,6 +42,7 @@ type Message struct {
 	ID        string        `json:"id"`
 	Operation string        `json:"operation,omitempty"`
 	Path      string        `json:"path,omitempty"`
+	Approval  string        `json:"approval,omitempty"`
 	Content   string        `json:"content,omitempty"`
 	Entries   []agent.Entry `json:"entries,omitempty"`
 	Error     string        `json:"error,omitempty"`
@@ -171,12 +172,15 @@ func requestID() (string, error) {
 	return hex.EncodeToString(id[:]), nil
 }
 
-func (b *Broker) execute(ctx context.Context, op, path string) (Message, error) {
+func (b *Broker) execute(ctx context.Context, op, path, approval string) (Message, error) {
 	if op != OperationRead && op != OperationList {
 		return Message{}, errors.New("unsupported operation")
 	}
 	if len(path) == 0 || len(path) > maxPath {
 		return Message{}, errors.New("invalid relative path")
+	}
+	if len(approval) == 0 || len(approval) > 4096 {
+		return Message{}, errors.New("owner's one-use approval required")
 	}
 	id, err := requestID()
 	if err != nil {
@@ -200,7 +204,7 @@ func (b *Broker) execute(ctx context.Context, op, path string) (Message, error) 
 
 	b.writeMu.Lock()
 	writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	err = wsjson.Write(writeCtx, conn, Message{Type: "request", ID: id, Operation: op, Path: path})
+	err = wsjson.Write(writeCtx, conn, Message{Type: "request", ID: id, Operation: op, Path: path, Approval: approval})
 	cancel()
 	b.writeMu.Unlock()
 	if err != nil {
@@ -226,11 +230,11 @@ func (b *Broker) execute(ctx context.Context, op, path string) (Message, error) 
 	}
 }
 
-func (b *Broker) ListDir(ctx context.Context, path string) ([]agent.Entry, error) {
+func (b *Broker) ListDir(ctx context.Context, path, approval string) ([]agent.Entry, error) {
 	if path == "" {
 		path = "."
 	}
-	res, err := b.execute(ctx, OperationList, path)
+	res, err := b.execute(ctx, OperationList, path, approval)
 	if err != nil {
 		return nil, err
 	}
@@ -239,8 +243,8 @@ func (b *Broker) ListDir(ctx context.Context, path string) ([]agent.Entry, error
 	}
 	return res.Entries, nil
 }
-func (b *Broker) ReadFile(ctx context.Context, path string) ([]byte, error) {
-	res, err := b.execute(ctx, OperationRead, path)
+func (b *Broker) ReadFile(ctx context.Context, path, approval string) ([]byte, error) {
+	res, err := b.execute(ctx, OperationRead, path, approval)
 	if err != nil {
 		return nil, err
 	}

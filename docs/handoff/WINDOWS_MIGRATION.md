@@ -121,7 +121,7 @@ amd64, but still need an actual Windows run. After installing Go 1.25+:
 go test ./internal/demorpc ./internal/demodevice
 \`\`\`
 
-For the three-process manual demo and temporary fixture restrictions, read
+The local demo now also requires a separate owner signer and a one-use signed approval file. For the four-process manual demo and temporary fixture restrictions, read
 [the synthetic test walkthrough](../mvp/synthetic-three-process-demo.md).
 This is **not production remote access** and must remain localhost only.
 

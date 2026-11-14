@@ -54,3 +54,15 @@ The signed grant is **not** a replacement for local OS workspace restrictions or
 ## Required next step
 
 Integrate the grant as an **explicit field** in the synthetic demo request, and require the *device* to verify and consume it before file access. Have a separate owner-signer test process; broker must not receive signing keys. Run end-to-end positive, forgery, cross-role, expiry, replay, restart and local-denial tests.
+
+## First integration verification
+
+The follow-up local Go demo now passes the signed grant to a separate,
+outbound-connected synthetic device and calls VerifyAndConsume **on the device
+before touching files**. The owner key is created in a separate owner-demo
+program; the cloud-like broker never receives it. CLI smoke and negative
+tests are recorded in
+benchmarks/reports/owner-grants-three-process-2026-11-14.md.
+
+All original production blockers above still apply. A local command-line
+approval is not a real verified human consent interaction.

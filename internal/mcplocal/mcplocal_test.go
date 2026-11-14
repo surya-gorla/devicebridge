@@ -279,14 +279,14 @@ type mockWorkspace struct {
 	listPath string
 }
 
-func (m *mockWorkspace) ReadFile(_ context.Context, path string) ([]byte, error) {
+func (m *mockWorkspace) ReadFile(_ context.Context, path, approval string) ([]byte, error) {
 	m.readPath = path
 	if path != "demo.txt" {
 		return nil, os.ErrPermission
 	}
 	return []byte("from a simulated remote backend"), nil
 }
-func (m *mockWorkspace) ListDir(_ context.Context, path string) ([]agent.Entry, error) {
+func (m *mockWorkspace) ListDir(_ context.Context, path, approval string) ([]agent.Entry, error) {
 	m.listPath = path
 	return []agent.Entry{{Name: "demo.txt"}}, nil
 }

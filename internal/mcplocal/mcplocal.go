@@ -22,7 +22,8 @@ import (
 const maxRequestBody = 1 << 20
 
 type ListArgs struct {
-	Path string `json:"path" jsonschema:"Workspace-relative directory, e.g. . or documents"`
+	Path     string `json:"path" jsonschema:"Workspace-relative directory, e.g. . or documents"`
+	Approval string `json:"approval,omitempty" jsonschema:"One-use owner-signed grant; only required for separately connected devices"`
 }
 
 type ListResult struct {
@@ -30,7 +31,8 @@ type ListResult struct {
 }
 
 type ReadArgs struct {
-	Path string `json:"path" jsonschema:"Workspace-relative text file in the approved folder"`
+	Path     string `json:"path" jsonschema:"Workspace-relative text file in the approved folder"`
+	Approval string `json:"approval,omitempty" jsonschema:"One-use owner-signed grant; only required for separately connected devices"`
 }
 
 type ReadResult struct {
@@ -71,16 +73,22 @@ func validOrigin(r *http.Request) bool {
 // workspace scope, output limits and caller authorization. Passing a backend
 // here does NOT authorize remote file access on its own.
 type WorkspaceBackend interface {
-	ListDir(context.Context, string) ([]agent.Entry, error)
-	ReadFile(context.Context, string) ([]byte, error)
+	ListDir(context.Context, string, string) ([]agent.Entry, error)
+	ReadFile(context.Context, string, string) ([]byte, error)
 }
 
 type localWorkspace struct{ files *agent.Files }
 
-func (l localWorkspace) ListDir(_ context.Context, path string) ([]agent.Entry, error) {
+func (l localWorkspace) ListDir(_ context.Context, path, approval string) ([]agent.Entry, error) {
+	if approval != "" {
+		return nil, errors.New("local workspace does not accept remote authorization grants")
+	}
 	return l.files.ListDir(path)
 }
-func (l localWorkspace) ReadFile(_ context.Context, path string) ([]byte, error) {
+func (l localWorkspace) ReadFile(_ context.Context, path, approval string) ([]byte, error) {
+	if approval != "" {
+		return nil, errors.New("local workspace does not accept remote authorization grants")
+	}
 	return l.files.ReadFile(path)
 }
 
@@ -126,7 +134,7 @@ func NewHandlerWithBackend(backend WorkspaceBackend, token string) (http.Handler
 		if path == "" {
 			path = "."
 		}
-		entries, err := backend.ListDir(ctx, path)
+		entries, err := backend.ListDir(ctx, path, input.Approval)
 		if err != nil {
 			return nil, ListResult{}, err
 		}
@@ -137,7 +145,7 @@ func NewHandlerWithBackend(backend WorkspaceBackend, token string) (http.Handler
 		Name:        "read_text_file",
 		Description: "Read a UTF-8 file up to 64 KiB from the operator-approved workspace. Never executes commands.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input ReadArgs) (*mcp.CallToolResult, ReadResult, error) {
-		content, err := backend.ReadFile(ctx, input.Path)
+		content, err := backend.ReadFile(ctx, input.Path, input.Approval)
 		if err != nil {
 			return nil, ReadResult{}, err
 		}

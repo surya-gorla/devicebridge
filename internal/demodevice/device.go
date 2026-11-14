@@ -4,8 +4,11 @@ package demodevice
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -18,11 +21,13 @@ import (
 	"github.com/coder/websocket/wsjson"
 	"github.com/surya-gorla/devicebridge/internal/agent"
 	"github.com/surya-gorla/devicebridge/internal/demorpc"
+	"github.com/surya-gorla/devicebridge/internal/opauth"
 )
 
 const (
-	MarkerFile    = ".devicebridge-demo-only"
-	MarkerContent = "DeviceBridge synthetic fixture v1\n"
+	MarkerFile      = ".devicebridge-demo-only"
+	MarkerContent   = "DeviceBridge synthetic fixture v1\n"
+	WorkspaceIDFile = ".devicebridge-demo-workspace"
 )
 
 func CreateFixture() (string, error) {
@@ -31,6 +36,14 @@ func CreateFixture() (string, error) {
 		return "", err
 	}
 	if err := os.WriteFile(filepath.Join(directory, MarkerFile), []byte(MarkerContent), 0600); err != nil {
+		return "", err
+	}
+	var nonce [16]byte
+	if _, err := rand.Read(nonce[:]); err != nil {
+		return "", err
+	}
+	workspace := "ws-" + hex.EncodeToString(nonce[:])
+	if err := os.WriteFile(filepath.Join(directory, WorkspaceIDFile), []byte(workspace+"\n"), 0600); err != nil {
 		return "", err
 	}
 	if err := os.WriteFile(filepath.Join(directory, "hello.txt"), []byte("Hello from a synthetic DeviceBridge computer.\n"), 0600); err != nil {
@@ -62,11 +75,63 @@ func ValidateFixture(directory string) (string, error) {
 	if rel == "." || first == ".." || !strings.HasPrefix(first, "devicebridge-demo-") {
 		return "", errors.New("only a devicebridge-demo-* directory inside the OS temp folder is permitted")
 	}
-	marker, err := os.ReadFile(filepath.Join(resolved, MarkerFile))
+	root, err := os.OpenRoot(resolved)
+	if err != nil {
+		return "", err
+	}
+	defer root.Close()
+	info, err := root.Lstat(MarkerFile)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > 128 {
+		return "", errors.New("synthetic fixture marker is invalid")
+	}
+	markerFile, err := root.Open(MarkerFile)
+	if err != nil {
+		return "", err
+	}
+	defer markerFile.Close()
+	marker, err := io.ReadAll(io.LimitReader(markerFile, 129))
 	if err != nil || string(marker) != MarkerContent {
-		return "", errors.New("synthetic fixture marker is missing or invalid")
+		return "", errors.New("synthetic fixture marker missing or invalid")
 	}
 	return resolved, nil
+}
+
+// DemoIdentity obtains a unique workspace ID from the marked disposable
+// fixture. The ID is public, not a credential. Only the owner-approved
+// public key and signed exact operation can authorize a file request.
+func DemoIdentity(directory string) (opauth.Identity, error) {
+	root, err := ValidateFixture(directory)
+	if err != nil {
+		return opauth.Identity{}, err
+	}
+	scoped, err := os.OpenRoot(root)
+	if err != nil {
+		return opauth.Identity{}, err
+	}
+	defer scoped.Close()
+	info, err := scoped.Lstat(WorkspaceIDFile)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > 128 {
+		return opauth.Identity{}, errors.New("invalid synthetic workspace ID file")
+	}
+	f, err := scoped.Open(WorkspaceIDFile)
+	if err != nil {
+		return opauth.Identity{}, err
+	}
+	defer f.Close()
+	value, err := io.ReadAll(io.LimitReader(f, 129))
+	if err != nil {
+		return opauth.Identity{}, err
+	}
+	identity := opauth.Identity{
+		Tenant: "demo-tenant", Owner: "demo-owner",
+		Device:    demorpc.DeviceID,
+		Workspace: strings.TrimSuffix(string(value), "\n"),
+	}
+	if !identity.Valid() || !strings.HasPrefix(identity.Workspace, "ws-") ||
+		len(identity.Workspace) != 35 {
+		return opauth.Identity{}, errors.New("synthetic workspace identity missing or malformed")
+	}
+	return identity, nil
 }
 
 func ValidDemoURL(raw string) bool {
@@ -85,7 +150,11 @@ func ValidDemoURL(raw string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-func Run(ctx context.Context, endpoint, token, fixture string) error {
+func Run(ctx context.Context, endpoint, token, fixture string, verifier *opauth.Verifier) error {
+	if verifier == nil {
+		return errors.New("device refuses to run without owner approval verifier")
+	}
+
 	if !ValidDemoURL(endpoint) {
 		return errors.New("demo device may only connect to a loopback WebSocket broker")
 	}
@@ -123,6 +192,10 @@ func Run(ctx context.Context, endpoint, token, fixture string) error {
 		resp := demorpc.Message{Type: "result", ID: req.ID}
 		if req.Type != "request" || len(req.ID) != 32 || len(req.Path) == 0 || len(req.Path) > 512 {
 			resp.Error = "invalid demo operation envelope"
+		} else if err := verifier.VerifyAndConsume(req.Approval, req.Operation, req.Path); err != nil {
+			// Do not reveal whether a signed grant was forged, replayed,
+			// revoked or simply scoped to another workspace.
+			resp.Error = "owner authorization denied"
 		} else {
 			switch req.Operation {
 			case demorpc.OperationList:
