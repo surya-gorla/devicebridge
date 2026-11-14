@@ -25,19 +25,19 @@ type sample struct {
 }
 
 type report struct {
-	Target           string  `json:"target"`
-	Rate             int     `json:"requested_rps"`
-	Seconds          int     `json:"requested_seconds"`
-	Workers          int     `json:"workers"`
-	Sent             int64   `json:"sent"`
-	Completed        int64   `json:"completed"`
-	Failed           int64   `json:"failed"`
-	Dropped          int64   `json:"dropped"`
-	ElapsedSeconds   float64 `json:"elapsed_seconds"`
-	CompletedRPS     float64 `json:"completed_rps"`
-	P50MS            float64 `json:"p50_ms"`
-	P95MS            float64 `json:"p95_ms"`
-	P99MS            float64 `json:"p99_ms"`
+	Target         string  `json:"target"`
+	Rate           int     `json:"requested_rps"`
+	Seconds        int     `json:"requested_seconds"`
+	Workers        int     `json:"workers"`
+	Sent           int64   `json:"sent"`
+	Completed      int64   `json:"completed"`
+	Failed         int64   `json:"failed"`
+	Dropped        int64   `json:"dropped"`
+	ElapsedSeconds float64 `json:"elapsed_seconds"`
+	CompletedRPS   float64 `json:"completed_rps"`
+	P50MS          float64 `json:"p50_ms"`
+	P95MS          float64 `json:"p95_ms"`
+	P99MS          float64 `json:"p99_ms"`
 }
 
 func validateTarget(raw string, allowRemote bool) error {
@@ -151,10 +151,10 @@ func run(target string, rate, seconds, workers int) report {
 		Target: target, Rate: rate, Seconds: seconds, Workers: workers,
 		Sent: sent, Completed: completed, Failed: failed, Dropped: dropped,
 		ElapsedSeconds: elapsed,
-		CompletedRPS: float64(completed) / elapsed,
-		P50MS: percentile(values, 0.50),
-		P95MS: percentile(values, 0.95),
-		P99MS: percentile(values, 0.99),
+		CompletedRPS:   float64(completed) / elapsed,
+		P50MS:          percentile(values, 0.50),
+		P95MS:          percentile(values, 0.95),
+		P99MS:          percentile(values, 0.99),
 	}
 }
 
