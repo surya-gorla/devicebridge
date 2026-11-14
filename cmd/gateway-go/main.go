@@ -25,7 +25,9 @@ func main() {
 }
 
 func isLoopback(host string) bool {
-	if host == "localhost" { return true }
+	if host == "localhost" {
+		return true
+	}
 	ip := net.ParseIP(host)
 	return ip != nil && ip.IsLoopback()
 }
