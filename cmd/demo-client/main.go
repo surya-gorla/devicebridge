@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/surya-gorla/devicebridge/internal/demoowner"
 )
 
 type tokenTransport struct {
@@ -48,9 +49,19 @@ func main() {
 	endpoint := flag.String("url", "http://127.0.0.1:8092/mcp", "local synthetic MCP URL")
 	path := flag.String("path", "hello.txt", "relative path inside synthetic fixture")
 	mode := flag.String("mode", "read", "read or list")
+	approvalFile := flag.String("approval-file", "", "owner-approved one-use JWT file, required")
 	flag.Parse()
 	if !validURL(*endpoint) || flag.NArg() != 0 || (*mode != "read" && *mode != "list") {
 		fmt.Fprintln(os.Stderr, "demo-client requires loopback /mcp and -mode read|list")
+		os.Exit(2)
+	}
+	if *approvalFile == "" {
+		fmt.Fprintln(os.Stderr, "-approval-file containing one-use owner grant is required")
+		os.Exit(2)
+	}
+	approval, err := demoowner.ReadGrantFile(*approvalFile)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "invalid owner grant file:", err)
 		os.Exit(2)
 	}
 	token := os.Getenv("DEVICEBRIDGE_DEMO_MCP_TOKEN")
@@ -79,7 +90,7 @@ func main() {
 	if *mode == "list" {
 		name = "list_directory"
 	}
-	result, err := session.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: map[string]any{"path": *path}})
+	result, err := session.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: map[string]any{"path": *path, "approval": approval}})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "MCP request failed:", err)
 		os.Exit(1)
