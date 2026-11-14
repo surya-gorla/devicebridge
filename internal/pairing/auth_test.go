@@ -1,0 +1,148 @@
+package pairing
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+)
+
+type testTokenVerifier struct {
+	token  string
+	claims AccessClaims
+	err    error
+}
+
+func (t testTokenVerifier) VerifyAccessToken(_ context.Context, token string) (AccessClaims, error) {
+	if t.err != nil {
+		return AccessClaims{}, t.err
+	}
+	if token != t.token {
+		return AccessClaims{}, ErrDenied
+	}
+	return t.claims, nil
+}
+func verifiedForTest(t *testing.T, scopes ...string) VerifiedOwner {
+	t.Helper()
+	token := "synthetic-test-account-token-never-real"
+	p, err := AuthorizeOwner(context.Background(), token, testTokenVerifier{
+		token: token,
+		claims: AccessClaims{Owner: testOwner, Issuer: "https://synthetic.example",
+			Audience: "devicebridge:pairing", ExpiresAt: testNow.Add(time.Hour),
+			NotBefore: testNow.Add(-time.Minute), Scopes: scopes},
+	}, TokenRequirements{Issuer: "https://synthetic.example", Audience: "devicebridge:pairing"}, testNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+func TestVerifiedExternalPrincipalRequiredToApproveAndRevoke(t *testing.T) {
+	c, _, _ := setup(t)
+	pub, private := deviceKey(t)
+	req, err := c.Begin(pub, "Laptop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	zero := VerifiedOwner{}
+	if _, err := c.Inspect(zero, req.UserCode); !errors.Is(err, ErrDenied) {
+		t.Fatal("unverified inspector accepted")
+	}
+	if err := c.Approve(zero, req.UserCode, req.Fingerprint); !errors.Is(err, ErrDenied) {
+		t.Fatal("unverified approver accepted")
+	}
+	if _, err := c.ListDevices(zero); !errors.Is(err, ErrDenied) {
+		t.Fatal("unverified enumeration accepted")
+	}
+	listOnly := verifiedForTest(t, "devices:list")
+	if err := c.Approve(listOnly, req.UserCode, req.Fingerprint); !errors.Is(err, ErrDenied) {
+		t.Fatalf("list scope authorized enrollment: %v", err)
+	}
+	if _, err := c.Inspect(listOnly, req.UserCode); !errors.Is(err, ErrDenied) {
+		t.Fatalf("list scope inspected pairing code: %v", err)
+	}
+	manager := verifiedForTest(t, "devices:manage")
+	if _, err := c.ListDevices(manager); !errors.Is(err, ErrDenied) {
+		t.Fatalf("manager scope enumerated devices without list scope: %v", err)
+	}
+	preview, err := c.Inspect(manager, req.UserCode)
+	if err != nil || preview.Fingerprint != req.Fingerprint {
+		t.Fatalf("authorized owner preview: %+v %v", preview, err)
+	}
+	if err := c.Approve(manager, req.UserCode, req.Fingerprint); err != nil {
+		t.Fatal(err)
+	}
+	device := finish(t, c, req, private)
+	if err := c.Revoke(listOnly, device.ID); !errors.Is(err, ErrDenied) {
+		t.Fatalf("list-only principal revoked device: %v", err)
+	}
+	if _, err := c.DeviceForOwner(manager, device.ID); !errors.Is(err, ErrDenied) {
+		t.Fatalf("management scope bypassed read-only listing policy: %v", err)
+	}
+	if got, err := c.DeviceForOwner(listOnly, device.ID); err != nil || got.ID != device.ID {
+		t.Fatalf("listed device inaccessible to verified owner: %+v %v", got, err)
+	}
+	if err := c.Revoke(manager, device.ID); err != nil {
+		t.Fatal(err)
+	}
+}
+func TestTokenClaimsFailClosedAcrossIssuerAudienceExpiryAndScope(t *testing.T) {
+	valid := AccessClaims{
+		Owner: testOwner, Issuer: "https://synthetic.example",
+		Audience: "devicebridge:pairing", ExpiresAt: testNow.Add(30 * time.Minute),
+		NotBefore: testNow.Add(-time.Minute), Scopes: []string{"devices:manage"},
+	}
+	req := TokenRequirements{Issuer: "https://synthetic.example", Audience: "devicebridge:pairing"}
+	for _, test := range []struct {
+		name   string
+		mutate func(*AccessClaims)
+	}{
+		{"wrong issuer", func(a *AccessClaims) { a.Issuer = "https://attacker.example" }},
+		{"wrong audience", func(a *AccessClaims) { a.Audience = "other-resource" }},
+		{"expired", func(a *AccessClaims) { a.ExpiresAt = testNow.Add(-time.Second) }},
+		{"exact expiry", func(a *AccessClaims) { a.ExpiresAt = testNow }},
+		{"not yet valid", func(a *AccessClaims) { a.NotBefore = testNow.Add(time.Minute) }},
+		{"no scope", func(a *AccessClaims) { a.Scopes = nil }},
+		{"unknown scope", func(a *AccessClaims) { a.Scopes = []string{"files:write"} }},
+		{"missing tenant", func(a *AccessClaims) { a.Owner.Tenant = "" }},
+		{"missing user", func(a *AccessClaims) { a.Owner.User = "" }},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			claims := valid
+			test.mutate(&claims)
+			_, err := AuthorizeOwner(context.Background(), "synthetic-authenticated-token",
+				testTokenVerifier{token: "synthetic-authenticated-token", claims: claims}, req, testNow)
+			if !errors.Is(err, ErrDenied) {
+				t.Fatalf("invalid token claim accepted: %v", err)
+			}
+		})
+	}
+	_, err := AuthorizeOwner(context.Background(), "synthetic-authenticated-token",
+		testTokenVerifier{token: "synthetic-authenticated-token", claims: valid},
+		TokenRequirements{Issuer: req.Issuer, Audience: "other"}, testNow)
+	if !errors.Is(err, ErrDenied) {
+		t.Fatalf("wrong resource requirements ignored: %v", err)
+	}
+}
+func TestRejectedOrUnverifiedTokenNeverCreatesVerifiedOwner(t *testing.T) {
+	claims := AccessClaims{Owner: testOwner, Issuer: "https://synthetic.example",
+		Audience: "devicebridge:pairing", ExpiresAt: testNow.Add(time.Minute),
+		Scopes: []string{"devices:manage"},
+	}
+	for _, token := range []string{"", "short", " wrong ", "new\nline", string(make([]byte, 9000))} {
+		if p, err := AuthorizeOwner(context.Background(), token,
+			testTokenVerifier{token: token, claims: claims},
+			TokenRequirements{Issuer: claims.Issuer, Audience: claims.Audience}, testNow); err == nil || p.valid {
+			t.Errorf("invalid token accepted (%d bytes) error=%v", len(token), err)
+		}
+	}
+	if p, err := AuthorizeOwner(context.Background(), "synthetic-authenticated-token",
+		testTokenVerifier{token: "something-else", claims: claims},
+		TokenRequirements{Issuer: claims.Issuer, Audience: claims.Audience}, testNow); err == nil || p.valid {
+		t.Fatal("token rejected by actual provider nevertheless authorized")
+	}
+	if p, err := AuthorizeOwner(context.Background(), "synthetic-authenticated-token",
+		testTokenVerifier{err: errors.New("authentication provider unavailable")},
+		TokenRequirements{Issuer: claims.Issuer, Audience: claims.Audience}, testNow); err == nil || p.valid {
+		t.Fatal("failed IdP lookup was treated as authenticated")
+	}
+}

@@ -129,6 +129,20 @@ The Bash reproduction runs under WSL2 with curl and OpenSSL. Cross-compilation
 on Mac is not Windows runtime validation.
 This is **not production remote access** and must remain localhost only.
 
+### Local pairing state-machine check
+
+After cloning the development branch and installing Go 1.25+:
+
+```powershell
+go run ./cmd/pairing-lab
+go test ./internal/pairing
+```
+
+These run a temporary, offline fake-account lab. They do not enroll a real
+Windows PC, authenticate with a real identity provider, open a port or read
+the user's files. Production Windows keychain/DPAPI and installer validation
+remain separately gated.
+
 ## 4. What you have recovered
 
 - Go and Rust source code and module lockfiles.

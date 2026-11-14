@@ -86,3 +86,12 @@ Current finance model: refuses to claim estimated contributions without specifie
 4. Add a signed/scoped operation ticket and device-side permission decision with synthetic workspace only.
 5. Add durable idempotent jobs and exactly-once **billing settlement**, replay tests and fault injection.
 6. Test real ChatGPT/Claude clients privately; require platform and provider approval before release.
+
+## Newly verified local-only pairing primitive (2026-11-14)
+
+ADR-0007 defines and tests a durable synthetic Go enrollment coordinator.
+It denies wrong tenant/account access, binds public device keys to owners,
+limits code attempts and requires proof of private-key possession. It
+does NOT implement real account OAuth or actual WebSocket proof of
+possession; those security boundaries remain P0 launch blockers. The
+local test verifier never authorizes production users.
