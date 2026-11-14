@@ -67,6 +67,19 @@ and opens no network listener. See
 [ADR-0007](docs/adr/0007-device-enrollment-boundary.md) and
 [verification record](benchmarks/reports/pairing-local-2026-11-14.md).
 
+## Identity-bound synthetic device connection
+
+The new `internal/pairedlink` tests attach a device's registered
+public-key identity to the **same** outbound WebSocket it opens. The test
+broker requires a fresh device-signed server challenge, not a shared
+development token or a bare device ID. A revoked device is disconnected
+even when idle; closed/unavailable authorization storage also disconnects.
+
+This is an identity-only, ping-only localhost demonstration. It performs
+**no computer commands or file reads**. See
+[ADR-0008](docs/adr/0008-identity-bound-websocket.md) and the
+[WebSocket test report](benchmarks/reports/paired-websocket-2026-11-14.md).
+
 ## Components
 
 - `cmd/gateway-go/`: loopback-only Go MCP legacy-protocol test gateway.

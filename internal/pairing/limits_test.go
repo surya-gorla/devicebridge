@@ -219,3 +219,26 @@ func TestPairingDatabaseMetadataCannotBeSilentlyReset(t *testing.T) {
 		t.Fatalf("schema metadata missing but DB opened: %v", err)
 	}
 }
+
+func TestOutstandingConnectionChallengeCannotBeReplaced(t *testing.T) {
+	c, _, _ := setup(t)
+	req, private := startApproved(t, c, testOwner)
+	device := finish(t, c, req, private)
+	challenge, err := c.StartConnectionChallenge(device.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.StartConnectionChallenge(device.ID); !errors.Is(err, ErrConflict) {
+		t.Fatalf("concurrent proof challenge overwritten: %v", err)
+	}
+	proof, err := ConnectionProof(private, device.ID, challenge)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.VerifyConnectionProof(device.ID, challenge, proof); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.StartConnectionChallenge(device.ID); err != nil {
+		t.Fatalf("fresh challenge after successful proof denied: %v", err)
+	}
+}

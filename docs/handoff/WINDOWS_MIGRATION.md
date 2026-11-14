@@ -143,6 +143,19 @@ Windows PC, authenticate with a real identity provider, open a port or read
 the user's files. Production Windows keychain/DPAPI and installer validation
 remain separately gated.
 
+### Identity-bound WebSocket security test
+
+After installing Go 1.25+ and cloning development:
+
+```powershell
+go test ./internal/pairedlink
+```
+
+This creates only synthetic local WebSocket connections and temporary
+owner/device credentials; no real Windows computer is enrolled. The new
+connection path is ping-only. Windows cross-compilation and a Mac runtime
+test do NOT replace native Windows runtime and installer testing.
+
 ## 4. What you have recovered
 
 - Go and Rust source code and module lockfiles.
