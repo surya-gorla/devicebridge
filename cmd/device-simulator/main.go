@@ -26,7 +26,7 @@ type message struct {
 
 func localBrokerURL(raw string) bool {
 	u,err:=url.Parse(raw)
-	if err!=nil||u.Scheme!="ws"||u.Path!="/devices/connect"||u.User!=nil||u.RawQuery!="" {return false}
+	if err!=nil||u.Scheme!="ws"||u.Path!="/devices/connect"||u.User!=nil||u.RawQuery!=""||u.Fragment!="" {return false}
 	h:=u.Hostname()
 	if h=="localhost"{return true}
 	ip:=net.ParseIP(h)
