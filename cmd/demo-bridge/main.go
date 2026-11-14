@@ -32,12 +32,13 @@ func main() {
 	if flag.NArg() != 0 || !validListen(*listen) {
 		log.Fatal("demo-bridge only accepts numeric loopback listener addresses")
 	}
-	token := os.Getenv("DEVICEBRIDGE_DEMO_TOKEN")
-	broker, err := demorpc.NewBroker(token)
+	deviceToken := os.Getenv("DEVICEBRIDGE_DEMO_DEVICE_TOKEN")
+	mcpToken := os.Getenv("DEVICEBRIDGE_DEMO_MCP_TOKEN")
+	broker, err := demorpc.NewBroker(deviceToken)
 	if err != nil {
 		log.Fatal(err)
 	}
-	handler, err := broker.Handler(token)
+	handler, err := broker.Handler(mcpToken)
 	if err != nil {
 		log.Fatal(err)
 	}

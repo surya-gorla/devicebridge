@@ -53,9 +53,9 @@ func main() {
 		fmt.Fprintln(os.Stderr, "demo-client requires loopback /mcp and -mode read|list")
 		os.Exit(2)
 	}
-	token := os.Getenv("DEVICEBRIDGE_DEMO_TOKEN")
+	token := os.Getenv("DEVICEBRIDGE_DEMO_MCP_TOKEN")
 	if len(token) < 32 {
-		fmt.Fprintln(os.Stderr, "set random DEVICEBRIDGE_DEMO_TOKEN (32+ bytes)")
+		fmt.Fprintln(os.Stderr, "set random DEVICEBRIDGE_DEMO_MCP_TOKEN (32+ bytes)")
 		os.Exit(2)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

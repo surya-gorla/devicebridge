@@ -37,7 +37,7 @@ func main() {
 	if *root == "" {
 		log.Fatal("-root synthetic fixture is required")
 	}
-	token := os.Getenv("DEVICEBRIDGE_DEMO_TOKEN")
+	token := os.Getenv("DEVICEBRIDGE_DEMO_DEVICE_TOKEN")
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	if err := demodevice.RunWithReconnect(ctx, *url, token, *root); err != nil && ctx.Err() == nil {

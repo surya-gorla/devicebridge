@@ -9,7 +9,7 @@ This demonstration proves that our **official MCP client** can request a file th
 ```text
 MCP SDK client: cmd/demo-client
              |
-             | HTTP POST, 2026-07-28, development Bearer token
+             | HTTP POST, 2026-07-28, MCP-only development Bearer token
              v
 Go broker: cmd/demo-bridge (127.0.0.1:8092)
              |
@@ -44,7 +44,7 @@ go build -o /tmp/devicebridge-demo-device ./cmd/demo-device
 go build -o /tmp/devicebridge-demo-client ./cmd/demo-client
 ```
 
-Create a random 32+ byte token locally with `openssl rand -hex 32`, set it as `DEVICEBRIDGE_DEMO_TOKEN` in each process's environment **without printing, sharing or committing it**. Use the same token for the three demo programs.
+Generate TWO distinct random 32+ byte tokens. Set DEVICEBRIDGE_DEMO_MCP_TOKEN for the broker and MCP client, and DEVICEBRIDGE_DEMO_DEVICE_TOKEN for the broker and device. The broker rejects identical role tokens. Never print, share or commit either token.
 
 Generate a permitted synthetic fixture:
 
@@ -72,17 +72,24 @@ Then call from a third shell:
 
 All four Go entrypoints — `demo-bridge`, `demo-device`, `demo-client` and `mcp-local-go` — were cross-compiled successfully from macOS to **Windows amd64**. They have **not yet been executed and visually verified on Windows**.
 
-Use `go run ./cmd/demo-device -create-fixture` in PowerShell to create a disposable Windows test fixture, then run the three programs in separate PowerShell sessions using the same locally generated token. The fixture path must be an absolute path under Windows' OS temporary directory; no real user files are accepted. Never paste tokens into chat or into GitHub.
+Use demo-device -create-fixture in PowerShell to create a disposable Windows fixture. Configure the two different role tokens in separate PowerShell sessions for the broker, client and device processes. Only an absolute path under the OS temporary directory is permitted. Never paste tokens into chat or GitHub.
 
 The [Windows migration guide](../handoff/WINDOWS_MIGRATION.md) contains the ordinary clone and test commands.
 
 ## Security and limits
 
 - **No public listener:** all three programs refuse non-loopback addresses.
-- **Not account authentication:** one ephemeral development token is shared, so this cannot be offered to customers.
+- **Not account authentication:** two separate development tokens stand in for the MCP-client and device roles; neither has a real account or per-device identity. This cannot be offered to customers.
 - **No production device pairing, revocation, authorization tickets or tenant isolation.**
 - **No shell, write/delete, browser control or real personal documents.**
 - **No usage-credit metering, durable jobs, retries of file actions or external network deployment.**
 - **No Agent37 qualification:** all traffic stays on the authorized test machine.
 
 Do not connect this demo implementation to a public URL. Production needs unique device credentials, a human owner approving each device and its workspace, OAuth for the AI client, and an independently checked operation permission on the physical device.
+
+For POSIX development shells, the broker environment can be prepared with two separate commands:
+
+    export DEVICEBRIDGE_DEMO_DEVICE_TOKEN="$(openssl rand -hex 32)"
+    export DEVICEBRIDGE_DEMO_MCP_TOKEN="$(openssl rand -hex 32)"
+
+Start the three programs from that shell (or propagate only the appropriate token to each process). A demo-device process retries safely if the broker starts later; stop it with Ctrl+C.

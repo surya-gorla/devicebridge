@@ -1,6 +1,9 @@
 package demorpc
 
 import (
+	"crypto/sha256"
+	"crypto/subtle"
+	"errors"
 	"io"
 	"net/http"
 
@@ -10,6 +13,10 @@ import (
 // Handler exposes a single local-only demo broker with the official MCP tools
 // and an outbound synthetic device WebSocket. No external network or OAuth.
 func (b *Broker) Handler(token string) (http.Handler, error) {
+	hash := sha256.Sum256([]byte(token))
+	if subtle.ConstantTimeCompare(hash[:], b.expectedHash[:]) == 1 {
+		return nil, errors.New("MCP and demo-device roles require different development tokens")
+	}
 	mcpHandler, err := mcplocal.NewHandlerWithBackend(b, token)
 	if err != nil {
 		return nil, err

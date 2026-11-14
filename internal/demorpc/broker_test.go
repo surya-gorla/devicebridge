@@ -19,13 +19,14 @@ import (
 	"github.com/surya-gorla/devicebridge/internal/demorpc"
 )
 
-const testToken = "devicebridge-demo-integration-token-at-least-32-characters"
+const testToken = "devicebridge-demo-integration-device-token-32-plus"
+const testMCPToken = "devicebridge-demo-integration-mcp-token-32-plus"
 
 type authorizedTransport struct{ base http.RoundTripper }
 
 func (t authorizedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	r := req.Clone(req.Context())
-	r.Header.Set("Authorization", "Bearer "+testToken)
+	r.Header.Set("Authorization", "Bearer "+testMCPToken)
 	return t.base.RoundTrip(r)
 }
 
@@ -35,7 +36,7 @@ func newHarness(t *testing.T) (*demorpc.Broker, *httptest.Server, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler, err := b.Handler(testToken)
+	handler, err := b.Handler(testMCPToken)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,5 +265,49 @@ func TestConcurrentSyntheticReadsKeepOperationResponsesSeparate(t *testing.T) {
 	close(errs)
 	for err := range errs {
 		t.Error(err)
+	}
+}
+
+func TestMCPAndDeviceTokensCannotBeInterchanged(t *testing.T) {
+	b, err := demorpc.NewBroker(testToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.Handler(testToken); err == nil {
+		t.Fatal("same credential accepted for both trust roles")
+	}
+	handler, err := b.Handler(testMCPToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(handler)
+	defer ts.Close()
+
+	request, err := http.NewRequest(http.MethodPost, ts.URL+"/mcp", strings.NewReader("{}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Header.Set("Authorization", "Bearer "+testToken)
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("device token authorized as MCP client: %d", response.StatusCode)
+	}
+
+	headers := http.Header{}
+	headers.Set("Authorization", "Bearer "+testMCPToken)
+	headers.Set("X-Device-ID", demorpc.DeviceID)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	wsURL := strings.Replace(ts.URL, "http://", "ws://", 1) + "/devices/connect"
+	conn, response, err := websocket.Dial(ctx, wsURL, &websocket.DialOptions{HTTPHeader: headers})
+	if conn != nil {
+		conn.CloseNow()
+	}
+	if err == nil || response == nil || response.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("MCP token authorized as device: resp=%v err=%v", response, err)
 	}
 }

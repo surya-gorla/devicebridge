@@ -14,7 +14,7 @@
 | List permitted directory | Returned synthetic marker and `hello.txt` | PASS |
 | Relative path traversal | `../../outside.txt` rejected as tool error | PASS |
 | Malicious root | Non-temp/unmarked paths rejected | PASS |
-| Wrong credentials/device/origin | Handshake denied with expected HTTP errors | PASS |
+| Wrong credentials/device/origin | Handshake denied with expected HTTP errors | PASS |\n| Cross-role token reuse | MCP token refused at device handshake; device token refused at MCP; same-token broker startup rejected | PASS |
 | Forbidden shell/write tools | Not exposed by MCP; unknown tool fails | PASS |
 | Broker offline during tool call | Operation denied, not treated as success | PASS |
 | Restart broker | Device reconnected and successfully read the file again | PASS |
@@ -46,7 +46,7 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build ./cmd/mcp-local-go
 ```
 
 The separate-process trial used built programs, temporary files and an
-ephemeral random token; neither contents of the token nor personal files
+separate ephemeral random role tokens; neither contents of the token nor personal files
 were written to the repository.
 
 ## Remaining critical work
