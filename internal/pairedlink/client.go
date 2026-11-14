@@ -61,8 +61,9 @@ func Connect(ctx context.Context, endpoint, deviceID string, private ed25519.Pri
 	if err != nil {
 		return nil, err
 	}
+	established := false
 	defer func() {
-		if err != nil {
+		if !established {
 			conn.CloseNow()
 		}
 	}()
@@ -95,6 +96,7 @@ func Connect(ctx context.Context, endpoint, deviceID string, private ed25519.Pri
 	if ready.Type != "ready" || ready.DeviceID != deviceID {
 		return nil, errors.New("broker refused enrolled device connection")
 	}
+	established = true
 	return &ClientSession{conn: conn, deviceID: deviceID}, nil
 }
 func (s *ClientSession) Ping(ctx context.Context) error {

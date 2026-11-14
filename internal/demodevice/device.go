@@ -98,6 +98,14 @@ func ValidateFixture(directory string) (string, error) {
 // fixture. The ID is public, not a credential. Only the owner-approved
 // public key and signed exact operation can authorize a file request.
 func DemoIdentity(directory string) (opauth.Identity, error) {
+	return DemoIdentityForDevice(directory, "demo-tenant", "demo-owner", demorpc.DeviceID)
+}
+
+// DemoIdentityForDevice creates a separate permission boundary for an
+// actually enrolled synthetic device. The caller supplies the enrollment
+// coordinator's authenticated owner and registered device ID, not values
+// received from a remote command. The workspace remains synthetic/temp.
+func DemoIdentityForDevice(directory, tenant, owner, deviceID string) (opauth.Identity, error) {
 	root, err := ValidateFixture(directory)
 	if err != nil {
 		return opauth.Identity{}, err
@@ -121,8 +129,8 @@ func DemoIdentity(directory string) (opauth.Identity, error) {
 		return opauth.Identity{}, err
 	}
 	identity := opauth.Identity{
-		Tenant: "demo-tenant", Owner: "demo-owner",
-		Device:    demorpc.DeviceID,
+		Tenant: tenant, Owner: owner,
+		Device:    deviceID,
 		Workspace: strings.TrimSuffix(string(value), "\n"),
 	}
 	if !identity.Valid() || !strings.HasPrefix(identity.Workspace, "ws-") ||

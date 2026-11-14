@@ -19,6 +19,8 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
+	"github.com/surya-gorla/devicebridge/internal/agent"
+	"github.com/surya-gorla/devicebridge/internal/demorpc"
 	"github.com/surya-gorla/devicebridge/internal/pairing"
 )
 
@@ -36,8 +38,13 @@ type Message struct {
 	Signature string `json:"signature,omitempty"`
 }
 type activeSession struct {
-	conn   *websocket.Conn
-	device pairing.Device
+	conn    *websocket.Conn
+	device  pairing.Device
+	ready   chan struct{}
+	done    chan struct{}
+	mu      sync.Mutex
+	pending map[string]chan demorpc.Message
+	writeMu sync.Mutex
 }
 type Server struct {
 	coordinator *pairing.Coordinator
@@ -95,7 +102,7 @@ func (s *Server) disconnect(id string, session *activeSession) {
 func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	// This is NOT a public API. The trust contract explicitly requires
 	// loopback Host and same-origin (or native clients without Origin).
-	if !loopbackHost(r.Host) ||
+	if !loopbackHost(r.Host) || !loopbackHost(r.RemoteAddr) ||
 		(r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "http://"+r.Host) {
 		http.Error(w, "loopback-only device lab", http.StatusForbidden)
 		return
@@ -165,7 +172,10 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 		_ = conn.Close(websocket.StatusPolicyViolation, "device authentication denied")
 		return
 	}
-	session := &activeSession{conn: conn, device: device}
+	session := &activeSession{
+		conn: conn, device: device, ready: make(chan struct{}),
+		done: make(chan struct{}), pending: make(map[string]chan demorpc.Message),
+	}
 	s.mu.Lock()
 	if len(s.active) >= MaxActiveSessions || s.active[id] != nil {
 		s.mu.Unlock()
@@ -174,7 +184,7 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	}
 	s.active[id] = session
 	s.mu.Unlock()
-	defer s.disconnect(id, session)
+	defer func() { close(session.done); s.disconnect(id, session) }()
 	<-s.pending
 	pendingHeld = false
 	// Recheck revocation after the proof and after acquiring the active
@@ -191,6 +201,8 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
+	close(session.ready)
+	conn.SetReadLimit(maxDeviceReadBytes)
 
 	liveCtx, cancelLive := context.WithCancel(r.Context())
 	watcherDone := make(chan struct{})
@@ -219,25 +231,50 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	defer func() { cancelLive(); <-watcherDone }()
 	for {
 		readCtx, readCancel := context.WithTimeout(liveCtx, 60*time.Second)
-		var request Message
+		var request demorpc.Message
 		err = wsjson.Read(readCtx, conn, &request)
 		readCancel()
 		if err != nil {
 			return
 		}
-		if request.Type != "ping" || request.DeviceID != id {
-			_ = conn.Close(websocket.StatusPolicyViolation, "only synthetic ping permitted")
+		if request.DeviceID != id {
+			conn.CloseNow()
 			return
 		}
-		active, err := s.coordinator.IsDeviceActive(id)
-		if err != nil || !active {
-			_ = conn.Close(websocket.StatusPolicyViolation, "device revoked")
+		active, authErr := s.coordinator.IsDeviceActive(id)
+		if authErr != nil || !active {
+			conn.CloseNow()
 			return
 		}
-		writeCtx, writeCancel := context.WithTimeout(liveCtx, HandshakeTimeout)
-		err = wsjson.Write(writeCtx, conn, Message{Type: "pong", DeviceID: id})
-		writeCancel()
-		if err != nil {
+		switch request.Type {
+		case "result":
+			if len(request.ID) != 32 ||
+				len(request.Content) > int(agent.DefaultMaxReadBytes) ||
+				len(request.Error) > 160 ||
+				len(request.Entries) > agent.DefaultMaxEntries {
+				conn.CloseNow()
+				return
+			}
+			session.mu.Lock()
+			ch := session.pending[request.ID]
+			if ch != nil {
+				select {
+				case ch <- request:
+				default:
+				}
+			}
+			session.mu.Unlock()
+		case "ping":
+			session.writeMu.Lock()
+			writeCtx, writeCancel := context.WithTimeout(liveCtx, HandshakeTimeout)
+			err = wsjson.Write(writeCtx, conn, demorpc.Message{Type: "pong", DeviceID: id})
+			writeCancel()
+			session.writeMu.Unlock()
+			if err != nil {
+				return
+			}
+		default:
+			conn.CloseNow()
 			return
 		}
 	}

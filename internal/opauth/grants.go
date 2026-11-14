@@ -172,6 +172,14 @@ func NewDurableVerifier(ownerPublicKey ed25519.PublicKey, identity Identity, clo
 	return verifier, nil
 }
 
+// MatchesDurableIdentity ensures a connected synthetic device's per-operation
+// verifier is pinned to the same tenant/owner/device/workspace as its
+// enrollment. A generic signed grant cannot silently change the device.
+func (v *Verifier) MatchesDurableIdentity(identity Identity) bool {
+	return v != nil && v.durable != nil && v.identity == identity &&
+		v.durable.Matches(v.ownerKey, identity)
+}
+
 // HasDurableState tells device code whether the verifier reserves permissions
 // synchronously on disk. A memory-only verifier is valid ONLY in isolated
 // unit tests and must never authorize an outbound-connected device.
