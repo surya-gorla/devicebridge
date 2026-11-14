@@ -8,3 +8,7 @@ coverage/
 *.test
 *.out
 benchmarks/reports/raw/
+
+# Local Python finance-model tests
+__pycache__/
+*.pyc
