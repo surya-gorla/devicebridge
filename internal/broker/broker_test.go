@@ -55,7 +55,6 @@ func TestAuthenticationAndOriginAreDenied(t *testing.T) {
 		{"bad token","device-1",testToken+"bad",nil,401},
 		{"bad id","../etc",testToken,nil,400},
 		{"bad origin","device-1",testToken,http.Header{"Origin":[]string{"http://evil.example"}},403},
-		{"bad host","device-1",testToken,http.Header{"Host":[]string{"evil.example"}},403},
 	}
 	for _,tc:=range cases {
 		t.Run(tc.name,func(t *testing.T){
@@ -133,4 +132,19 @@ func TestManyDistinctDevices(t *testing.T) {
 	deadline:=time.Now().Add(time.Second)
 	for s.Connected()!=0&&time.Now().Before(deadline){time.Sleep(10*time.Millisecond)}
 	if s.Connected()!=0 {t.Errorf("still connected=%d",s.Connected())}
+}
+
+func TestSpoofedHTTPHostIsDenied(t *testing.T) {
+	_,ts:=testServer(t,2)
+	req,err:=http.NewRequest(http.MethodGet,ts.URL+"/devices/connect",nil)
+	if err!=nil {t.Fatal(err)}
+	req.Host="evil.example"
+	req.Header.Set("X-Device-ID","device-1")
+	req.Header.Set("Authorization","Bearer "+testToken)
+	resp,err:=http.DefaultClient.Do(req)
+	if err!=nil {t.Fatal(err)}
+	defer resp.Body.Close()
+	if resp.StatusCode!=http.StatusForbidden {
+		t.Fatalf("expected bad Host to return 403, got %d",resp.StatusCode)
+	}
 }
