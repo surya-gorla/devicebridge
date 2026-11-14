@@ -6,8 +6,8 @@ contracts in one monorepo.
 
 ## First verified local MCP workflow
 
-The new \`cmd/mcp-local-go\` uses the **official Go MCP SDK v1.8.0** to
-support the current \`2026-07-28\` protocol. It can list/read files inside
+The new `cmd/mcp-local-go` uses the **official Go MCP SDK v1.8.0** to
+support the current `2026-07-28` protocol. It can list/read files inside
 one operator-approved local test workspace. It **does not connect to remote
 computers**. All MCP requests require an ephemeral, 32+ byte developer token
 and the listener refuses non-loopback addresses.
@@ -46,11 +46,13 @@ marked temporary test folder. A **separate owner CLI** signs a one-use
 permission lasting 30 seconds for a particular operation and file; the device
 validates that permission itself before accessing the synthetic file. Replays,
 wrong files, wrong owners/devices/workspaces and path escapes are denied.
-Reconnect after broker restart is tested. **No real personal files or public
-computer access are enabled.**
+Device restart now preserves consumed grants, and revoked, missing or corrupt
+authorization state is refused. All checks remain local to the synthetic
+fixture. **No real personal files or public computer access are enabled.**
 
 See [demo walkthrough](docs/mvp/synthetic-three-process-demo.md) and
-[signed-operation test evidence](benchmarks/reports/owner-grants-three-process-2026-11-14.md).
+[restart-safe permissions decision](docs/adr/0006-durable-device-permission-state.md)
+and [new 10-check evidence](benchmarks/reports/durable-permissions-2026-11-14.md).
 
 ## Components
 

@@ -73,7 +73,16 @@ func newHarness(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	verifier, err := opauth.NewVerifier(pub, identity, nil)
+	stateDir, err := os.MkdirTemp(t.TempDir(), "private-device-state-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, err := opauth.OpenBoltReplayStore(filepath.Join(stateDir, "permissions.db"), pub, identity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = state.Close() })
+	verifier, err := opauth.NewDurableVerifier(pub, identity, nil, state)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +236,9 @@ func TestSameSignedGrantCannotBeReplayedAndRevocationFailsClosed(t *testing.T) {
 	}
 	replay, err := call(ctx, client, "read_text_file", "hello.txt", once)
 	assertDenied(t, replay, err)
-	h.verifier.Revoke()
+	if err := h.verifier.Revoke(); err != nil {
+		t.Fatal(err)
+	}
 	revoked, err := call(ctx, client, "read_text_file", "hello.txt", h.grant(t, "read", "hello.txt"))
 	assertDenied(t, revoked, err)
 }

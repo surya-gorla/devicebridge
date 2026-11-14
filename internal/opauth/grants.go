@@ -138,6 +138,7 @@ type Verifier struct {
 	mu       sync.Mutex
 	revoked  bool
 	used     map[string]time.Time
+	durable  *BoltReplayStore
 }
 
 func NewVerifier(ownerPublicKey ed25519.PublicKey, identity Identity, clock func() time.Time) (*Verifier, error) {
@@ -153,10 +154,41 @@ func NewVerifier(ownerPublicKey ed25519.PublicKey, identity Identity, clock func
 	}, nil
 }
 
-func (v *Verifier) Revoke() {
+// NewDurableVerifier refuses a mismatched permission database. Unlike the
+// memory-only test constructor, this verifier commits used grants to disk
+// before permitting a device operation.
+func NewDurableVerifier(ownerPublicKey ed25519.PublicKey, identity Identity, clock func() time.Time, store *BoltReplayStore) (*Verifier, error) {
+	if store == nil || !store.Matches(ownerPublicKey, identity) {
+		return nil, ErrStateMismatch
+	}
+	verifier, err := NewVerifier(ownerPublicKey, identity, clock)
+	if err != nil {
+		return nil, err
+	}
+	if _, _, err := store.State(); err != nil {
+		return nil, ErrStateFailed
+	}
+	verifier.durable = store
+	return verifier, nil
+}
+
+// HasDurableState tells device code whether the verifier reserves permissions
+// synchronously on disk. A memory-only verifier is valid ONLY in isolated
+// unit tests and must never authorize an outbound-connected device.
+func (v *Verifier) HasDurableState() bool {
+	return v != nil && v.durable != nil
+}
+
+// Revoke permanently commits revocation if this verifier has a durable
+// backing database. Callers must check errors and fail closed.
+func (v *Verifier) Revoke() error {
+	if v.durable != nil {
+		return v.durable.Revoke()
+	}
 	v.mu.Lock()
 	v.revoked = true
 	v.mu.Unlock()
+	return nil
 }
 
 // VerifyAndConsume atomically reserves a signed one-use grant. Even an
@@ -166,11 +198,13 @@ func (v *Verifier) VerifyAndConsume(encoded, operation, filePath string) error {
 	if len(encoded) == 0 || len(encoded) > maxTokenBytes || !validAction(operation, filePath) {
 		return ErrDenied
 	}
-	v.mu.Lock()
-	revoked := v.revoked
-	v.mu.Unlock()
-	if revoked {
-		return ErrRevoked
+	if v.durable == nil {
+		v.mu.Lock()
+		revoked := v.revoked
+		v.mu.Unlock()
+		if revoked {
+			return ErrRevoked
+		}
 	}
 
 	now := v.now().UTC()
@@ -208,6 +242,11 @@ func (v *Verifier) VerifyAndConsume(encoded, operation, filePath string) error {
 		expiry.Sub(issued) > MaxGrantAge || now.Before(issued) || !now.Before(expiry) {
 		return ErrDenied
 	}
+	if v.durable != nil {
+		// bbolt performs the replay/revocation check and durable reservation
+		// within one transaction before any file operation is attempted.
+		return v.durable.Consume(claims.ID, expiry, now)
+	}
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if v.revoked {
@@ -229,6 +268,13 @@ func (v *Verifier) VerifyAndConsume(encoded, operation, filePath string) error {
 }
 
 func (v *Verifier) Inspect() (int, bool) {
+	if v.durable != nil {
+		n, revoked, err := v.durable.State()
+		if err != nil {
+			return 0, true
+		}
+		return n, revoked
+	}
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	return len(v.used), v.revoked

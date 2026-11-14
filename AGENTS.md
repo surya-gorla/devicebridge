@@ -8,3 +8,5 @@
 - Test locally before requesting review. Record the executed commands and outcomes.
 - Changes to device authorization, quota accounting and protocol compatibility require negative tests.
 - Use small PRs from feature branches to development; reserve main for reviewed releases.
+- Never let a connected device fall back to in-memory-only authorization state; failed, missing, locked, mismatched or corrupt replay storage must deny access.
+- A device must not silently reinitialize deleted used-grant or revoked-permission state; explicit enrollment is the only initialization path.

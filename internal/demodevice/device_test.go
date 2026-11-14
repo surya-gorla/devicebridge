@@ -96,11 +96,30 @@ func TestRunDeniesNoVerifierNoTokenExternalHostOrBadRoot(t *testing.T) {
 		Tenant: "demo-tenant", Owner: "demo-owner",
 		Device: "demo-device", Workspace: "ws-0123456789abcdef0123456789abcdef",
 	}
-	verifier, err := opauth.NewVerifier(pub, identity, nil)
+	memoryVerifier, err := opauth.NewVerifier(pub, identity, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	privateDir, err := os.MkdirTemp(t.TempDir(), "private-state-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := opauth.OpenBoltReplayStore(filepath.Join(privateDir, "permissions.db"), pub, identity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	verifier, err := opauth.NewDurableVerifier(pub, identity, nil, store)
 	if err != nil {
 		t.Fatal(err)
 	}
 	token := strings.Repeat("z", 40)
+	if err := Run(ctx, "ws://127.0.0.1:8092/devices/connect", token, "/", memoryVerifier); err == nil {
+		t.Fatal("device accepted memory-only verifier")
+	}
+	if err := RunWithReconnect(ctx, "ws://127.0.0.1:8092/devices/connect", token, "/", memoryVerifier); err == nil {
+		t.Fatal("reconnecting device accepted memory-only verifier")
+	}
 	if err := Run(ctx, "ws://127.0.0.1:8092/devices/connect", token, "/", nil); err == nil {
 		t.Fatal("missing owner verifier accepted")
 	}

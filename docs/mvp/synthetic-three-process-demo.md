@@ -1,130 +1,156 @@
-# DeviceBridge — signed owner-grant synthetic demo
+# DeviceBridge — synthetic device with restart-safe authorization
 
-**Status: tested only with disposable local files; no production computer access.**
+**Scope:** disposable localhost test only. Not a customer-ready computer connection.
 
-## What this proves
+## What is now working
 
-A legitimate owner-authorized operation travels over MCP and a separately
-connected device process, and the device itself verifies the authorization
-before returning a file. The broker never has the owner's signing private key.
+A separately running owner test program issues a signed, one-use file permission.
+The official MCP client sends it through the Go gateway/broker. The synthetic
+device verifies the permission and **commits the one-use record to its own
+private local database before reading the file**.
 
-`text
-Owner's local demo signer ──(signed 30s, one-use permit)──> MCP client
-                                                         │
-                                    2026-07-28 + MCP dev token
-                                                         ▼
-                                Go MCP broker (127.0.0.1:8092)
-                                                         │
-                                       outbound WebSocket + device dev token
-                                                         ▼
-                         Synthetic device + pinned owner PUBLIC key
-                                                         │
-                          verify device, workspace, path, operation, expiry
-                          and one-use ID; deny on mismatch/replay/revocation
-                                                         ▼
-                         os.Root read-only TEMP/devicebridge-demo-* fixture
-                                                         │
-                                    text result back to official MCP client
-`
+```text
+Owner test program          MCP client
+  | signs one operation          |
+  | for one exact file           | sends signed permission
+  +------------------------------+
+                                 |
+                     Official MCP Go gateway
+                                 |
+                     Local broker (port 8092)
+                                 |
+                          outbound WebSocket
+                                 |
+                    Synthetic device process
+                                 |
+                         [owner public key]
+                                 |
+                 Verify owner + device + folder
+                 + operation + path + expiry
+                                 |
+               [bbolt authorization database]
+                 commit used ID / check revoke
+                                 |
+                       os.Root / temp fixture
+                                 |
+                      Approved read or denial
+```
 
-## One-command smoke test (Mac, Linux or WSL2)
+The private signing key is never given to the broker. No files outside
+the synthetic test fixture are supported.
 
-Install Go **1.25+**, OpenSSL and curl. From the repository root:
+## One reproducible command
 
-``sh
+Install Go **1.25+**, `sh`, OpenSSL and curl. Run:
+
+```sh
 sh scripts/demo/approval-smoke.sh
-``
+```
 
-The script generates **two different random development tokens**, a disposable
-test folder, an Ed25519 owner keypair, and separate broker, device, and client
-processes; cleans up created files/processes on exit. All network traffic
-stays on loopback. It checks six outcomes:
+The script uses separate temporary processes, private test files and
+different random MCP/device handshake credentials. It now checks **10** outcomes:
 
-1. Synthetic device connects even when started before the broker
-2. Signed/approved text read returns 46 bytes
-3. Reusing the same signed permission is denied
-4. Changing the path covered by the permission is denied
-5. Separately approved directory listing succeeds
-6. Broker restart is followed by device reconnect and a newly approved read
+1. Synthetic device connects after the broker starts.
+2. One specifically approved read returns the 46-byte fixture.
+3. Reusing that signed permission fails.
+4. Using it for a different filename fails.
+5. A separately approved directory list succeeds.
+6. Restarting the broker allows device reconnection and a fresh approved read.
+7. Restarting **the device process** rejects an already used permission and accepts a fresh one.
+8. Owner revocation is committed, and the revoked device refuses to start.
+9. Deleting the permission database does not silently create a clean replacement.
+10. Corrupted permission storage is rejected without changing its contents.
 
-Expect: `DEVICEBRIDGE_OWNER_APPROVAL_SYNTHETIC_SMOKE_PASS`.
+Expected final marker: `DEVICEBRIDGE_DURABLE_PERMISSION_SMOKE_PASS`.
 
-The deeper test suite exercises cross-tenant, wrong-owner, wrong-device,
-wrong-workspace, wrong-key, forgery, expiry, revocation, 24 parallel reads,
-64-way single-grant replay, symlink escape attempts and malformed credentials:
+The script cleans up only its own disposable test directories and processes.
 
-``sh
-go test -race -count=10 ./internal/opauth ./internal/demoowner ./internal/demorpc ./internal/demodevice ./internal/mcplocal
-``
+## Manual demo
 
-## Manual independent-process demo
+Generate one owner keypair, one synthetic workspace and one separate
+**durable state database** by running the following in a POSIX shell:
 
-Generate a disposable fixture and keypair (the returned paths are for the
-operator, **not secrets to upload**):
+```sh
+owner_dir=$(go run ./cmd/demo-owner -action init)
+fixture=$(go run ./cmd/demo-device -create-fixture)
+state_dir=$(go run ./cmd/demo-device -init-state -root "$fixture" -owner-dir "$owner_dir")
+```
 
-``sh
-go run ./cmd/demo-device -create-fixture
-go run ./cmd/demo-owner -action init
-``
+The owner keypair, fixture and state are under distinct private temporary
+directories. They are never uploaded. Initialize the state **only once**.
+Ordinary device startup refuses to create missing state.
 
-In different local terminals, set the *same two* development test tokens
-without printing them. Use **distinct** random values:
+Create two different random development credentials locally and propagate
+the appropriate one to the matching broker, device and MCP client process:
 
-``sh
+```sh
 export DEVICEBRIDGE_DEMO_MCP_TOKEN="$(openssl rand -hex 32)"
 export DEVICEBRIDGE_DEMO_DEVICE_TOKEN="$(openssl rand -hex 32)"
-``
+```
 
-Start the broker, then start the device with the two disposable paths you
-received (the device may start before the broker and reconnect automatically):
+Start these programs from separate terminals with those same test credentials:
 
-``sh
+```sh
 go run ./cmd/demo-bridge
-go run ./cmd/demo-device -root /your/temp/devicebridge-demo-... -owner-dir /your/temp/devicebridge-demo-owner-...
-``
+go run ./cmd/demo-device -root "$fixture" -owner-dir "$owner_dir" -state-dir "$state_dir"
+```
 
-Issue one explicit approval **from the separate owner CLI**. This stores a
-short-lived signed JWT as a restricted temporary file and prints the *file
-path*, not its contents:
+Issue an owner approval:
 
-``sh
-go run ./cmd/demo-owner -action approve -owner-dir /your/temp/devicebridge-demo-owner-... -root /your/temp/devicebridge-demo-... -operation read -path hello.txt
-``
+```sh
+grant_file=$(go run ./cmd/demo-owner -action approve -owner-dir "$owner_dir" -root "$fixture" -operation read -path hello.txt)
+go run ./cmd/demo-client -mode read -path hello.txt -approval-file "$grant_file"
+```
 
-Then the official MCP client can use that approved grant *exactly once*:
+To revoke in the demo, **stop the device process first**, then run:
 
-``sh
-go run ./cmd/demo-client -mode read -path hello.txt -approval-file /your/temp/devicebridge-demo-owner-.../approvals/grant-....jwt
-``
+```sh
+go run ./cmd/demo-device -revoke-state -root "$fixture" -owner-dir "$owner_dir" -state-dir "$state_dir"
+```
 
-For a directory listing, issue a new grant for `-operation list -path .`
-and use `-mode list -path .`. Never reuse an approval file.
+A restarted device refuses previously revoked state. Attempting to revoke
+while the database is locked by the active device fails, rather than
+pretending that revocation succeeded.
 
-## Windows notes
+## Test code
 
-Go code for broker, device, owner signer, MCP client and local MCP gateway has
-been cross-compiled for Windows/amd64; this **does not** establish runtime
-compatibility. The complete shell smoke uses POSIX sh, curl and OpenSSL. On
-Windows use WSL2, or run the Go tests natively in PowerShell. The temporary
-owner key files and approvals are for **synthetic local demonstration only**.
+```sh
+go test -race ./...
+go test -race -count=10 ./internal/opauth ./internal/demorpc ./internal/demodevice
+go vet ./...
+```
 
-## Security boundaries and remaining blockers
+The tests include concurrent use of one signed permission, state-file
+corruption, a forced abrupt subprocess exit immediately after authorization,
+clock rollback, wrong public key/device/folder, database file-lock conflicts,
+missing state, and a full replay record cache.
 
-- The owner signer and user-approved key live outside the broker and outside
-  the device's allowed test workspace. This is a CLI simulation, **not**
-  customer authentication or a consent screen.
-- Every device operation must contain a signature bound to one tenant, owner,
-  demo device, unique workspace ID, operation and exact filename.
-- Grants expire within 30 seconds in this demo, are one-use while the device
-  process runs, and are checked *again by the device*. File reads remain
-  confined by OS-rooted paths and output-size limits.
-- **Replay tracking and revocation are not persistent.** Restarting the device
-  process resets both. A previously captured, still-unexpired grant could be
-  reused after a restart; production must address this before any real device
-  is connected.
-- Owner signing keys are temporary files, not OS keychain or hardware-backed
-  credentials. The product still lacks secure device enrollment, real OAuth
-  login, user approval UI, recovery, multi-tenant brokering, durable operations,
-  audit logs, payment settlement and production hosting.
-- No public listener, shell/write/delete tool, personal workspace or external
-  network endpoint is enabled.
+## Windows and limited-memory notes
+
+The Go command programs are cross-built for `windows/amd64` but must
+still be executed on a real Windows installation. Go's race detector may
+require additional Windows build prerequisites; normal Go tests do not.
+Use WSL2 to run the Bash smoke workflow if necessary.
+
+Do not equate these Mac filesystem durability tests with power-loss
+guarantees on Windows, Linux or Agent37. The experiment did not use
+customer files, paid cloud resources or external connections.
+
+## Remaining launch blockers
+
+- **Not real owner consent:** the owner program is a CLI simulation with
+  temporary keys, not an authenticated user or a confirmation screen.
+- **Not secure computer enrollment:** unique device credentials, public-key
+  pinning lifecycle, OS credential storage, recovery and key rotation still
+  need production implementations.
+- **Not rollback-proof against a local OS administrator:** an attacker able
+  to replace the complete database with an older valid copy could restore
+  the old replay state. The database is transactional, not tamper-proof.
+- **Revocation cannot yet be pushed live:** the demo requires stopping the
+  process first. Production needs authenticated, durable immediate
+  revocation and fail-closed disconnection handling.
+- No customer OAuth, device installer, remote cloud network, tenant isolation,
+  production audit ledger, real-user tests, or billing integration.
+- No shell execution, writes, personal-document access or public listener.
+
+Do not deploy this demo on real user computers.
