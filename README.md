@@ -4,6 +4,18 @@ Security-first, experimental AI-to-computer access through MCP. A Go baseline
 and parallel Rust implementation share conformance tests and benchmark
 contracts in one monorepo.
 
+## First verified local MCP workflow
+
+The new \`cmd/mcp-local-go\` uses the **official Go MCP SDK v1.8.0** to
+support the current \`2026-07-28\` protocol. It can list/read files inside
+one operator-approved local test workspace. It **does not connect to remote
+computers**. All MCP requests require an ephemeral, 32+ byte developer token
+and the listener refuses non-loopback addresses.
+
+Requires Go **1.25+**. See
+[the exact setup and tests](docs/mvp/first-local-sdk-workflow.md) and
+[the reuse-vs-build decision](docs/adr/0004-official-go-mcp-sdk.md).
+
 **This is not a production remote-computer service.** Public MCP OAuth,
 real device identity/pairing, durable jobs, usage billing and safe remote
 machine execution are not implemented yet.
