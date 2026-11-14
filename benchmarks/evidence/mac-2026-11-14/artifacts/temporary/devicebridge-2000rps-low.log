@@ -1,0 +1,52 @@
+run_dir=<REPOSITORY_ROOT>/benchmarks/reports/raw/20261114T032440Z-low
+profile=low cpus=0.5 hard_memory=256MiB architecture=arm64 rate=2000 duration=10
+Starting constrained rust: cpus=0.5 memory=256MiB
+{"target":"http://127.0.0.1:8081/mcp","requested_rps":2000,"expected_requests":20000,"scheduling_seconds":10.006045922,"requested_seconds":10,"workers":100,"sent":20000,"completed":20000,"failed":0,"dropped":0,"elapsed_seconds":10.007679047,"completed_rps":1998.465369050319,"p50_ms":0.344,"p95_ms":0.665,"p99_ms":1.192}
+Starting constrained go: cpus=0.5 memory=256MiB
+{"target":"http://127.0.0.1:8080/mcp","requested_rps":2000,"expected_requests":20000,"scheduling_seconds":10.04035188,"requested_seconds":10,"workers":100,"sent":20000,"completed":20000,"failed":0,"dropped":0,"elapsed_seconds":10.041642046,"completed_rps":1991.706128179188,"p50_ms":0.34,"p95_ms":0.669,"p99_ms":1.367}
+{
+  "note": "Synthetic tools/list, 30-second-style limited load; NOT a production capacity or Agent37 result",
+  "languages": {
+    "go": {
+      "result": {
+        "target": "http://127.0.0.1:8080/mcp",
+        "requested_rps": 2000,
+        "expected_requests": 20000,
+        "scheduling_seconds": 10.04035188,
+        "requested_seconds": 10,
+        "workers": 100,
+        "sent": 20000,
+        "completed": 20000,
+        "failed": 0,
+        "dropped": 0,
+        "elapsed_seconds": 10.041642046,
+        "completed_rps": 1991.706128179188,
+        "p50_ms": 0.34,
+        "p95_ms": 0.669,
+        "p99_ms": 1.367
+      },
+      "state": "status=running oom_killed=false exit_code=0"
+    },
+    "rust": {
+      "result": {
+        "target": "http://127.0.0.1:8081/mcp",
+        "requested_rps": 2000,
+        "expected_requests": 20000,
+        "scheduling_seconds": 10.006045922,
+        "requested_seconds": 10,
+        "workers": 100,
+        "sent": 20000,
+        "completed": 20000,
+        "failed": 0,
+        "dropped": 0,
+        "elapsed_seconds": 10.007679047,
+        "completed_rps": 1998.465369050319,
+        "p50_ms": 0.344,
+        "p95_ms": 0.665,
+        "p99_ms": 1.192
+      },
+      "state": "status=running oom_killed=false exit_code=0"
+    }
+  }
+}
+RESULTS_COMPLETE=<REPOSITORY_ROOT>/benchmarks/reports/raw/20261114T032440Z-low

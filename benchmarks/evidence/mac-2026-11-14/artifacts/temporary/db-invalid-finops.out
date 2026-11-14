@@ -1,0 +1,8 @@
+usage: model.py [-h] [--users USERS] [--free-ops FREE_OPS]
+                [--conversion CONVERSION] [--topup-price TOPUP_PRICE]
+                [--topup-ops TOPUP_OPS]
+                [--attempt-multiplier ATTEMPT_MULTIPLIER]
+                [--peak-factor PEAK_FACTOR] [--payload-kib PAYLOAD_KIB]
+                [--assumed-rated-rps ASSUMED_RATED_RPS]
+                [--assumed-egress-usd-per-gb ASSUMED_EGRESS_USD_PER_GB]
+model.py: error: free operations cannot exceed the 4000 allowance

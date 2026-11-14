@@ -1,0 +1,4 @@
+
+thread 'main' (555116) panicked at crates/gateway-rs/src/main.rs:128:10:
+bind local address: Os { code: 48, kind: AddrInUse, message: "Address already in use" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

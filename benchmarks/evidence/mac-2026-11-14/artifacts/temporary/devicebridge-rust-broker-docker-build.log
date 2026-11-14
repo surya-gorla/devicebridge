@@ -1,0 +1,216 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.rust
+#1 transferring dockerfile: 480B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/rust:1.99-slim-bookworm
+#2 ...
+
+#3 [internal] load metadata for docker.io/library/debian:bookworm-slim
+#3 DONE 2.2s
+
+#2 [internal] load metadata for docker.io/library/rust:1.99-slim-bookworm
+#2 DONE 2.2s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 213B done
+#4 DONE 0.0s
+
+#5 [stage-1 1/2] FROM docker.io/library/debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
+#5 resolve docker.io/library/debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc done
+#5 CACHED
+
+#6 [builder 1/5] FROM docker.io/library/rust:1.99-slim-bookworm@sha256:f2c004e3d2d8b547e8cf7ffbc29205385f4e71d23e53e4e383065db5e9f822cd
+#6 resolve docker.io/library/rust:1.99-slim-bookworm@sha256:f2c004e3d2d8b547e8cf7ffbc29205385f4e71d23e53e4e383065db5e9f822cd 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 31.04kB done
+#7 DONE 0.0s
+
+#8 [builder 2/5] WORKDIR /work
+#8 CACHED
+
+#9 [builder 3/5] COPY rust/Cargo.toml rust/Cargo.lock ./rust/
+#9 DONE 0.0s
+
+#10 [builder 4/5] COPY rust/crates ./rust/crates
+#10 DONE 0.0s
+
+#11 [builder 5/5] RUN cargo build --manifest-path rust/Cargo.toml --release --locked -p devicebridge-broker-rs
+#11 0.156     Updating crates.io index
+#11 4.945  Downloading crates ...
+#11 5.318   Downloaded block-buffer v0.10.4
+#11 5.370   Downloaded atomic-waker v1.1.2
+#11 5.378   Downloaded cfg-if v1.0.5
+#11 5.380   Downloaded crypto-common v0.1.7
+#11 5.397   Downloaded futures-core v0.3.34
+#11 5.404   Downloaded form_urlencoded v1.2.2
+#11 5.407   Downloaded errno v0.3.15
+#11 5.437   Downloaded futures-sink v0.3.34
+#11 5.439   Downloaded generic-array v0.14.7
+#11 5.486   Downloaded cpufeatures v0.2.17
+#11 5.520   Downloaded futures-task v0.3.34
+#11 5.734   Downloaded httpdate v1.0.3
+#11 5.739   Downloaded itoa v1.0.19
+#11 5.803   Downloaded http-body v1.1.0
+#11 5.852   Downloaded version_check v0.9.5
+#11 5.875   Downloaded sync_wrapper v1.0.2
+#11 5.877   Downloaded tower-layer v0.3.3
+#11 5.878   Downloaded tower-service v0.3.3
+#11 5.894   Downloaded serde_urlencoded v0.7.1
+#11 6.038   Downloaded tokio-macros v2.7.2
+#11 6.051   Downloaded sha1 v0.10.7
+#11 6.087   Downloaded subtle v2.6.1
+#11 6.166   Downloaded http-body-util v0.1.5
+#11 6.170   Downloaded scopeguard v1.2.0
+#11 6.182   Downloaded data-encoding v2.11.1
+#11 6.183   Downloaded digest v0.10.7
+#11 6.290   Downloaded lock_api v0.4.14
+#11 6.293   Downloaded quote v1.0.47
+#11 6.297   Downloaded percent-encoding v2.3.2
+#11 6.298   Downloaded ppv-lite86 v0.2.21
+#11 6.299   Downloaded rand_chacha v0.9.0
+#11 6.315   Downloaded zmij v1.0.23
+#11 6.337   Downloaded mime v0.3.18
+#11 6.341   Downloaded rand_core v0.9.5
+#11 6.343   Downloaded signal-hook-registry v1.4.8
+#11 6.367   Downloaded sha2 v0.10.9
+#11 6.374   Downloaded slab v0.4.12
+#11 6.421   Downloaded serde_path_to_error v0.1.20
+#11 6.441   Downloaded thiserror-impl v2.0.21
+#11 6.445   Downloaded tokio-tungstenite v0.29.0
+#11 6.490   Downloaded axum-core v0.5.6
+#11 6.494   Downloaded pin-project-lite v0.2.17
+#11 6.503   Downloaded httparse v1.10.1
+#11 6.505   Downloaded matchit v0.8.4
+#11 6.507   Downloaded parking_lot_core v0.9.12
+#11 6.560   Downloaded unicode-ident v1.0.27
+#11 6.568   Downloaded smallvec v1.16.5
+#11 6.655   Downloaded thiserror v2.0.21
+#11 6.689   Downloaded log v0.4.35
+#11 6.694   Downloaded parking_lot v0.12.5
+#11 6.722   Downloaded bytes v1.12.1
+#11 6.728   Downloaded getrandom v0.3.4
+#11 6.734   Downloaded once_cell v1.21.4
+#11 6.756   Downloaded proc-macro2 v1.0.107
+#11 6.774   Downloaded serde_core v1.0.229
+#11 6.778   Downloaded tracing-core v0.1.36
+#11 6.919   Downloaded serde_derive v1.0.229
+#11 6.961   Downloaded tungstenite v0.29.0
+#11 6.977   Downloaded base64 v0.22.1
+#11 7.002   Downloaded ryu v1.0.23
+#11 7.008   Downloaded serde v1.0.229
+#11 7.030   Downloaded socket2 v0.6.5
+#11 7.079   Downloaded mio v1.2.5
+#11 7.088   Downloaded rand v0.9.5
+#11 7.096   Downloaded memchr v2.8.3
+#11 7.101   Downloaded http v1.5.0
+#11 7.132   Downloaded tower v0.5.3
+#11 7.169   Downloaded hyper-util v0.1.21
+#11 7.176   Downloaded typenum v1.20.1
+#11 7.203   Downloaded serde_json v1.0.154
+#11 7.242   Downloaded futures-util v0.3.34
+#11 7.281   Downloaded hyper v1.12.0
+#11 7.314   Downloaded axum v0.8.9
+#11 7.651   Downloaded zerocopy v0.8.63
+#11 7.685   Downloaded syn v3.0.10
+#11 7.742   Downloaded tracing v0.1.44
+#11 7.994   Downloaded libc v0.2.191
+#11 8.056   Downloaded tokio v1.54.1
+#11 8.112    Compiling libc v0.2.191
+#11 8.112    Compiling proc-macro2 v1.0.107
+#11 8.112    Compiling quote v1.0.47
+#11 8.112    Compiling unicode-ident v1.0.27
+#11 8.176    Compiling cfg-if v1.0.5
+#11 8.190    Compiling itoa v1.0.19
+#11 8.255    Compiling bytes v1.12.1
+#11 8.261    Compiling version_check v0.9.5
+#11 8.329    Compiling generic-array v0.14.7
+#11 8.375    Compiling pin-project-lite v0.2.17
+#11 8.454    Compiling syn v3.0.10
+#11 8.460    Compiling typenum v1.20.1
+#11 8.521    Compiling parking_lot_core v0.9.12
+#11 8.577    Compiling http v1.5.0
+#11 8.580    Compiling getrandom v0.3.4
+#11 8.648    Compiling zerocopy v0.8.63
+#11 8.750    Compiling futures-core v0.3.34
+#11 8.777    Compiling scopeguard v1.2.0
+#11 8.792    Compiling smallvec v1.16.5
+#11 8.840    Compiling lock_api v0.4.14
+#11 8.901    Compiling errno v0.3.15
+#11 8.946    Compiling httparse v1.10.1
+#11 8.961    Compiling serde_core v1.0.229
+#11 9.036    Compiling parking_lot v0.12.5
+#11 9.048    Compiling signal-hook-registry v1.4.8
+#11 9.259    Compiling block-buffer v0.10.4
+#11 9.290    Compiling crypto-common v0.1.7
+#11 9.313    Compiling mio v1.2.5
+#11 9.330    Compiling socket2 v0.6.5
+#11 9.463    Compiling tokio-macros v2.7.2
+#11 9.513    Compiling log v0.4.35
+#11 9.574    Compiling digest v0.10.7
+#11 9.624    Compiling rand_core v0.9.5
+#11 9.681    Compiling tokio v1.54.1
+#11 9.810    Compiling http-body v1.1.0
+#11 9.837    Compiling cpufeatures v0.2.17
+#11 9.850    Compiling thiserror v2.0.21
+#11 9.931    Compiling once_cell v1.21.4
+#11 9.993    Compiling tracing-core v0.1.36
+#11 10.32    Compiling thiserror-impl v2.0.21
+#11 10.32    Compiling slab v0.4.12
+#11 10.36    Compiling ppv-lite86 v0.2.21
+#11 10.37    Compiling futures-task v0.3.34
+#11 10.40    Compiling futures-sink v0.3.34
+#11 10.42    Compiling rand_chacha v0.9.0
+#11 10.42    Compiling tower-service v0.3.3
+#11 10.43    Compiling serde v1.0.229
+#11 10.49    Compiling zmij v1.0.23
+#11 10.57    Compiling rand v0.9.5
+#11 10.75    Compiling futures-util v0.3.34
+#11 10.80    Compiling tracing v0.1.44
+#11 10.91    Compiling sha1 v0.10.7
+#11 10.92    Compiling serde_derive v1.0.229
+#11 11.03    Compiling percent-encoding v2.3.2
+#11 11.11    Compiling data-encoding v2.11.1
+#11 11.55    Compiling tower-layer v0.3.3
+#11 11.71    Compiling sync_wrapper v1.0.2
+#11 11.73    Compiling serde_json v1.0.154
+#11 11.79    Compiling atomic-waker v1.1.2
+#11 11.82    Compiling httpdate v1.0.3
+#11 11.93    Compiling hyper v1.12.0
+#11 12.22    Compiling tungstenite v0.29.0
+#11 12.23    Compiling form_urlencoded v1.2.2
+#11 12.42    Compiling http-body-util v0.1.5
+#11 12.51    Compiling mime v0.3.18
+#11 12.64    Compiling ryu v1.0.23
+#11 12.73    Compiling memchr v2.8.3
+#11 13.09    Compiling serde_urlencoded v0.7.1
+#11 13.16    Compiling axum-core v0.5.6
+#11 13.48    Compiling tokio-tungstenite v0.29.0
+#11 13.58    Compiling hyper-util v0.1.21
+#11 13.73    Compiling tower v0.5.3
+#11 13.86    Compiling serde_path_to_error v0.1.20
+#11 13.97    Compiling matchit v0.8.4
+#11 13.98    Compiling base64 v0.22.1
+#11 14.07    Compiling axum v0.8.9
+#11 14.12    Compiling sha2 v0.10.9
+#11 14.15    Compiling subtle v2.6.1
+#11 15.46    Compiling devicebridge-broker-rs v0.1.0 (/work/rust/crates/broker-rs)
+#11 16.40     Finished `release` profile [optimized] target(s) in 16.31s
+#11 DONE 16.5s
+
+#12 [stage-1 2/2] COPY --from=builder /work/rust/target/release/devicebridge-broker-rs /broker
+#12 DONE 0.0s
+
+#13 exporting to image
+#13 exporting layers 0.1s done
+#13 exporting manifest sha256:a42812a1d6c653906b7e5530d986c1951847880b35400df45a71720f73bb272a done
+#13 exporting config sha256:b6aa14a8172d60390d70916d235fcac9e59953a946ecdfead04f2ad62712e160 done
+#13 exporting attestation manifest sha256:694e8e7b539a25c7223028bcabf03d832738c95945c297ec22273586418ef4d5
+#13 exporting attestation manifest sha256:694e8e7b539a25c7223028bcabf03d832738c95945c297ec22273586418ef4d5 done
+#13 exporting manifest list sha256:2993a7aeb6dd6f55a47676b557c9abb690361f58e8ed1bae4cf4f7ac78c3131e done
+#13 naming to docker.io/library/devicebridge-rust-broker-local:arm64 done
+#13 unpacking to docker.io/library/devicebridge-rust-broker-local:arm64 0.0s done
+#13 DONE 0.1s

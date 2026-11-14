@@ -1,0 +1,48 @@
+run_dir=<REPOSITORY_ROOT>/benchmarks/reports/raw/20261114T031837Z-low
+profile=low cpus=0.5 hard_memory=256MiB architecture=arm64 rate=200 duration=10
+Starting constrained go: cpus=0.5 memory=256MiB
+{"target":"http://127.0.0.1:8080/mcp","requested_rps":200,"requested_seconds":10,"workers":20,"sent":1999,"completed":1999,"failed":0,"dropped":0,"elapsed_seconds":10.001158838,"completed_rps":199.87683751253707,"p50_ms":0.304,"p95_ms":0.44,"p99_ms":0.57}
+Starting constrained rust: cpus=0.5 memory=256MiB
+{"target":"http://127.0.0.1:8081/mcp","requested_rps":200,"requested_seconds":10,"workers":20,"sent":1999,"completed":1999,"failed":0,"dropped":0,"elapsed_seconds":10.000274254,"completed_rps":199.89451781289117,"p50_ms":0.265,"p95_ms":0.413,"p99_ms":0.558}
+{
+  "note": "Synthetic tools/list, 30-second-style limited load; NOT a production capacity or Agent37 result",
+  "languages": {
+    "go": {
+      "result": {
+        "target": "http://127.0.0.1:8080/mcp",
+        "requested_rps": 200,
+        "requested_seconds": 10,
+        "workers": 20,
+        "sent": 1999,
+        "completed": 1999,
+        "failed": 0,
+        "dropped": 0,
+        "elapsed_seconds": 10.001158838,
+        "completed_rps": 199.87683751253707,
+        "p50_ms": 0.304,
+        "p95_ms": 0.44,
+        "p99_ms": 0.57
+      },
+      "state": "status=running oom_killed=false exit_code=0"
+    },
+    "rust": {
+      "result": {
+        "target": "http://127.0.0.1:8081/mcp",
+        "requested_rps": 200,
+        "requested_seconds": 10,
+        "workers": 20,
+        "sent": 1999,
+        "completed": 1999,
+        "failed": 0,
+        "dropped": 0,
+        "elapsed_seconds": 10.000274254,
+        "completed_rps": 199.89451781289117,
+        "p50_ms": 0.265,
+        "p95_ms": 0.413,
+        "p99_ms": 0.558
+      },
+      "state": "status=running oom_killed=false exit_code=0"
+    }
+  }
+}
+RESULTS_COMPLETE=<REPOSITORY_ROOT>/benchmarks/reports/raw/20261114T031837Z-low

@@ -1,0 +1,1 @@
+{"target":"http://127.0.0.1:8081/mcp","requested_rps":2000,"expected_requests":20000,"scheduling_seconds":10.006045922,"requested_seconds":10,"workers":100,"sent":20000,"completed":20000,"failed":0,"dropped":0,"elapsed_seconds":10.007679047,"completed_rps":1998.465369050319,"p50_ms":0.344,"p95_ms":0.665,"p99_ms":1.192}
