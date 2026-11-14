@@ -1,0 +1,235 @@
+// Package opauth provides signed, one-use operation grants for a SYNTHETIC
+// DeviceBridge test device. Cryptography and JWT handling use maintained Go
+// libraries, not a custom signature scheme.
+//
+// The signer must run in a separately trusted owner-approval component.
+// This package is NOT OAuth, device enrollment, consent UI, encrypted key
+// storage, persistent replay protection, or production remote access.
+package opauth
+
+import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"path"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+)
+
+const (
+	Purpose       = "devicebridge-synthetic-operation-v1"
+	IssuerName    = "devicebridge-owner-approval-demo-v1"
+	MaxGrantAge   = 60 * time.Second
+	maxTokenBytes = 4096
+	maxReplayIDs  = 4096
+	maxPathBytes  = 512
+)
+
+var (
+	ErrDenied      = errors.New("operation not authorized")
+	ErrReplay      = errors.New("operation grant already used")
+	ErrRevoked     = errors.New("owner approval revoked")
+	ErrFull        = errors.New("replay cache full; operation refused")
+	idPattern      = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,63}$")
+	grantIDPattern = regexp.MustCompile("^[0-9a-f]{32}$")
+)
+
+// Identity identifies one exact tenant, owner, device and approved workspace.
+// Production must obtain this from verified enrollment, not broker-supplied data.
+type Identity struct {
+	Tenant, Owner, Device, Workspace string
+}
+
+func (i Identity) Valid() bool {
+	return idPattern.MatchString(i.Tenant) &&
+		idPattern.MatchString(i.Owner) &&
+		idPattern.MatchString(i.Device) &&
+		idPattern.MatchString(i.Workspace)
+}
+
+func validAction(operation, filePath string) bool {
+	if operation != "read" && operation != "list" {
+		return false
+	}
+	if filePath == "" || len(filePath) > maxPathBytes ||
+		strings.ContainsAny(filePath, "\\\x00\r\n:") ||
+		path.IsAbs(filePath) || path.Clean(filePath) != filePath ||
+		filePath == ".." || strings.HasPrefix(filePath, "../") {
+		return false
+	}
+	return operation != "read" || filePath != "."
+}
+
+// Claims bind every grant to an exact operation, path and trust boundary.
+type Claims struct {
+	jwt.RegisteredClaims
+	Purpose   string `json:"purpose"`
+	Tenant    string `json:"tenant"`
+	Owner     string `json:"owner"`
+	Device    string `json:"device"`
+	Workspace string `json:"workspace"`
+	Operation string `json:"operation"`
+	Path      string `json:"path"`
+}
+
+func audience(device string) string { return "devicebridge:synthetic-device:" + device }
+func subject(i Identity) string     { return "tenant/" + i.Tenant + "/owner/" + i.Owner }
+
+// Signer holds an in-memory signing key, and MUST NOT live inside the broker.
+// Only a separately owner-approved process should call Issue.
+type Signer struct {
+	key      ed25519.PrivateKey
+	identity Identity
+}
+
+func NewSigner(private ed25519.PrivateKey, identity Identity) (*Signer, error) {
+	if !identity.Valid() || len(private) != ed25519.PrivateKeySize {
+		return nil, errors.New("valid owner identity and Ed25519 private key required")
+	}
+	return &Signer{key: append(ed25519.PrivateKey(nil), private...), identity: identity}, nil
+}
+
+func (s *Signer) Issue(op, filePath string, now time.Time, ttl time.Duration) (string, error) {
+	if !validAction(op, filePath) || ttl < time.Second || ttl > MaxGrantAge || ttl%time.Second != 0 {
+		return "", ErrDenied
+	}
+	now = now.UTC().Truncate(time.Second)
+	var nonce [16]byte
+	if _, err := rand.Read(nonce[:]); err != nil {
+		return "", err
+	}
+	claim := Claims{
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer: IssuerName, Subject: subject(s.identity),
+			Audience:  jwt.ClaimStrings{audience(s.identity.Device)},
+			ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
+			IssuedAt:  jwt.NewNumericDate(now), NotBefore: jwt.NewNumericDate(now),
+			ID: hex.EncodeToString(nonce[:]),
+		},
+		Purpose: Purpose, Tenant: s.identity.Tenant, Owner: s.identity.Owner,
+		Device: s.identity.Device, Workspace: s.identity.Workspace,
+		Operation: op, Path: filePath,
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodEdDSA, claim)
+	token.Header["typ"] = "devicebridge-operation+jwt"
+	signed, err := token.SignedString(s.key)
+	if err != nil {
+		return "", err
+	}
+	if len(signed) > maxTokenBytes {
+		return "", ErrDenied
+	}
+	return signed, nil
+}
+
+// Verifier is pinned to a previously enrolled owner public key. It denies
+// invalid, expired, revoked and repeated grants BEFORE file access.
+// Its replay cache and revocation flag are only in memory: a restart resets
+// both, making this unsuitable for production without durable state.
+type Verifier struct {
+	ownerKey ed25519.PublicKey
+	identity Identity
+	now      func() time.Time
+	mu       sync.Mutex
+	revoked  bool
+	used     map[string]time.Time
+}
+
+func NewVerifier(ownerPublicKey ed25519.PublicKey, identity Identity, clock func() time.Time) (*Verifier, error) {
+	if len(ownerPublicKey) != ed25519.PublicKeySize || !identity.Valid() {
+		return nil, errors.New("valid enrolled owner public key and device identity required")
+	}
+	if clock == nil {
+		clock = time.Now
+	}
+	return &Verifier{
+		ownerKey: append(ed25519.PublicKey(nil), ownerPublicKey...),
+		identity: identity, now: clock, used: make(map[string]time.Time),
+	}, nil
+}
+
+func (v *Verifier) Revoke() {
+	v.mu.Lock()
+	v.revoked = true
+	v.mu.Unlock()
+}
+
+// VerifyAndConsume atomically reserves a signed one-use grant. Even an
+// unsuccessful file action consumes it, preventing a duplicate execution.
+// A successful verification does not substitute for independent OS path checks.
+func (v *Verifier) VerifyAndConsume(encoded, operation, filePath string) error {
+	if len(encoded) == 0 || len(encoded) > maxTokenBytes || !validAction(operation, filePath) {
+		return ErrDenied
+	}
+	v.mu.Lock()
+	revoked := v.revoked
+	v.mu.Unlock()
+	if revoked {
+		return ErrRevoked
+	}
+
+	now := v.now().UTC()
+	claims := new(Claims)
+	parser := jwt.NewParser(
+		jwt.WithValidMethods([]string{jwt.SigningMethodEdDSA.Alg()}),
+		jwt.WithIssuer(IssuerName),
+		jwt.WithAudience(audience(v.identity.Device)),
+		jwt.WithExpirationRequired(),
+		jwt.WithNotBeforeRequired(),
+		jwt.WithIssuedAt(),
+		jwt.WithTimeFunc(func() time.Time { return now }),
+		jwt.WithStrictDecoding(),
+	)
+	token, err := parser.ParseWithClaims(encoded, claims, func(t *jwt.Token) (any, error) {
+		if t.Header["typ"] != "devicebridge-operation+jwt" {
+			return nil, ErrDenied
+		}
+		return v.ownerKey, nil
+	})
+	if err != nil || token == nil || !token.Valid {
+		return ErrDenied
+	}
+	if claims.Purpose != Purpose || claims.Tenant != v.identity.Tenant ||
+		claims.Owner != v.identity.Owner || claims.Device != v.identity.Device ||
+		claims.Workspace != v.identity.Workspace || claims.Subject != subject(v.identity) ||
+		len(claims.Audience) != 1 || claims.Audience[0] != audience(v.identity.Device) ||
+		claims.Operation != operation || claims.Path != filePath ||
+		!grantIDPattern.MatchString(claims.ID) ||
+		claims.ExpiresAt == nil || claims.IssuedAt == nil || claims.NotBefore == nil {
+		return ErrDenied
+	}
+	issued, nbf, expiry := claims.IssuedAt.Time, claims.NotBefore.Time, claims.ExpiresAt.Time
+	if !nbf.Equal(issued) || !expiry.After(issued) ||
+		expiry.Sub(issued) > MaxGrantAge || now.Before(issued) || !now.Before(expiry) {
+		return ErrDenied
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.revoked {
+		return ErrRevoked
+	}
+	for id, exp := range v.used {
+		if !now.Before(exp) {
+			delete(v.used, id)
+		}
+	}
+	if _, exists := v.used[claims.ID]; exists {
+		return ErrReplay
+	}
+	if len(v.used) >= maxReplayIDs {
+		return ErrFull
+	}
+	v.used[claims.ID] = expiry
+	return nil
+}
+
+func (v *Verifier) Inspect() (int, bool) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return len(v.used), v.revoked
+}
