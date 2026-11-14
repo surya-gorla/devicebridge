@@ -56,3 +56,35 @@ func TestLocalRateControlledRun(t *testing.T) {
 		t.Fatalf("unexpected failures: %+v", result)
 	}
 }
+
+func TestLocalAndRemoteRateLimits(t *testing.T) {
+	for _,tc:=range []struct{rate,seconds,workers int; remote,valid bool}{
+		{2000,10,20,false,true},
+		{2000,13,20,false,false},
+		{2001,1,20,false,false},
+		{200,30,20,true,true},
+		{201,30,20,true,false},
+		{50,121,20,false,false},
+		{50,10,101,false,false},
+	}{
+		err:=validateLimits(tc.rate,tc.seconds,tc.workers,tc.remote)
+		if (err==nil)!=tc.valid {
+			t.Errorf("unexpected allowed=%t for %+v: %v",err==nil,tc,err)
+		}
+	}
+}
+
+func TestLocalSchedulingCounts(t *testing.T) {
+	server := httptest.NewServer(gateway.NewHandler())
+	defer server.Close()
+	result := run(server.URL+"/mcp", 500, 1, 10)
+	if result.Expected != 500 || result.Sent+result.Dropped != 500 {
+		t.Fatalf("generator counts inconsistent: %+v",result)
+	}
+	if result.SchedulingSecs > 1.1 {
+		t.Fatalf("load generator too slow: %+v",result)
+	}
+	if result.Completed != result.Sent || result.Failed != 0 || result.Dropped != 0 {
+		t.Fatalf("incomplete local run: %+v",result)
+	}
+}
