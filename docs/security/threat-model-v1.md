@@ -1,7 +1,7 @@
 # DeviceBridge threat model v1 — user computers, cloud relay, MCP clients
 
-**Status:** initial design threat model for security engineering, not a passed audit.  
-**Date:** 2026-11-14.  
+**Status:** initial design threat model for security engineering, not a passed audit.
+**Date:** 2026-11-14.
 **Scope:** proposed ChatGPT/Claude MCP gateway, identity provider, account dashboard, DeviceBridge network broker, local Mac/Windows/Linux agent, operation/job storage and usage ledger.
 
 ## Assets and boundaries
