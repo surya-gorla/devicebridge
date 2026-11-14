@@ -5,6 +5,9 @@ package gateway
 import (
 	"encoding/json"
 	"io"
+	"mime"
+	"net"
+	"net/url"
 	"net/http"
 	"strings"
 )
@@ -49,12 +52,26 @@ func NewHandler() http.Handler {
 
 func handleMCP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if !isLoopbackHost(r.Host) || !validLocalOrigin(r) {
+		http.Error(w, "local origin required", http.StatusForbidden)
+		return
+	}
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if !strings.Contains(r.Header.Get("Content-Type"), "application/json") {
+	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || !strings.EqualFold(mediaType, "application/json") {
 		http.Error(w, "application/json required", http.StatusUnsupportedMediaType)
+		return
+	}
+	if !acceptsMCP(r.Header.Values("Accept")) {
+		http.Error(w, "Accept must include application/json and text/event-stream", http.StatusNotAcceptable)
+		return
+	}
+	if version := r.Header.Get("MCP-Protocol-Version"); version != "" && !supportedLegacyVersion(version) {
+		http.Error(w, "unsupported MCP protocol version", http.StatusBadRequest)
 		return
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
@@ -63,17 +80,20 @@ func handleMCP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var q request
-	if err := json.Unmarshal(body, &q); err != nil || q.JSONRPC != "2.0" || q.Method == "" {
-		writeRPC(w, json.RawMessage("null"), nil, &rpcError{-32600, "invalid JSON-RPC request"})
+	if err := json.Unmarshal(body, &q); err != nil {
+		writeRPCStatus(w, http.StatusBadRequest, json.RawMessage("null"), nil, &rpcError{-32700, "parse error"})
+		return
+	}
+	if q.JSONRPC != "2.0" || q.Method == "" || !validID(q.ID) {
+		writeRPCStatus(w, http.StatusBadRequest, json.RawMessage("null"), nil, &rpcError{-32600, "invalid JSON-RPC request"})
 		return
 	}
 	if len(q.ID) == 0 {
-		// MCP notifications do not receive JSON-RPC responses.
 		if strings.HasPrefix(q.Method, "notifications/") {
 			w.WriteHeader(http.StatusAccepted)
 			return
 		}
-		writeRPC(w, json.RawMessage("null"), nil, &rpcError{-32600, "request ID required"})
+		writeRPCStatus(w, http.StatusBadRequest, json.RawMessage("null"), nil, &rpcError{-32600, "request ID required"})
 		return
 	}
 	switch q.Method {
@@ -85,11 +105,15 @@ func handleMCP(w http.ResponseWriter, r *http.Request) {
 			writeRPC(w, q.ID, nil, &rpcError{-32602, "protocolVersion is required"})
 			return
 		}
-		// Minimal compatibility foundation. Negotiate the requested version for now.
+		version := p.ProtocolVersion
+		if !supportedLegacyVersion(version) {
+			// Server selects a version it actually implements; never mirror an unsupported revision.
+			version = "2025-11-25"
+		}
 		writeRPC(w, q.ID, map[string]any{
-			"protocolVersion": p.ProtocolVersion,
+			"protocolVersion": version,
 			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
-			"serverInfo":      map[string]string{"name": "devicebridge-go", "version": "0.1.0"},
+			"serverInfo":      map[string]string{"name": "devicebridge-go", "version": "0.1.1"},
 		}, nil)
 	case "ping":
 		writeRPC(w, q.ID, map[string]any{}, nil)
@@ -118,11 +142,61 @@ func handleMCP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// These versions share the older, initialization-based MCP transport era.
+// The 2026-07-28 protocol has different request metadata and is NOT implemented here.
+func supportedLegacyVersion(v string) bool {
+	return v == "2025-03-26" || v == "2025-06-18" || v == "2025-11-25"
+}
+
+func validID(id json.RawMessage) bool {
+	if len(id) == 0 { return true }
+	if string(id) == "null" { return true }
+	switch id[0] {
+	case '"': return true
+	case '-': return true
+	default: return id[0] >= '0' && id[0] <= '9'
+	}
+}
+
+func acceptsMCP(headers []string) bool {
+	var jsonOK, sseOK bool
+	for _, header := range headers {
+		for _, part := range strings.Split(header, ",") {
+			media := strings.TrimSpace(strings.SplitN(part, ";", 2)[0])
+			switch {
+			case strings.EqualFold(media, "application/json"): jsonOK = true
+			case strings.EqualFold(media, "text/event-stream"): sseOK = true
+			}
+		}
+	}
+	return jsonOK && sseOK
+}
+
+func isLoopbackHost(hostPort string) bool {
+	u, err := url.Parse("http://" + hostPort)
+	if err != nil || u.User != nil { return false }
+	host := u.Hostname()
+	if host == "localhost" { return true }
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+func validLocalOrigin(r *http.Request) bool {
+	o := r.Header.Get("Origin")
+	if o == "" { return true }
+	u, err := url.Parse(o)
+	if err != nil || u.Scheme != "http" || u.Host != r.Host || u.User != nil ||
+		u.Path != "" || u.RawQuery != "" || u.Fragment != "" { return false }
+	return isLoopbackHost(u.Host)
+}
+
 func writeRPC(w http.ResponseWriter, id json.RawMessage, result any, e *rpcError) {
+	writeRPCStatus(w, http.StatusOK, id, result, e)
+}
+
+func writeRPCStatus(w http.ResponseWriter, status int, id json.RawMessage, result any, e *rpcError) {
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Mcp-Session-Id", "")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Access-Control-Allow-Origin", "")
+	w.WriteHeader(status)
 	encoder := json.NewEncoder(w)
 	encoder.SetEscapeHTML(true)
 	_ = encoder.Encode(response{JSONRPC: "2.0", ID: id, Result: result, Error: e})
