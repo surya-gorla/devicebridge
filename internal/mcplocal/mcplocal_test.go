@@ -271,3 +271,61 @@ func TestReadToolDoesNotAcceptWritesOrCommands(t *testing.T) {
 		}
 	}
 }
+
+// The backend must be replaceable without reimplementing MCP. This test
+// deliberately has no os.Root and no access to the test machine's files.
+type mockWorkspace struct {
+	readPath string
+	listPath string
+}
+
+func (m *mockWorkspace) ReadFile(_ context.Context, path string) ([]byte, error) {
+	m.readPath = path
+	if path != "demo.txt" {
+		return nil, os.ErrPermission
+	}
+	return []byte("from a simulated remote backend"), nil
+}
+func (m *mockWorkspace) ListDir(_ context.Context, path string) ([]agent.Entry, error) {
+	m.listPath = path
+	return []agent.Entry{{Name: "demo.txt"}}, nil
+}
+
+func TestMCPProtocolBackendCanBeSwappedSafely(t *testing.T) {
+	if _, err := NewHandlerWithBackend(nil, testSecret); err == nil {
+		t.Fatal("missing backend was accepted")
+	}
+	backend := &mockWorkspace{}
+	handler, err := NewHandlerWithBackend(backend, testSecret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	client := mcp.NewClient(&mcp.Implementation{Name: "devicebridge-backend-contract-test", Version: "1"}, nil)
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	session, err := client.Connect(ctx, &mcp.StreamableClientTransport{
+		Endpoint:             server.URL + "/mcp",
+		DisableStandaloneSSE: true,
+		HTTPClient:           &http.Client{Transport: bearerTransport{base: http.DefaultTransport}},
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+	read, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "read_text_file", Arguments: map[string]any{"path": "demo.txt"}})
+	if err != nil || read.IsError {
+		t.Fatalf("read=%+v error=%v", read, err)
+	}
+	if backend.readPath != "demo.txt" {
+		t.Fatalf("backend did not receive read path: %q", backend.readPath)
+	}
+	if got := read.StructuredContent.(map[string]any)["content"]; got != "from a simulated remote backend" {
+		t.Fatalf("unexpected result: %v", got)
+	}
+	listed, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "list_directory", Arguments: map[string]any{"path": "."}})
+	if err != nil || listed.IsError || backend.listPath != "." {
+		t.Fatalf("list=%+v error=%v", listed, err)
+	}
+}

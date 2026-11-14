@@ -66,11 +66,38 @@ func validOrigin(r *http.Request) bool {
 		u.User == nil && u.Path == "" && u.RawQuery == "" && u.Fragment == ""
 }
 
-// NewHandler requires an operator-approved workspace. The official SDK owns
-// MCP protocol negotiation, request validation and structured tool outputs.
+// WorkspaceBackend is the narrow read-only boundary between the MCP transport
+// and an independently authorized workspace. Each backend MUST enforce its own
+// workspace scope, output limits and caller authorization. Passing a backend
+// here does NOT authorize remote file access on its own.
+type WorkspaceBackend interface {
+	ListDir(context.Context, string) ([]agent.Entry, error)
+	ReadFile(context.Context, string) ([]byte, error)
+}
+
+type localWorkspace struct{ files *agent.Files }
+
+func (l localWorkspace) ListDir(_ context.Context, path string) ([]agent.Entry, error) {
+	return l.files.ListDir(path)
+}
+func (l localWorkspace) ReadFile(_ context.Context, path string) ([]byte, error) {
+	return l.files.ReadFile(path)
+}
+
+// NewHandler retains the explicit local filesystem scope from the initial MVP.
 func NewHandler(files *agent.Files, token string) (http.Handler, error) {
 	if files == nil {
 		return nil, errors.New("an explicitly authorized workspace is required")
+	}
+	return NewHandlerWithBackend(localWorkspace{files: files}, token)
+}
+
+// NewHandlerWithBackend separates protocol handling from actual file access.
+// Production implementations must independently authenticate the physical
+// device and owner for every operation; the token here is DEV-ONLY.
+func NewHandlerWithBackend(backend WorkspaceBackend, token string) (http.Handler, error) {
+	if backend == nil {
+		return nil, errors.New("a permission-enforcing workspace backend is required")
 	}
 	if len(token) < 32 {
 		return nil, errors.New("development token must be at least 32 bytes")
@@ -94,12 +121,12 @@ func NewHandler(files *agent.Files, token string) (http.Handler, error) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "list_directory",
 		Description: "List up to 100 entries inside the operator-approved workspace.",
-	}, func(_ context.Context, _ *mcp.CallToolRequest, input ListArgs) (*mcp.CallToolResult, ListResult, error) {
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, input ListArgs) (*mcp.CallToolResult, ListResult, error) {
 		path := input.Path
 		if path == "" {
 			path = "."
 		}
-		entries, err := files.ListDir(path)
+		entries, err := backend.ListDir(ctx, path)
 		if err != nil {
 			return nil, ListResult{}, err
 		}
@@ -109,8 +136,8 @@ func NewHandler(files *agent.Files, token string) (http.Handler, error) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "read_text_file",
 		Description: "Read a UTF-8 file up to 64 KiB from the operator-approved workspace. Never executes commands.",
-	}, func(_ context.Context, _ *mcp.CallToolRequest, input ReadArgs) (*mcp.CallToolResult, ReadResult, error) {
-		content, err := files.ReadFile(input.Path)
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, input ReadArgs) (*mcp.CallToolResult, ReadResult, error) {
+		content, err := backend.ReadFile(ctx, input.Path)
 		if err != nil {
 			return nil, ReadResult{}, err
 		}
