@@ -121,8 +121,12 @@ amd64, but still need an actual Windows run. After installing Go 1.25+:
 go test ./internal/demorpc ./internal/demodevice
 \`\`\`
 
-The local demo now also requires a separate owner signer and a one-use signed approval file. For the four-process manual demo and temporary fixture restrictions, read
-[the synthetic test walkthrough](../mvp/synthetic-three-process-demo.md).
+The local demo now also requires a separate owner signer and a one-use signed approval file. The device now also requires explicitly initialized durable local
+permission state. It will refuse missing/corrupt/mismatched state rather than
+reset prior permissions. Follow the [synthetic test walkthrough](../mvp/synthetic-three-process-demo.md)
+for the four separate processes, owner approval, state enrollment and revocation.
+The Bash reproduction runs under WSL2 with curl and OpenSSL. Cross-compilation
+on Mac is not Windows runtime validation.
 This is **not production remote access** and must remain localhost only.
 
 ## 4. What you have recovered

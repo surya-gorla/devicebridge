@@ -151,8 +151,8 @@ func ValidDemoURL(raw string) bool {
 }
 
 func Run(ctx context.Context, endpoint, token, fixture string, verifier *opauth.Verifier) error {
-	if verifier == nil {
-		return errors.New("device refuses to run without owner approval verifier")
+	if verifier == nil || !verifier.HasDurableState() {
+		return errors.New("synthetic device requires durable owner authorization state")
 	}
 
 	if !ValidDemoURL(endpoint) {

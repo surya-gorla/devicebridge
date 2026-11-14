@@ -1,6 +1,6 @@
 # ADR-0005 — One-use, owner-signed operation grants (synthetic only)
 
-**Status:** Implemented as a tested Go library; NOT real customer pairing or production authorization.
+**Status:** Implemented; follow-up ADR-0006 adds durable synthetic device state. NOT real customer pairing or production authorization.
 **Date:** 2026-11-14
 **Context:** DeviceBridge local MCP client → loopback broker → synthetic device.
 
@@ -32,7 +32,7 @@ The signed grant is **not** a replacement for local OS workspace restrictions or
 ## High-risk gaps before any customer deployment
 
 1. **No real owner consent, pairing UI or account login** is implemented. A signer object is a primitive, not an approval workflow.
-2. **Revocation and used-token IDs are in memory.** Restarting a device loses that state; production needs durable revocation/replay protection or binding to an unrepeatable connection session and owner re-approval.
+2. **Historical gap addressed for the synthetic device:** ADR-0006 replaces the memory-only device cache with a transactional on-disk database. Production still needs trustworthy anti-rollback, immediate revocation and owner re-approval flows.
 3. **No keychain/TPM credential storage**, rotation, secure enrollment, OS installer or account recovery.
 4. Grant size and valid path policies are checked in the Go package, but must still be enforced on the device and at broker boundaries.
 5. Real OAuth 2.1 access tokens must use a separate issuer, audience, scopes and code path from these operation grants.
@@ -51,9 +51,12 @@ The signed grant is **not** a replacement for local OS workspace restrictions or
 
 **Do not claim:** RFC 9449 or RFC 9421 compliance. We are using existing JWT/Ed25519 primitives plus application-specific verification, not implementing those RFC protocols.
 
-## Required next step
+## Historical next step — completed locally
 
-Integrate the grant as an **explicit field** in the synthetic demo request, and require the *device* to verify and consume it before file access. Have a separate owner-signer test process; broker must not receive signing keys. Run end-to-end positive, forgery, cross-role, expiry, replay, restart and local-denial tests.
+The initial task to integrate the signed grant in a device-enforced synthetic
+demo was completed. See ADR-0006 and the updated reproducible
+scripts/demo/approval-smoke.sh for restart/crash verification. This does not
+constitute production pairing or authenticated customer consent.
 
 ## First integration verification
 

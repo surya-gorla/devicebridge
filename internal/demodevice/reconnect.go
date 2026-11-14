@@ -13,8 +13,8 @@ import (
 // at the broker and must be explicitly requested again by the MCP client.
 // No device enrollment or production identity is implemented.
 func RunWithReconnect(ctx context.Context, endpoint, token, fixture string, verifier *opauth.Verifier) error {
-	if verifier == nil {
-		return errors.New("owner approval verifier required")
+	if verifier == nil || !verifier.HasDurableState() {
+		return errors.New("reconnecting device requires persistent permission history")
 	}
 
 	if !ValidDemoURL(endpoint) {
