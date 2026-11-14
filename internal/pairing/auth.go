@@ -34,6 +34,25 @@ type VerifiedOwner struct {
 	canList   bool
 	canManage bool
 	valid     bool
+	expiresAt time.Time
+	notBefore time.Time
+}
+
+// permitted rechecks the account's verified lifetime at each management
+// action. An earlier valid login must not grant permanent device access.
+func (p VerifiedOwner) permitted(scope string, now time.Time) bool {
+	if !p.valid || !now.Before(p.expiresAt) ||
+		(!p.notBefore.IsZero() && now.Before(p.notBefore)) {
+		return false
+	}
+	switch scope {
+	case "devices:list":
+		return p.canList
+	case "devices:manage":
+		return p.canManage
+	default:
+		return false
+	}
 }
 
 func (p VerifiedOwner) Owner() Owner {
@@ -62,6 +81,8 @@ func AuthorizeOwner(ctx context.Context, token string, verifier TokenVerifier, r
 	}
 	result.owner = claims.Owner
 	result.valid = true
+	result.expiresAt = claims.ExpiresAt
+	result.notBefore = claims.NotBefore
 	for _, scope := range claims.Scopes {
 		switch scope {
 		case "devices:list":
@@ -76,31 +97,31 @@ func AuthorizeOwner(ctx context.Context, token string, verifier TokenVerifier, r
 	return result, nil
 }
 func (c *Coordinator) Inspect(principal VerifiedOwner, code string) (Preview, error) {
-	if !principal.valid || !principal.canManage {
+	if !principal.permitted("devices:manage", c.now()) {
 		return Preview{}, ErrDenied
 	}
 	return c.inspect(principal.owner, code)
 }
 func (c *Coordinator) Approve(principal VerifiedOwner, code, fingerprint string) error {
-	if !principal.valid || !principal.canManage {
+	if !principal.permitted("devices:manage", c.now()) {
 		return ErrDenied
 	}
 	return c.approve(principal.owner, code, fingerprint)
 }
 func (c *Coordinator) Revoke(principal VerifiedOwner, deviceID string) error {
-	if !principal.valid || !principal.canManage {
+	if !principal.permitted("devices:manage", c.now()) {
 		return ErrDenied
 	}
 	return c.revoke(principal.owner, deviceID)
 }
 func (c *Coordinator) ListDevices(principal VerifiedOwner) ([]Device, error) {
-	if !principal.valid || !principal.canList {
+	if !principal.permitted("devices:list", c.now()) {
 		return nil, ErrDenied
 	}
 	return c.listDevices(principal.owner)
 }
 func (c *Coordinator) DeviceForOwner(principal VerifiedOwner, deviceID string) (Device, error) {
-	if !principal.valid || !principal.canList {
+	if !principal.permitted("devices:list", c.now()) {
 		return Device{}, ErrDenied
 	}
 	return c.deviceForOwner(principal.owner, deviceID)

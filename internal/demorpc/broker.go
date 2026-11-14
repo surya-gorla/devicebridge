@@ -38,6 +38,7 @@ const (
 )
 
 type Message struct {
+	DeviceID  string        `json:"device_id,omitempty"`
 	Type      string        `json:"type"`
 	ID        string        `json:"id"`
 	Operation string        `json:"operation,omitempty"`

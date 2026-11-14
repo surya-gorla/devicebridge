@@ -22,3 +22,11 @@
   to the legacy single shared device test token for any product data path.
 - Device revocation or loss of authorization storage must disconnect live
   sessions and deny every subsequent operation.
+- Every MCP request involving an enrolled device must recheck the
+  authenticated account/tenant, original identity-token expiry, device
+  enrollment/revocation, AND a separate one-use owner-signed on-device
+  operation permission; successful connection is not blanket access.
+- Do not store a reusable owner signing private key in the network broker.
+  File contents, signed operation grants and personal paths must not enter logs.
+- Do not expose the pairedlink synthetic runner or fake account verifier
+  publicly; normal OAuth resource-server middleware is still missing.

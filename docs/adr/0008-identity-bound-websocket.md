@@ -99,3 +99,11 @@ and sequential reconnects.
 Next stage: integrate the identity-bound transport with the existing
 device-local read-only, signed-operation test harness, with no fallback
 to the legacy shared-token demo, followed by real IdP and installer work.
+
+## Local read-only MCP integration follow-up
+
+ADR-0009 now reuses this authenticated device session for strictly
+read-only synthetic file operations, each independently authorized by
+an exact owner-signed permission verified on the device. The new
+relay checks account ownership/expiry on every request and correlates
+bounded responses. No customer-facing OAuth or public access was enabled.

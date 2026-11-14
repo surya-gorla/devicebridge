@@ -146,3 +146,44 @@ func TestRejectedOrUnverifiedTokenNeverCreatesVerifiedOwner(t *testing.T) {
 		t.Fatal("failed IdP lookup was treated as authenticated")
 	}
 }
+
+func TestVerifiedOwnerExpiresBeforeLaterDeviceManagementAction(t *testing.T) {
+	c, clock, _ := setup(t)
+	token := "synthetic-authenticated-owner-expiry"
+	principal, err := AuthorizeOwner(context.Background(), token, testTokenVerifier{
+		token: token, claims: AccessClaims{
+			Owner: testOwner, Issuer: "https://synthetic.example",
+			Audience:  "devicebridge:pairing",
+			ExpiresAt: testNow.Add(15 * time.Second),
+			Scopes:    []string{"devices:list", "devices:manage"},
+		},
+	}, TokenRequirements{
+		Issuer: "https://synthetic.example", Audience: "devicebridge:pairing",
+	}, testNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pub, _ := deviceKey(t)
+	request, err := c.Begin(pub, "Synthetic laptop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Inspect(principal, request.UserCode); err != nil {
+		t.Fatalf("fresh verified owner was blocked: %v", err)
+	}
+	// The exact same VerifiedOwner value must stop working after
+	// its original external access token expires.
+	*clock = testNow.Add(16 * time.Second)
+	if _, err := c.Inspect(principal, request.UserCode); !errors.Is(err, ErrDenied) {
+		t.Fatalf("expired owner preview accepted: %v", err)
+	}
+	if err := c.Approve(principal, request.UserCode, request.Fingerprint); !errors.Is(err, ErrDenied) {
+		t.Fatalf("expired owner approved computer: %v", err)
+	}
+	if _, err := c.ListDevices(principal); !errors.Is(err, ErrDenied) {
+		t.Fatalf("expired owner enumerated computers: %v", err)
+	}
+	if _, err := c.DeviceForOwner(principal, "dev_0123456789abcdef0123456789abcdef"); !errors.Is(err, ErrDenied) {
+		t.Fatalf("expired owner fetched a device: %v", err)
+	}
+}

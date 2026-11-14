@@ -156,6 +156,19 @@ owner/device credentials; no real Windows computer is enrolled. The new
 connection path is ping-only. Windows cross-compilation and a Mac runtime
 test do NOT replace native Windows runtime and installer testing.
 
+### Enrolled-key MCP read-only integration tests
+
+After cloning development and installing Go 1.25+:
+
+```powershell
+go test ./internal/pairedlink ./internal/demodevice ./internal/pairing ./internal/opauth
+```
+
+These tests use only disposable temporary files and local HTTP/WebSocket
+connections. They do not install a Windows agent or authenticate with
+real ChatGPT/Claude accounts. Windows cross-compilation is not native
+Windows runtime verification.
+
 ## 4. What you have recovered
 
 - Go and Rust source code and module lockfiles.

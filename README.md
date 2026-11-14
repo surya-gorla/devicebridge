@@ -80,6 +80,28 @@ This is an identity-only, ping-only localhost demonstration. It performs
 [ADR-0008](docs/adr/0008-identity-bound-websocket.md) and the
 [WebSocket test report](benchmarks/reports/paired-websocket-2026-11-14.md).
 
+## Official MCP to enrolled synthetic device: first full read
+
+The newest local integration test combines the official MCP 2026-07-28
+client, externally verified-account TEST seam, registered Ed25519 device
+WebSocket and device-enforced durable one-use signed file permissions.
+It can **only** list/read a marked disposable synthetic OS-temp folder.
+The same file executor is reused across both test transports.
+
+The broker rechecks tenant/owner membership, device revocation and
+previous account-token expiry before every operation, correlates multiple
+concurrent replies and never retries an action after lost acknowledgement.
+
+Run the synthetic integration locally:
+
+```sh
+go test -race ./internal/pairedlink ./internal/pairing ./internal/opauth
+```
+
+See [ADR-0009](docs/adr/0009-enrolled-device-mcp-synthetic-read.md).
+**This is NOT OAuth authentication, an installer, a real personal workspace,
+a public remote-computer connection, or a sellable product.**
+
 ## Components
 
 - `cmd/gateway-go/`: loopback-only Go MCP legacy-protocol test gateway.
