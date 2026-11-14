@@ -1,0 +1,10 @@
+# Build only the synthetic Rust WebSocket broker, not an MCP server or desktop agent.
+FROM rust:1.99-slim-bookworm AS builder
+WORKDIR /work
+COPY rust/Cargo.toml rust/Cargo.lock ./rust/
+COPY rust/crates ./rust/crates
+RUN cargo build --manifest-path rust/Cargo.toml --release --locked -p devicebridge-broker-rs
+
+FROM debian:bookworm-slim
+COPY --from=builder /work/rust/target/release/devicebridge-broker-rs /broker
+ENTRYPOINT ["/broker"]
