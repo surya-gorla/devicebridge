@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PROFILE="${1:-small}"
 RATE="${BENCH_RATE:-200}"
-SECONDS="${BENCH_SECONDS:-30}"
+DURATION="${BENCH_SECONDS:-30}"
 WORKERS="${BENCH_WORKERS:-20}"
 
 die() { echo "ERROR: $*" >&2; exit 2; }
@@ -18,13 +18,13 @@ case "$PROFILE" in
   *) die "supported profiles: low | small | medium; 4GiB requires Agent37 or a safely resized VM" ;;
 esac
 
-for number in "$RATE" "$SECONDS" "$WORKERS"; do
+for number in "$RATE" "$DURATION" "$WORKERS"; do
   is_number "$number" || die "rate, seconds and workers must be positive integers"
 done
 (( RATE >= 1 && RATE <= 200 )) || die "rate must be 1-200"
-(( SECONDS >= 1 && SECONDS <= 120 )) || die "duration must be 1-120 seconds"
+(( DURATION >= 1 && DURATION <= 120 )) || die "duration must be 1-120 seconds"
 (( WORKERS >= 1 && WORKERS <= 100 )) || die "workers must be 1-100"
-(( RATE * SECONDS <= 24000 )) || die "up to 24000 scheduled operations per run"
+(( RATE * DURATION <= 24000 )) || die "up to 24000 scheduled operations per run"
 
 command -v docker >/dev/null || die "Docker is required"
 docker info >/dev/null 2>&1 || die "Docker daemon is not running; start Docker Desktop manually"
@@ -61,7 +61,7 @@ trap cleanup EXIT
 
 cd "$ROOT"
 echo "run_dir=$RUN_DIR"
-echo "profile=$PROFILE cpus=$CPUS hard_memory=${MEM_MIB}MiB architecture=$ARCH rate=$RATE duration=$SECONDS"
+echo "profile=$PROFILE cpus=$CPUS hard_memory=${MEM_MIB}MiB architecture=$ARCH rate=$RATE duration=$DURATION"
 {
   printf 'git_sha=%s\n' "$(git rev-parse HEAD)"
   printf 'go_version=%s\n' "$(go version)"
@@ -70,7 +70,7 @@ echo "profile=$PROFILE cpus=$CPUS hard_memory=${MEM_MIB}MiB architecture=$ARCH r
   printf 'profile=%s\n' "$PROFILE"
   printf 'cpu_cap=%s\n' "$CPUS"
   printf 'memory_cap_mib=%s\n' "$MEM_MIB"
-  printf 'rate=%s\nseconds=%s\nworkers=%s\n' "$RATE" "$SECONDS" "$WORKERS"
+  printf 'rate=%s\nseconds=%s\nworkers=%s\n' "$RATE" "$DURATION" "$WORKERS"
   printf 'tooling=cgroup v2 hard caps; no external networking\n'
 } > "$RUN_DIR/metadata.txt"
 
@@ -95,13 +95,12 @@ run_one() {
   if [[ "$lang" == go ]]; then image="devicebridge-bench-go:local"; port=8080
   else image="devicebridge-bench-rust:local"; port=8081; fi
   NAME="dbbench-$PROFILE-$$-$lang"
-  local go_env=()
-  if [[ "$lang" == go ]]; then go_env=(-e "GOMEMLIMIT=$((MEM_MIB * 75 / 100))MiB"); fi
 
   docker run -d --name "$NAME" --network none --cpus "$CPUS" \
     --memory "${MEM_MIB}m" --memory-swap "${MEM_MIB}m" \
     --pids-limit=128 --read-only --cap-drop=ALL --security-opt no-new-privileges \
-    -e "DEVICEBRIDGE_LISTEN=127.0.0.1:$port" "${go_env[@]}" "$image" >/dev/null
+    -e "DEVICEBRIDGE_LISTEN=127.0.0.1:$port" \
+    -e "GOMEMLIMIT=$((MEM_MIB * 75 / 100))MiB" "$image" >/dev/null
   docker inspect -f 'memory={{.HostConfig.Memory}} nanocpus={{.HostConfig.NanoCpus}} memoryswap={{.HostConfig.MemorySwap}}' "$NAME" \
     > "$RUN_DIR/$lang-limits.txt"
   docker image inspect -f 'id={{.Id}} arch={{.Architecture}}' "$image" >> "$RUN_DIR/$lang-limits.txt"
@@ -121,7 +120,7 @@ run_one() {
   docker run --rm --network "container:$NAME" --cpus=2 --memory=512m \
     --memory-swap=512m --pids-limit=128 --read-only --cap-drop=ALL \
     --security-opt no-new-privileges devicebridge-bench-driver:local \
-    -url "http://127.0.0.1:$port/mcp" -rate "$RATE" -seconds "$SECONDS" \
+    -url "http://127.0.0.1:$port/mcp" -rate "$RATE" -seconds "$DURATION" \
     -workers "$WORKERS" > "$RUN_DIR/$lang-result.json" 2> "$RUN_DIR/$lang-driver.err" || result="$?"
 
   touch "$stop_file"
