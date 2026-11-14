@@ -112,6 +112,19 @@ The script limits itself to network-isolated loopback traffic. Do not
 compare Windows/WSL Linux AMD64 results directly with Mac Docker Linux ARM64
 without recording CPU, OS, container and toolchain differences.
 
+### Synthetic device process checks
+
+The new demo broker/device/client programs have been cross-compiled to Windows
+amd64, but still need an actual Windows run. After installing Go 1.25+:
+
+\`\`\`powershell
+go test ./internal/demorpc ./internal/demodevice
+\`\`\`
+
+For the three-process manual demo and temporary fixture restrictions, read
+[the synthetic test walkthrough](../mvp/synthetic-three-process-demo.md).
+This is **not production remote access** and must remain localhost only.
+
 ## 4. What you have recovered
 
 - Go and Rust source code and module lockfiles.
