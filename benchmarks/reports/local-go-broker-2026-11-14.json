@@ -1,0 +1,62 @@
+{
+  "date": "2026-11-14",
+  "scope": "Go synthetic-device broker local-only WebSocket smoke; not remote computer access or Agent37",
+  "source_branch": "feat/simulated-websocket-device-broker",
+  "environments": [
+    {
+      "environment": "macOS loopback",
+      "active_devices": 100,
+      "duration_seconds": 5,
+      "connections_established": 100,
+      "acknowledged_heartbeats": 500,
+      "failures": 0,
+      "final_connections": 0
+    },
+    {
+      "environment": "macOS loopback",
+      "idle_devices": 500,
+      "duration_seconds": 10,
+      "connections_established": 500,
+      "failures": 0,
+      "final_connections": 0
+    },
+    {
+      "environment": "Docker Desktop Linux arm64",
+      "hard_gateway_cpu_vcpu": 1,
+      "hard_gateway_memory_mib": 512,
+      "swap_additional": false,
+      "network": "none; simulator shared broker network namespace",
+      "idle_devices": 500,
+      "duration_seconds": 15,
+      "connections_established": 500,
+      "failures": 0,
+      "oom_killed": false,
+      "sampled_broker_memory_mib": [
+        24.91,
+        24.91,
+        24.91,
+        24.91,
+        24.91,
+        22.68,
+        22.68,
+        22.68,
+        22.68,
+        22.68
+      ],
+      "notes": "Memory samples are periodic `docker stats`, not memory.peak; 500 connections were simultaneously established by client but no in-test broker count time-series was recorded; not a measured concurrency limit or sustained load."
+    }
+  ],
+  "test_status": {
+    "go_race_tests": "pass",
+    "go_vet": "pass",
+    "broker_repeated_race_tests": "pass",
+    "rust_workspace_unchanged": "pass"
+  },
+  "security_boundaries": [
+    "single shared random test token, not per-device production identity",
+    "no real computer operations or public listener",
+    "no durable sessions, no OAuth, no multi-tenant routing",
+    "not a production-grade WebSocket capacity benchmark"
+  ],
+  "claim": "Early memory/simulator feasibility only; requires longer soak and Agent37 provider testing before any commercial capacity figure."
+}
