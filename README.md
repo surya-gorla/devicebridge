@@ -38,6 +38,18 @@ the [complete session handoff](docs/handoff/SESSION_STATE.md), and the
 The archive includes previously ignored raw run results and local test
 configurations, with a per-file SHA-256 manifest.
 
+## Synthetic three-process workflow (NOT customer access)
+
+The first independent-process demo now connects an official MCP client to a
+local Go broker, then to a separate outbound-connected synthetic device
+restricted to a marked temporary test folder. File listing and bounded reads
+work; path escapes and unauthorized requests fail, and device reconnection
+after a broker restart is tested. **No real personal files or public computer
+access are enabled.**
+
+See [demo walkthrough](docs/mvp/synthetic-three-process-demo.md) and
+[measured verification evidence](benchmarks/reports/synthetic-three-process-2026-11-14.md).
+
 ## Components
 
 - `cmd/gateway-go/`: loopback-only Go MCP legacy-protocol test gateway.
