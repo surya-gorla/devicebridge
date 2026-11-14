@@ -1,0 +1,15 @@
+.git
+.gitignore
+.DS_Store
+.env
+.env.*
+**/.env
+**/.env.*
+rust/target
+**/target
+**/node_modules
+benchmarks/reports/raw
+benchmarks/reports/local-resource-runs
+/tmp
+bin
+*.log
