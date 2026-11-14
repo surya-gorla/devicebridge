@@ -1,0 +1,74 @@
+{
+  "benchmark": "Constrained local MCP tools/list high-rate smoke",
+  "date": "2026-11-14",
+  "commit": "14787a3704c26a550a70c84f8061c47df3addf6b",
+  "environment": "Docker Desktop Linux arm64 on Apple M5 Mac, no Agent37",
+  "configuration": {
+    "gateway_cpu_limit": 0.5,
+    "gateway_ram_limit_mib": 256,
+    "additional_swap": false,
+    "read_only": true,
+    "network": "isolated",
+    "workers": 100,
+    "requested_rps": 2000,
+    "requested_seconds": 10,
+    "run_order": [
+      "rust",
+      "go"
+    ]
+  },
+  "results": {
+    "rust": {
+      "expected": 20000,
+      "sent": 20000,
+      "completed": 20000,
+      "failed": 0,
+      "dropped": 0,
+      "scheduling_seconds": 10.006045922,
+      "elapsed_seconds": 10.007679047,
+      "completed_rps": 1998.465369050319,
+      "p50_ms": 0.344,
+      "p95_ms": 0.665,
+      "p99_ms": 1.192,
+      "sampled_memory_mib_approx": [
+        6.047,
+        6.293
+      ],
+      "sampled_cpu_percent_approx": [
+        6.01,
+        8.56
+      ],
+      "oom": false
+    },
+    "go": {
+      "expected": 20000,
+      "sent": 20000,
+      "completed": 20000,
+      "failed": 0,
+      "dropped": 0,
+      "scheduling_seconds": 10.04035188,
+      "elapsed_seconds": 10.041642046,
+      "completed_rps": 1991.706128179188,
+      "p50_ms": 0.34,
+      "p95_ms": 0.669,
+      "p99_ms": 1.367,
+      "sampled_memory_mib_approx": [
+        12.93,
+        13.4
+      ],
+      "sampled_cpu_percent_approx": [
+        13.08,
+        18
+      ],
+      "oom": false
+    }
+  },
+  "limitations": [
+    "One trial per language, only ten seconds",
+    "status-only handler, no OAuth or broker",
+    "no precise memory.peak, exact cgroup CPU throttling or packet-level bandwidth",
+    "Docker guest ARM64, Agent37 production target likely Linux AMD64",
+    "generator scheduling jitter; requested 2000 RPS was approximately achieved",
+    "No production cost or instance sizing inference justified"
+  ]
+}

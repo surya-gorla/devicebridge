@@ -27,7 +27,7 @@ esac
 for number in "$RATE" "$DURATION" "$WORKERS"; do
   is_number "$number" || die "rate, seconds and workers must be positive integers"
 done
-(( RATE >= 1 && RATE <= 200 )) || die "rate must be 1-200"
+(( RATE >= 1 && RATE <= 2000 )) || die "rate must be 1-2000 for isolated loopback tests"
 (( DURATION >= 1 && DURATION <= 120 )) || die "duration must be 1-120 seconds"
 (( WORKERS >= 1 && WORKERS <= 100 )) || die "workers must be 1-100"
 (( RATE * DURATION <= 24000 )) || die "up to 24000 scheduled operations per run"
