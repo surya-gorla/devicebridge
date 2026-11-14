@@ -48,6 +48,12 @@ class FinancialScenarioTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate(Scenario(extra_attempt_multiplier=0.99))
 
+    def test_idle_accounts_still_need_gateway_allocation(self):
+        r = calculate(Scenario(active_users=100, conversion=0, free_ops_used_per_user=0,
+                               rated_rps_per_instance=50, egress_usd_per_gb=0))
+        self.assertEqual(r["instance_count"], 1)
+        self.assertEqual(r["instance_lease_usd"], 4.76)
+
     def test_payment_fixed_fee_matters_for_two_dollar_pack(self):
         r = calculate(Scenario(active_users=1000, conversion=1.0, free_ops_used_per_user=0))
         self.assertEqual(r["processing_scenario_usd"], 600.0)
