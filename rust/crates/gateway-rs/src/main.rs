@@ -118,6 +118,8 @@ fn app() -> Router {
 #[tokio::main]
 async fn main() {
     let addr = std::env::var("DEVICEBRIDGE_LISTEN").unwrap_or_else(|_| "127.0.0.1:8081".into());
+    let parsed: std::net::SocketAddr = addr.parse().expect("use numeric loopback address");
+    assert!(parsed.ip().is_loopback(), "unauthenticated gateway may only bind to loopback");
     let listener = tokio::net::TcpListener::bind(&addr)
         .await
         .expect("bind local address");
