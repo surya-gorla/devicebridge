@@ -1,0 +1,10 @@
+# This pinned compiler image is used for local, reproducible pre-production comparisons.
+FROM rust:1.99-slim-bookworm AS builder
+WORKDIR /work
+COPY rust/Cargo.toml rust/Cargo.lock ./rust/
+COPY rust/crates ./rust/crates
+RUN cargo build --manifest-path rust/Cargo.toml --release --locked
+
+FROM debian:bookworm-slim
+COPY --from=builder /work/rust/target/release/devicebridge-gateway-rs /gateway
+ENTRYPOINT ["/gateway"]

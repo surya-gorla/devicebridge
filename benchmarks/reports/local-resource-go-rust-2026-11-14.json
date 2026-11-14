@@ -1,0 +1,84 @@
+{
+  "title": "Go/Rust local Linux ARM64 cgroup resource screen (after legacy MCP transport fix)",
+  "date": "2026-11-14",
+  "source_commit": "1114c5883fd81d53282dc6be6717ef56931d3dbb",
+  "architecture": "linux/arm64 under Docker Desktop on Apple M5 Mac",
+  "comparison_rules": "Separate container per language, same resource cap and generator, no external networking, Go-first order, one trial/profile, basic tools/list operation only",
+  "production_inference": "NONE; these results are not Agent37, gateway saturation, remote execution, full MCP modern protocol, nor 4 GiB benchmarks",
+  "results": [
+    {
+      "profile": "low",
+      "cpu": 0.5,
+      "memory_mib": 256,
+      "duration_seconds": 10,
+      "rate_requested": 200,
+      "go": {
+        "sent": 1999,
+        "completed": 1999,
+        "failed": 0,
+        "dropped": 0,
+        "p50_ms": 0.304,
+        "p95_ms": 0.44,
+        "p99_ms": 0.57,
+        "oom_killed": false,
+        "sampled_memory_range_mib_approx": [
+          9.4,
+          12.5
+        ]
+      },
+      "rust": {
+        "sent": 1999,
+        "completed": 1999,
+        "failed": 0,
+        "dropped": 0,
+        "p50_ms": 0.265,
+        "p95_ms": 0.413,
+        "p99_ms": 0.558,
+        "oom_killed": false,
+        "sampled_memory_range_mib_approx": [
+          5.8,
+          5.8
+        ]
+      }
+    },
+    {
+      "profile": "small",
+      "cpu": 1,
+      "memory_mib": 512,
+      "duration_seconds": 30,
+      "rate_requested": 200,
+      "go": {
+        "sent": 5992,
+        "completed": 5992,
+        "failed": 0,
+        "dropped": 0,
+        "p50_ms": 0.313,
+        "p95_ms": 0.509,
+        "p99_ms": 0.677,
+        "oom_killed": false
+      },
+      "rust": {
+        "sent": 5989,
+        "completed": 5989,
+        "failed": 0,
+        "dropped": 0,
+        "p50_ms": 0.245,
+        "p95_ms": 0.383,
+        "p99_ms": 0.537,
+        "oom_killed": false
+      }
+    }
+  ],
+  "measurement_limitations": [
+    "single sequential run per language",
+    "CPU and memory from periodic docker stats, not cgroup exact memory.peak",
+    "load-generator timing created 1–11 fewer scheduled calls than rate*duration; no call dropped once sent",
+    "Go/Rust language implementations only perform static MCP tool list",
+    "Go and Rust differing runtime image sizes and allocator are not a production deployment comparison"
+  ],
+  "runner_defects_fixed": [
+    "Initial shell variable SECONDS was Bash's automatically advancing elapsed time, causing requested duration mismatch",
+    "Initial empty array expansion failed under Bash 3.2 with set -u",
+    "These unsuccessful pre-fix runs are excluded from this report"
+  ]
+}
