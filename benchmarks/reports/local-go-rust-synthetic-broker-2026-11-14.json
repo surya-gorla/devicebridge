@@ -1,0 +1,75 @@
+{
+  "title": "Go vs Rust synthetic WebSocket broker — preliminary local comparison",
+  "date": "2026-11-14",
+  "source": "surya-gorla/devicebridge; Go broker PR #15; Rust broker branch feat/rust-synthetic-device-broker",
+  "hardware": "Apple M5 MacBook Air, Docker Desktop Linux ARM64, 4-vCPU/3.83-GiB Docker VM",
+  "correctness": {
+    "black_box_checks": "Both passed the same local broker-conformance checker: 401 missing/bad token, 400 invalid device ID, 403 bad origin, 409 duplicate, 429 over capacity, heartbeat ack, cleanup and forbidden command rejection",
+    "active": "100 distinct devices each generated 5 successful heartbeat acknowledgements over 5 seconds; 0 reported failures on each broker",
+    "idle": "500 idle devices over 10 seconds, no failures; readiness returned to zero after disconnect in both languages"
+  },
+  "resource_profile": {
+    "each_broker_cpu_limit_vcpu": 1,
+    "each_broker_memory_limit_mib": 512,
+    "no_extra_swap": true,
+    "isolated_network": true,
+    "separate_go_simulator_container": {
+      "cpu_limit_vcpu": 2,
+      "memory_limit_mib": 512
+    },
+    "idle_devices": 500,
+    "held_seconds": 15,
+    "repetitions_per_language": 1,
+    "measurements": {
+      "go": {
+        "connected": 500,
+        "failed": 0,
+        "oom_killed": false,
+        "sampled_broker_memory_mib": [
+          24.91,
+          24.91,
+          24.91,
+          24.91,
+          24.91,
+          22.68,
+          22.68,
+          22.68,
+          22.68,
+          22.68
+        ],
+        "image_id": "sha256:672dc9cff69ac224964268dee2443b6e100e1c74564ce70c763d9d26c421350c"
+      },
+      "rust": {
+        "connected": 500,
+        "failed": 0,
+        "oom_killed": false,
+        "sampled_broker_memory_mib": [
+          7.918,
+          7.918,
+          7.918,
+          7.918,
+          7.918,
+          5.668,
+          5.668,
+          5.668,
+          5.668,
+          5.668
+        ],
+        "image_id": "sha256:2993a7aeb6dd6f55a47676b557c9abb690361f58e8ed1bae4cf4f7ac78c3131e"
+      }
+    }
+  },
+  "validity_warning": [
+    "One short unreplicated test per language; Go ran before Rust; sampled docker stats are not memory.peak or comprehensive allocation accounting.",
+    "Go and Rust use different HTTP/WebSocket implementations and buffering; protocol-level smoke parity is necessary but not sufficient for realistic product parity.",
+    "Idle only, no database, OAuth, real encrypted device credentials, job execution, file transfer, reconnection, multi-region or high-load traffic.",
+    "ARM64 Docker guest on Mac is not Agent37 Linux/amd64; no Agent37 compute billed or validated.",
+    "Rust's lower sampled idle-memory number is not equivalent to infrastructure cost savings when both fit the provider's minimum instance, and must not drive a production-language decision alone."
+  ],
+  "required_next": [
+    "100/500/1000 sessions at both idle and active traffic with longer soak and repeated alternating order",
+    "memory.peak and cpu.stat throttling per cgroup; TLS/ingress proxy overhead and network transfer",
+    "secure per-device authentication, broker/job dispatch, audit and tenant isolation",
+    "authorized Agent37 production-equivalent Linux/amd64 provider test and actual invoices"
+  ]
+}
