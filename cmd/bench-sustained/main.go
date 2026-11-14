@@ -159,7 +159,7 @@ func run(target string, rate, seconds, workers int) report {
 	elapsed := time.Since(start).Seconds()
 	completed := int64(len(values))
 	return report{
-		Target: target, Rate: rate, Expected: rate*seconds, SchedulingSecs: schedulingSeconds, Seconds: seconds, Workers: workers,
+		Target: target, Rate: rate, Expected: rate * seconds, SchedulingSecs: schedulingSeconds, Seconds: seconds, Workers: workers,
 		Sent: sent, Completed: completed, Failed: failed, Dropped: dropped,
 		ElapsedSeconds: elapsed,
 		CompletedRPS:   float64(completed) / elapsed,
