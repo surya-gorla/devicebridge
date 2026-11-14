@@ -11,9 +11,9 @@ are intentionally rebuilt rather than uploaded.
 
 ## 1. Authenticate and clone
 
-On Windows, install **Git for Windows**, **Python 3.10+**, **Go 1.24+**,
+On Windows, install **Git for Windows**, **Python 3.10+**, **Go 1.25+**,
 **Rustup + a compatible Rust toolchain**, and optionally **Docker Desktop
-with Linux/WSL2 integration**. Earlier Mac tests used Go 1.27.4 and Rust 1.99.1;
+with Linux/WSL2 integration**. The official MCP Go SDK now requires Go 1.25+. Earlier Mac tests used Go 1.27.4 and Rust 1.99.1;
 consult the evidence manifest for those versions. Use official installers.
 Rust native Windows builds may also require the Visual Studio C++/MSVC build
 tools selected by Rustup.
