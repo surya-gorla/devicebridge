@@ -104,3 +104,9 @@ or revoke devices.
 **Next:** Attach cryptographic device identity to the local synthetic
 WebSocket handshake on the SAME connection; test a revoked live session,
 other-tenant access and reconnect with no fallback to shared tokens.
+## Local transport follow-up
+
+ADR-0008 now tests the enrolled device's Ed25519 proof **on the same
+loopback WebSocket** and revocation-triggered disconnection. No real
+OAuth, OS credential store, file operations or public deployment were
+enabled by this follow-up.

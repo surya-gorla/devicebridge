@@ -1,0 +1,101 @@
+# ADR-0008 - Bind device identity to the actual WebSocket
+
+**Date:** 2026-11-14
+**Status:** Implemented and tested on localhost, identity-only, NOT production.
+
+## Why
+
+Our original synthetic broker accepted a shared device development token and
+a public device ID. That was useful for transport testing but cannot
+authenticate individual physical computers. ADR-0007 adds durable
+device enrollment with a pinned Ed25519 public key and owner binding.
+
+A proof made on a different connection must NOT be transferable to an
+unrelated active WebSocket. The enrolled device must answer a fresh
+server-generated challenge on the SAME socket before becoming an active
+session.
+
+## Local protocol
+
+```text
+Device opens outbound ws://127.0.0.1/... with public device ID
+                |
+                v
+Broker accepts bounded handshake, but NOT active session
+                |
+                v
+Pairing coordinator issues one-time 256-bit challenge
+                |
+                v
+Broker sends challenge JSON on that WebSocket
+                |
+                v
+Device signs domain-separated device ID + challenge with Ed25519
+                |
+                v
+Device sends proof JSON on that SAME WebSocket
+                |
+                v
+Coordinator verifies owner's registered public key + one-use challenge
+                |
+                v
+Broker attaches exact owner/tenant/device from durable registration
+                |
+                v
+Active ping-only synthetic session, continuously checked for revocation
+```
+
+At no point is the raw Ed25519 private key sent to the broker.
+No shared device token or bearer-only fallback is accepted on this new path.
+Unrecognized JSON operation types (including shell/file commands) close the
+connection without performing any computer operation.
+
+## Protection and limits
+
+- Strictly localhost WebSocket clients and Host/Origin checks, plus
+  explicit documentation that a public listener cannot trust Host alone
+- At most 16 pending/unauthenticated handshakes and 32 active sessions
+- 5-second proof timeout; 4-KiB inbound message ceiling; compression off
+- Reusing prior connection proof on a fresh challenge is denied
+- One authenticated connection per device; duplicate attempt cannot steal it
+- Owner identity comes from the durable coordinator, never HTTP headers
+- Every ping checks revocation; a separate 200-ms watcher closes idle,
+  revoked or store-unavailable sessions
+- A failed authorization-state check causes fail-closed disconnection
+
+## Verification and defect addressed
+
+The first revocation tests found that waiting for a polite WebSocket close
+handshake delayed active-session removal. Changed the revocation watcher
+to cancel the live read and close transport immediately. Repeat Go
+race-enabled tests now confirm revocation and DB failure remove the actual
+session, not only its status flag.
+
+Test cases cover signature forgery, copied prior proof, shared-token fallback
+attempts, cross-tenant revocation, duplicate sessions, wrong Host/Origin,
+unexpected operation frames, enrollment persistence across server restart
+and sequential reconnects.
+
+## Not production capable
+
+1. No real user OAuth or consent UI: tests use a FAKE authenticated owner.
+2. No native device keychain, Windows installer or signed binaries.
+3. This protocol uses loopback ws:// and is **not** DPoP RFC 9449 or
+   mTLS; external TLS/WSS, proxy behavior and server authentication
+   require provider verification.
+4. The session only exchanges ping/pong. NO file read, write, shell or
+   personal-computer action is available on this new route.
+5. The coordinator is a single local bbolt instance, not a production
+   multi-region service. Real revocation notifications, audit events
+   and distributed session invalidation are still needed.
+6. Host/Origin headers are not sufficient to protect a publicly exposed
+   listening socket; the port must actually be bound to loopback until
+   hardened HTTPS configuration is independently reviewed.
+7. Future file dispatch must separately check owner/device permissions
+   and one-use on-device operation authorization on EVERY request.
+8. No Agent37 networking, hard cgroup memory or customer integration
+   validation was performed for this module.
+
+Next stage: integrate the identity-bound transport with the existing
+device-local read-only, signed-operation test harness, with no fallback
+to the legacy shared-token demo, followed by real IdP and installer work.

@@ -17,3 +17,8 @@
   enrollment; require explicit owner consent plus possession of the device key.
 - Do not expose the synthetic pairing-lab's fake account verifier on a network
   or claim RFC 8628 compliance for its custom local demo.
+- A broker MUST authenticate each physical device with its individually
+  enrolled private-key proof bound to the same connection; never fall back
+  to the legacy single shared device test token for any product data path.
+- Device revocation or loss of authorization storage must disconnect live
+  sessions and deny every subsequent operation.

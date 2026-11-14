@@ -182,6 +182,19 @@ func (c *Coordinator) StartConnectionChallenge(deviceID string) (string, error) 
 		if row.Revoked {
 			return ErrRevoked
 		}
+		existing := tx.Bucket(challengesBucket).Get([]byte(deviceID))
+		if existing != nil {
+			var prior connectionChallenge
+			if err := decode(existing, &prior); err != nil {
+				return err
+			}
+			if now.Unix() < prior.Expires {
+				// A flood cannot silently replace a legitimate in-flight
+				// proof on another connection. Reject until it is consumed
+				// or naturally expires.
+				return ErrConflict
+			}
+		}
 		bytes, err := encode(connectionChallenge{Value: value, Expires: now.Add(ChallengeTTL).Unix()})
 		if err != nil {
 			return err
@@ -304,4 +317,29 @@ func (c *Coordinator) ReadyState() (devices int, pending int, err error) {
 		return nil
 	})
 	return
+}
+
+// IsDeviceActive is for an authenticated broker to check revocation during
+// a LIVE session and immediately before any request dispatch. It does NOT
+// authenticate an untrusted caller or authorize a specific file operation.
+func (c *Coordinator) IsDeviceActive(deviceID string) (bool, error) {
+	if !validDeviceID(deviceID) {
+		return false, ErrDenied
+	}
+	active := false
+	err := c.db.View(func(tx *bolt.Tx) error {
+		if err := checkSchema(tx); err != nil {
+			return err
+		}
+		var row Device
+		if err := decode(tx.Bucket(devicesBucket).Get([]byte(deviceID)), &row); err != nil {
+			return ErrDenied
+		}
+		if row.Revoked {
+			return ErrRevoked
+		}
+		active = true
+		return nil
+	})
+	return active, err
 }
