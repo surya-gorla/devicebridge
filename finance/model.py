@@ -87,9 +87,9 @@ def calculate(s: Scenario) -> dict:
     gateway_nodes = None
     gateway_usd = None
     if s.rated_rps_per_instance is not None:
-        gateway_nodes = math.ceil(
+        gateway_nodes = max(1, math.ceil(
             peak_rps / (s.rated_rps_per_instance * s.gateway_usable_fraction)
-        )
+        ))
         gateway_usd = gateway_nodes * published_instance_rate
 
     volume_gb = attempts * s.payload_kib * 1024 / 1e9
