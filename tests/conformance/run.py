@@ -102,15 +102,24 @@ def main():
     for name, payload, expected, extras in CASES:
         results=[send(target,payload,extras) for target in TARGETS]
         if any(code!=expected for code,_ in results):
-            raise AssertionError(f"{name}: expected HTTP {expected}, got {results}")
+            # Never print response bodies: a broken gateway might return
+            # private file data or credentials in place of an error.
+            statuses = [code for code, _ in results]
+            raise AssertionError(f"{name}: expected HTTP {expected}, got statuses {statuses}")
         for _, body in results:
             assert_security_contract(name, body)
         if normalize(results[0][1]) != normalize(results[1][1]):
-            raise AssertionError(f"{name}: Go/Rust mismatch {results}")
+            # Only a discrepancy is reported, not raw response payloads.
+            raise AssertionError(f"{name}: Go/Rust response mismatch (contents redacted)")
         if isinstance(payload,dict) and payload.get("method")=="initialize" and (
             payload.get("params") or {}
         ).get("protocolVersion")=="2026-07-28":
-            assert results[0][1]["result"]["protocolVersion"]=="2025-11-25", results
+            body = results[0][1]
+            if (not isinstance(body, dict) or not isinstance(body.get("result"), dict)
+                    or body["result"].get("protocolVersion") != "2025-11-25"):
+                raise AssertionError(
+                    f"{name}: expected legacy protocol version (response contents redacted)"
+                )
         passed+=1
         print(f"PASS {name}")
     print(f"PASS {passed} equivalent Go/Rust legacy MCP scenarios")

@@ -70,5 +70,50 @@ class SecurityContractTests(unittest.TestCase):
         self.assertNotIn(secret, str(err.exception))
 
 
+    def test_runner_http_error_never_logs_response_body(self):
+        secret = "SYNTHETIC_PRIVATE_CONTENT_MUST_NOT_APPEAR"
+        fixture = ("ping numeric id", run.rpc("ping", 4), 200, {})
+        response = {"jsonrpc": "2.0", "error": {"code": -32600, "secret": secret}}
+        with patch.object(run, "CASES", [fixture]), patch.object(
+            run, "send", return_value=(403, response)
+        ):
+            with self.assertRaisesRegex(AssertionError, "expected HTTP 200") as err:
+                run.main()
+        self.assertNotIn(secret, str(err.exception))
+        self.assertIn("statuses [403, 403]", str(err.exception))
+
+    def test_runner_language_mismatch_never_logs_response_body(self):
+        secret = "SYNTHETIC_RESPONSE_DIFFERENCE_PRIVATE"
+        fixture = ("ping numeric id", run.rpc("ping", 4), 200, {})
+        one = {"jsonrpc": "2.0", "result": {"content": secret}}
+        two = {"jsonrpc": "2.0", "result": {"content": "other"}}
+        with patch.object(run, "CASES", [fixture]), patch.object(
+            run, "send", side_effect=[(200, one), (200, two)]
+        ):
+            with self.assertRaisesRegex(AssertionError, "Go/Rust response mismatch") as err:
+                run.main()
+        self.assertNotIn(secret, str(err.exception))
+        self.assertNotIn("other", str(err.exception))
+
+    def test_runner_unsupported_initialize_never_logs_response_body(self):
+        secret = "SYNTHETIC_INITIALIZE_SECRET_MUST_NOT_APPEAR"
+        fixture = (
+            "initialize unsupported negotiates legacy",
+            run.rpc("initialize", 3, {"protocolVersion": "2026-07-28"}),
+            200, {},
+        )
+        response = {
+            "jsonrpc": "2.0",
+            "result": {"protocolVersion": "2026-07-28", "data": secret},
+        }
+        with patch.object(run, "CASES", [fixture]), patch.object(
+            run, "send", return_value=(200, response)
+        ):
+            with self.assertRaisesRegex(AssertionError, "expected legacy protocol version") as err:
+                run.main()
+        self.assertNotIn(secret, str(err.exception))
+        self.assertNotIn("data", str(err.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
