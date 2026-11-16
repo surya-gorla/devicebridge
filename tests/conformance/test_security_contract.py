@@ -1,5 +1,8 @@
 """Independent offline regression checks; no Go/Rust process or network needed."""
 import unittest
+from unittest.mock import patch
+
+import run
 
 from security_contract import ERROR_CODES, STATUS_TEXT, assert_security_contract
 
@@ -44,6 +47,21 @@ class SecurityContractTests(unittest.TestCase):
         assert_security_contract("call without arguments", result)
         with self.assertRaises(AssertionError):
             assert_security_contract("call", {"jsonrpc": "2.0", "result": {"content": ["unexpected private data"]}})
+
+    def test_runner_rejects_two_identically_unsafe_gateway_results(self):
+        fixture = ("unknown tool", run.rpc("tools/call", 11, {"name": "run_shell"}), 200, {})
+        unsafe = {"jsonrpc": "2.0", "id": 11, "result": {"content": "shell executed"}}
+        with patch.object(run, "CASES", [fixture]), patch.object(run, "send", return_value=(200, unsafe)):
+            with self.assertRaisesRegex(AssertionError, "required JSON-RPC denial"):
+                run.main()
+        safe = error_response(-32602)
+        with patch.object(run, "CASES", [fixture]), patch.object(run, "send", return_value=(200, safe)):
+            self.assertEqual(run.main(), 0)
+
+    def test_required_denial_names_exist_in_live_runner_fixtures(self):
+        names = [name for name, _, _, _ in run.CASES]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertTrue(set(ERROR_CODES).issubset(set(names)))
 
     def test_no_response_bodies_echoed_in_failures(self):
         secret = "sensitive-data-must-never-appear-in-test-failure"
