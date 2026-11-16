@@ -48,8 +48,15 @@ type fullHarness struct {
 }
 
 func fullSetup(t *testing.T) *fullHarness {
+	return fullSetupWithHeartbeat(t, SyntheticHeartbeatInterval, DefaultIdleTimeout)
+}
+
+func fullSetupWithHeartbeat(t *testing.T, interval, idleTimeout time.Duration) *fullHarness {
 	t.Helper()
 	f := newFixture(t)
+	// Configured before any enrolled WebSocket connection, so the reader
+	// observes a fixed deadline without racing test-time modifications.
+	f.server.idleTimeout = idleTimeout
 	root, err := demodevice.CreateFixture()
 	if err != nil {
 		t.Fatal(err)
@@ -85,9 +92,9 @@ func fullSetup(t *testing.T) *fullHarness {
 	runnerContext, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
-		done <- RunSyntheticDevice(
+		done <- runSyntheticDeviceWithHeartbeat(
 			runnerContext, f.url, f.device.ID, root,
-			f.device.Owner.Tenant, f.device.Owner.User, f.private, verifier,
+			f.device.Owner.Tenant, f.device.Owner.User, f.private, verifier, interval,
 		)
 	}()
 	t.Cleanup(func() {
@@ -182,6 +189,28 @@ func TestFullOfficialMCPToEnrolledWebSocketToSignedSyntheticFile(t *testing.T) {
 	}
 	if h.f.server.ConnectedCount() != 1 {
 		t.Fatal("registered device connection vanished after authorized calls")
+	}
+}
+
+// A broker that closes sockets after a short read-idle timeout used to
+// disconnect a perfectly healthy agent during quiet periods. The synthetic
+// agent must keep the authorized WebSocket alive without performing any file
+// operation or consuming a signed grant just to send a heartbeat.
+func TestSyntheticHeartbeatKeepsIdleSessionAliveAndAllowsLaterRead(t *testing.T) {
+	h := fullSetupWithHeartbeat(t, 40*time.Millisecond, 300*time.Millisecond)
+	// More than three broker idle deadlines, without any MCP operation.
+	time.Sleep(1100 * time.Millisecond)
+	if !h.f.server.IsConnected(h.f.device.ID) || h.f.server.ConnectedCount() != 1 {
+		t.Fatal("idle enrolled device disconnected despite heartbeat")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	for i := 0; i < 8; i++ {
+		res, err := h.call(ctx, "read_text_file", "hello.txt", h.grant(t, "read", "hello.txt"))
+		if err != nil || res == nil || res.IsError {
+			t.Fatalf("heartbeat interfered with independent authorized read %d: %+v %v", i, res, err)
+		}
+		time.Sleep(45 * time.Millisecond)
 	}
 }
 
