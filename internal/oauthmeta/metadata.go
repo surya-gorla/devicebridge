@@ -14,11 +14,49 @@ import (
 
 const WellKnownPath = "/.well-known/oauth-protected-resource"
 
-var scopePattern = regexp.MustCompile(`^[a-z][a-z0-9:_-]{0,63}$`)
+var (
+	scopePattern = regexp.MustCompile(`^[a-z][a-z0-9:_-]{0,63}// Package oauthmeta publishes OAuth protected-resource discovery metadata.
+// It does not issue tokens, authenticate callers, or authorize device access.
+package oauthmeta
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+)
+
+const WellKnownPath = "/.well-known/oauth-protected-resource"
+
+)
+	// Resource URL paths are intentionally limited to plain URL segments.
+	// Encoded separators, dot segments and query strings are not supported.
+	resourcePathPattern = regexp.MustCompile(`^/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*// Package oauthmeta publishes OAuth protected-resource discovery metadata.
+// It does not issue tokens, authenticate callers, or authorize device access.
+package oauthmeta
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+)
+
+const WellKnownPath = "/.well-known/oauth-protected-resource"
+
+)
+)
 
 // Config binds metadata to one canonical MCP HTTPS resource and one trusted
-// authorization-server issuer. The resource ID must be an origin, without a
-// path, query or fragment; per-path resource IDs are not supported yet.
+// authorization-server issuer. ResourceID must exactly match the URL clients
+// use for the protected MCP endpoint (for example https://host.example/mcp).
+// A resource path is permitted but must consist of plain, unescaped segments.
 type Config struct {
 	ResourceID          string
 	AuthorizationServer string
@@ -33,12 +71,13 @@ type document struct {
 
 // Endpoint is immutable after construction; it contains only public metadata.
 type Endpoint struct {
-	metadataURL string
-	body        []byte
-	scopes      map[string]struct{}
+	metadataURL  string
+	metadataPath string
+	body         []byte
+	scopes       map[string]struct{}
 }
 
-func validHTTPS(raw string, requireOrigin bool) bool {
+func validHTTPS(raw string, resource bool) bool {
 	if raw == "" || len(raw) > 2048 || strings.TrimSpace(raw) != raw ||
 		strings.ContainsAny(raw, "\x00\r\n\t") {
 		return false
@@ -49,7 +88,12 @@ func validHTTPS(raw string, requireOrigin bool) bool {
 		u.Fragment != "" || u.RawFragment != "" || u.String() != raw {
 		return false
 	}
-	if requireOrigin && (u.Path != "" || u.RawPath != "") {
+	if resource && (u.RawPath != "" || (u.Path != "" && !resourcePathPattern.MatchString(u.Path))) {
+		return false
+	}
+	// Reject encoded resource paths even if net/url has normalized their
+	// decoded representation; differing path interpretations break binding.
+	if resource && strings.Contains(u.EscapedPath(), "%") {
 		return false
 	}
 	return true
@@ -60,6 +104,12 @@ func New(cfg Config) (*Endpoint, error) {
 		len(cfg.Scopes) == 0 || len(cfg.Scopes) > 32 {
 		return nil, errors.New("invalid OAuth protected-resource configuration")
 	}
+	u, err := url.Parse(cfg.ResourceID)
+	if err != nil {
+		return nil, errors.New("invalid OAuth resource URL")
+	}
+	metadataPath := WellKnownPath + u.Path
+	metadataURL := u.Scheme + "://" + u.Host + metadataPath
 	known := make(map[string]struct{}, len(cfg.Scopes))
 	scopes := make([]string, 0, len(cfg.Scopes))
 	for _, scope := range cfg.Scopes {
@@ -80,16 +130,18 @@ func New(cfg Config) (*Endpoint, error) {
 		return nil, fmt.Errorf("encode OAuth metadata: %w", err)
 	}
 	return &Endpoint{
-		metadataURL: cfg.ResourceID + WellKnownPath,
-		body:        append(data, '\n'),
-		scopes:      known,
+		metadataURL:  metadataURL,
+		metadataPath: metadataPath,
+		body:         append(data, '\n'),
+		scopes:       known,
 	}, nil
 }
 
 // ServeHTTP is a public discovery handler, NOT a public token validation or
-// authorization endpoint. Attach it only at WellKnownPath on the MCP router.
+// authorization endpoint. Attach it only at the exact well-known path
+// derived from ResourceID, e.g. /.well-known/oauth-protected-resource/mcp.
 func (e *Endpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if e == nil || r.URL.Path != WellKnownPath {
+	if e == nil || r == nil || r.URL == nil || r.URL.Path != e.metadataPath {
 		http.NotFound(w, r)
 		return
 	}
