@@ -33,8 +33,8 @@ const (
 )
 
 // AuthorizedWorkspace is the only MCP-visible bridge to an enrolled device.
-// The account's identity and files:read permission originate with an external TokenVerifier, not the
-// MCP tool input. The device independently enforces an additional signed,
+// The account identity and files:read permission originate with an external
+// TokenVerifier, not an MCP tool input. The device independently enforces an additional signed,
 // one-use, locally durable file permission for EVERY operation.
 type AuthorizedWorkspace struct {
 	server    *Server
@@ -44,7 +44,8 @@ type AuthorizedWorkspace struct {
 
 var _ mcplocal.WorkspaceBackend = (*AuthorizedWorkspace)(nil)
 
-// WorkspaceForAccount denies missing/revoked devices, unverified owners and\n// device-listing tokens without separately granted files:read scope.
+// WorkspaceForAccount denies missing/revoked devices, unverified owners and
+// device-listing tokens without separately granted files:read scope.
 // This constructor is a local-only test seam, never a production OAuth route.
 func (s *Server) WorkspaceForAccount(owner pairing.VerifiedOwner, deviceID string) (*AuthorizedWorkspace, error) {
 	if s == nil || s.coordinator == nil {
