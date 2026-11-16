@@ -46,13 +46,19 @@ type pairingFixture struct {
 }
 
 func newFixture(t *testing.T) *pairingFixture {
+	return newFixtureWithClock(t, nil)
+}
+
+// newFixtureWithClock controls only the synthetic coordinator clock, allowing
+// queued-operation expiry races to be tested without sleeping for token TTLs.
+func newFixtureWithClock(t *testing.T, clock func() time.Time) *pairingFixture {
 	t.Helper()
 	parent, err := os.MkdirTemp(t.TempDir(), "private-pairedlink-")
 	if err != nil {
 		t.Fatal(err)
 	}
 	dbFile := filepath.Join(parent, "pairing.db")
-	coordinator, err := pairing.InitializeCoordinator(dbFile, nil)
+	coordinator, err := pairing.InitializeCoordinator(dbFile, clock)
 	if err != nil {
 		t.Fatal(err)
 	}
