@@ -45,7 +45,35 @@ class Scenario:
     fixed_monthly_usd: float = 3150.0
 
 
+# Finite, bounded scenario inputs are mandatory. Python float("nan") and
+# float("inf") otherwise evade ordinary < or >= checks and can produce
+# misleading financial results or non-standard JSON while exiting successfully.
+MAX_SCENARIO_COUNT = 1_000_000_000
+MAX_SCENARIO_NUMBER = 1_000_000_000_000
+
+
 def validate(s: Scenario) -> None:
+    for name in ("active_users", "free_ops_used_per_user", "topup_ops",
+                 "provider_vcpu", "provider_ram_gb", "provider_disk_gb"):
+        value = getattr(s, name)
+        if type(value) is not int or not 0 <= value <= MAX_SCENARIO_COUNT:
+            raise ValueError(f"{name} must be a bounded integer")
+    for name in (
+        "conversion", "topup_price", "extra_attempt_multiplier", "peak_factor",
+        "payload_kib", "rated_rps_per_instance", "egress_usd_per_gb",
+        "gateway_usable_fraction", "provider_usd_per_vcpu",
+        "provider_usd_per_ram_gb", "provider_usd_per_disk_gb",
+        "processing_percent", "processing_fixed", "refund_reserve_rate",
+        "support_per_buyer", "account_overhead_per_mau",
+        "audit_usd_per_million_attempts", "fixed_monthly_usd",
+    ):
+        value = getattr(s, name)
+        if value is None and name in ("rated_rps_per_instance", "egress_usd_per_gb"):
+            continue
+        if type(value) not in (int, float) or abs(value) > MAX_SCENARIO_NUMBER or not math.isfinite(value):
+            raise ValueError(f"{name} must be a bounded finite number")
+    if s.provider_vcpu < 1 or s.provider_ram_gb < 1 or s.provider_disk_gb < 1:
+        raise ValueError("provider resources must be positive")
     if s.active_users < 1:
         raise ValueError("active_users must be positive")
     if not (0 <= s.free_ops_used_per_user <= FREE_ALLOWANCE):
@@ -58,10 +86,17 @@ def validate(s: Scenario) -> None:
         raise ValueError("retry and peak multipliers must be >=1")
     if s.payload_kib < 0 or not (0 < s.gateway_usable_fraction <= 1):
         raise ValueError("invalid payload or utilization assumption")
-    if s.rated_rps_per_instance is not None and s.rated_rps_per_instance <= 0:
-        raise ValueError("rated RPS must be positive")
+    if s.rated_rps_per_instance is not None and s.rated_rps_per_instance < 1e-9:
+        raise ValueError("rated RPS must be at least 1e-9")
     if s.egress_usd_per_gb is not None and s.egress_usd_per_gb < 0:
         raise ValueError("egress rate cannot be negative")
+    if s.gateway_usable_fraction < 1e-9:
+        raise ValueError("gateway utilization is too close to zero")
+    for value in (s.provider_usd_per_vcpu, s.provider_usd_per_ram_gb, s.provider_usd_per_disk_gb):
+        if value < 0:
+            raise ValueError("provider resource rates cannot be negative")
+    if s.processing_percent > 1 or s.refund_reserve_rate > 1:
+        raise ValueError("percentage assumptions must not exceed 100%")
     for value in (s.processing_percent, s.processing_fixed, s.refund_reserve_rate,
                   s.support_per_buyer, s.account_overhead_per_mau,
                   s.audit_usd_per_million_attempts, s.fixed_monthly_usd):
@@ -179,7 +214,7 @@ def main() -> None:
                         rated_rps_per_instance=args.assumed_rated_rps,
                         egress_usd_per_gb=args.assumed_egress_usd_per_gb)
     try:
-        print(json.dumps(calculate(scenario), indent=2))
+        print(json.dumps(calculate(scenario), indent=2, allow_nan=False))
     except ValueError as exc:
         parser.error(str(exc))
 

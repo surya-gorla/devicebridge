@@ -1,3 +1,4 @@
+import json
 import unittest
 from dataclasses import replace
 
@@ -47,6 +48,53 @@ class FinancialScenarioTests(unittest.TestCase):
             validate(Scenario(conversion=1.01))
         with self.assertRaises(ValueError):
             validate(Scenario(extra_attempt_multiplier=0.99))
+
+    def test_nonfinite_values_are_rejected_before_financial_reporting(self):
+        fields = (
+            "conversion", "topup_price", "extra_attempt_multiplier", "peak_factor",
+            "payload_kib", "rated_rps_per_instance", "egress_usd_per_gb",
+            "gateway_usable_fraction", "provider_usd_per_vcpu",
+            "provider_usd_per_ram_gb", "provider_usd_per_disk_gb",
+            "processing_percent", "processing_fixed", "refund_reserve_rate",
+            "support_per_buyer", "account_overhead_per_mau",
+            "audit_usd_per_million_attempts", "fixed_monthly_usd",
+        )
+        base = Scenario(rated_rps_per_instance=50, egress_usd_per_gb=0.05)
+        for field in fields:
+            for invalid in (float("nan"), float("inf"), -float("inf")):
+                with self.subTest(field=field, invalid=str(invalid)):
+                    with self.assertRaises(ValueError):
+                        calculate(replace(base, **{field: invalid}))
+
+    def test_invalid_provider_inputs_and_type_confusion_rejected(self):
+        base = Scenario(rated_rps_per_instance=50, egress_usd_per_gb=0)
+        bad = (
+            {"provider_vcpu": 0}, {"provider_ram_gb": -1},
+            {"provider_disk_gb": True}, {"active_users": True},
+            {"topup_ops": 0}, {"free_ops_used_per_user": 1.2},
+            {"provider_usd_per_vcpu": -1}, {"provider_usd_per_ram_gb": -1},
+            {"provider_usd_per_disk_gb": -1},
+            {"gateway_usable_fraction": 1e-320},
+            {"rated_rps_per_instance": 1e-320},
+            {"processing_percent": 2},
+            {"refund_reserve_rate": 2},
+            {"active_users": 10**100},
+            {"payload_kib": 1e300},
+        )
+        for changes in bad:
+            with self.subTest(changes=changes):
+                with self.assertRaises(ValueError):
+                    calculate(replace(base, **changes))
+
+    def test_financial_json_cannot_contain_nan_or_infinity(self):
+        report = calculate(Scenario(
+            active_users=1000, rated_rps_per_instance=50,
+            egress_usd_per_gb=0.05,
+        ))
+        encoded = json.dumps(report, allow_nan=False)
+        self.assertNotIn("NaN", encoded)
+        self.assertNotIn("Infinity", encoded)
+        self.assertIsInstance(report["illustrative_contribution_before_unmodeled_costs_usd"], float)
 
     def test_idle_accounts_still_need_gateway_allocation(self):
         r = calculate(Scenario(active_users=100, conversion=0, free_ops_used_per_user=0,
