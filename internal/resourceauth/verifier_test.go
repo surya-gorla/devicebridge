@@ -139,6 +139,56 @@ func TestMandatoryClaimsIssuerAndAudienceAlwaysFailClosed(t *testing.T){
 	}
 }
 
+ 
+// The issuer, not the resource server, must have authenticated and registered
+// each OAuth client. Client IDs may be plain strings or CIMD HTTPS URLs;
+// accepting a signed URL-shaped claim must NEVER cause a network fetch.
+func TestIssuerSignedClientIDFormats(t *testing.T) {
+	h := newTestHarness(t)
+	for _, tc := range []struct {
+		name string
+		id   string
+	}{
+		{"opaque", "chat-client-1"},
+		{"opaque dotted", "12345.apps.googleusercontent.com"},
+		{"CIMD path", "https://chat.example.test/.well-known/oauth-client.json"},
+		{"CIMD custom port", "https://chat.example.test:443/oauth/client.json"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			claims := h.validClaims()
+			claims.ClientID = tc.id
+			if _, err := h.verifier.VerifyAccessToken(context.Background(), h.sign(t, claims, nil)); err != nil {
+				t.Fatalf("rejected a valid issuer-signed client ID: %v", err)
+			}
+		})
+	}
+	for _, tc := range []struct {
+		name string
+		id   string
+	}{
+		{"no client", ""},
+		{"HTTP CIMD", "http://chat.example.test/client.json"},
+		{"CIMD no path", "https://chat.example.test"},
+		{"CIMD root", "https://chat.example.test/"},
+		{"CIMD userinfo", "https://user:secret@chat.example.test/client.json"},
+		{"CIMD fragment", "https://chat.example.test/client.json#fragment"},
+		{"CIMD query", "https://chat.example.test/client.json?foo=bar"},
+		{"CIMD path traversal", "https://chat.example.test/a/../client.json"},
+		{"CIMD encoded slash", "https://chat.example.test/%2Fclient.json"},
+		{"CIMD double slash", "https://chat.example.test/a//client.json"},
+		{"CIMD header injection", "https://chat.example.test/client.json\r\nX-Evil:yes"},
+		{"oversized", strings.Repeat("a", 1025)},
+		{"opaque with space", "client name"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			claims := h.validClaims()
+			claims.ClientID = tc.id
+			deny(t, h.verifier, h.sign(t, claims, nil))
+		})
+	}
+}
+
+
 func TestIDTokensUnknownKeysAndHeaderInjectionDenied(t *testing.T){
 	h:=newTestHarness(t)
 	for _,headers:=range []map[string]any{
