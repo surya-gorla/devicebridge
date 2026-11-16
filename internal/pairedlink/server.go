@@ -29,7 +29,7 @@ const (
 	MaxActiveSessions       = 32
 	HandshakeTimeout        = 5 * time.Second
 	RevocationCheckInterval = 200 * time.Millisecond
-	DefaultIdleTimeout      = 60 * time.Second
+	defaultIdleTimeout      = 60 * time.Second
 )
 
 type Message struct {
@@ -65,7 +65,7 @@ func NewServer(coordinator *pairing.Coordinator) (*Server, error) {
 		coordinator: coordinator,
 		pending:     make(chan struct{}, MaxPendingConnections),
 		active:      make(map[string]*activeSession),
-		idleTimeout: DefaultIdleTimeout,
+		idleTimeout: defaultIdleTimeout,
 	}, nil
 }
 func loopbackHost(hostPort string) bool {
