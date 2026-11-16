@@ -107,3 +107,34 @@ read-only synthetic file operations, each independently authorized by
 an exact owner-signed permission verified on the device. The new
 relay checks account ownership/expiry on every request and correlates
 bounded responses. No customer-facing OAuth or public access was enabled.
+
+
+## Synthetic idle-connection liveness follow-up (DRAFT, not runtime validated)
+
+The enrolled synthetic broker currently starts a 60-second read deadline for
+each received application-level frame. Without periodic traffic,
+`RunSyntheticDevice` only waits for a request, so an otherwise healthy,
+authorized connection is closed after one idle deadline. The runner then exits
+instead of automatically reconnecting. That breaks prolonged coding-agent
+workflows after a quiet period, even though enrollment and permissions are valid.
+
+Draft remedy: the synthetic device sends an **application-level JSON ping** to
+its already-authenticated broker every 20 seconds; the server responds with a
+bounded pong. The device strictly checks the pong envelope. Heartbeat and
+real tool-response writes are serialized, so their WebSocket frames cannot
+interleave. The broker's 60-second reader deadline is retained, so a stalled or
+partitioned device is still disconnected. A test-only timeout injection
+allows a short deterministic liveness test across multiple synthetic idle
+deadlines, with a later signed read to check that heartbeat traffic did not
+consume operation grants or interfere with real requests.
+
+This does **not** authenticate anything, authorize a device, consume a usage
+credit, or permit file/shell access. Heartbeats must never be counted as
+customer-requested operations. Before real deployment, measure heartbeat
+frequency, transfer volume, power/battery impact, proxy idle timeouts, and
+connection/reconnect costs; a future production agent needs bounded reconnect
+with jitter, explicit offline states, and auth/revocation revalidation.
+
+**Evidence limitation:** this is a pending Go runtime change; until trusted
+non-Mac Go 1.25+ race tests execute and pass, the original ADR's previous
+successful tests do not automatically validate the new heartbeat logic.
