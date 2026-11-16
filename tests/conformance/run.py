@@ -107,7 +107,7 @@ def main():
             statuses = [code for code, _ in results]
             raise AssertionError(f"{name}: expected HTTP {expected}, got statuses {statuses}")
         for _, body in results:
-            assert_security_contract(name, body)
+            assert_security_contract(name, body, payload, expected)
         if normalize(results[0][1]) != normalize(results[1][1]):
             # Only a discrepancy is reported, not raw response payloads.
             raise AssertionError(f"{name}: Go/Rust response mismatch (contents redacted)")
