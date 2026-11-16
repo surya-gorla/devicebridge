@@ -21,16 +21,21 @@ import (
 
 type fakeOwnerAuth struct {
 	owner pairing.Owner
+	scopes []string // nil uses the full synthetic-fixture scope set
 }
 
 func (a fakeOwnerAuth) VerifyAccessToken(_ context.Context, token string) (pairing.AccessClaims, error) {
 	if token != "synthetic-authenticated-account-test-token" {
 		return pairing.AccessClaims{}, pairing.ErrDenied
 	}
+	scopes := a.scopes
+	if scopes == nil {
+		scopes = []string{"devices:list", "devices:manage", "files:read"}
+	}
 	return pairing.AccessClaims{
 		Owner: a.owner, Issuer: "https://fake-idp.invalid",
 		Audience: "devicebridge:paired-test", ExpiresAt: time.Now().Add(time.Hour),
-		Scopes: []string{"devices:list", "devices:manage", "files:read"},
+		Scopes: scopes,
 	}, nil
 }
 
