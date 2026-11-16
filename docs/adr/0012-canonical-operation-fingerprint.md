@@ -90,8 +90,10 @@ Isolated Linux amd64 with Go 1.23.2: `GOTOOLCHAIN=local go test -race -count=3 .
 independent standard-library-only package (historical 96.6% statement coverage).
 The updated exact GitHub Go source files were independently copied into the isolated
 Go 1.23.2 test module and verified by matching their Git blob SHA-1 identifiers;
-`go test -race -count=3` (targeted path and fingerprint regression tests) and
-`go vet ./opcontract` passed after the invalid UTF-8 patch. This isolated result
+`go test -race -count=3 ./opcontract ./oauthmeta` (all tests, including the 23 shared
+synthetic Go/Python fingerprint vectors, after transferring and Git-blob-verifying
+the exact fixture JSON) and `go vet ./opcontract ./oauthmeta` **passed**. Isolated
+coverage is 96.6% for `opcontract` and 93.0% for `oauthmeta`. This isolated result
 **does not** validate the Go 1.25+ whole repository or a production approval workflow.
 `finance/test_operation_fingerprint.py` cross-checks shared approved vectors
 using an independent Python SHA-256 framing implementation; negative cases
