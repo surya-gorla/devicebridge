@@ -72,6 +72,18 @@ func TestVerifiedExternalPrincipalRequiredToApproveAndRevoke(t *testing.T) {
 		t.Fatal(err)
 	}
 	device := finish(t, c, req, private)
+	// Merely listing an enrolled device or managing enrollment is not an
+	// OAuth grant to read its files. A real MCP backend needs an additional
+	// explicit files:read scope on the original, unexpired owner principal.
+	for _, candidate := range []VerifiedOwner{zero, listOnly, manager} {
+		if _, err := c.DeviceForWorkspaceRead(candidate, device.ID); !errors.Is(err, ErrDenied) {
+			t.Fatalf("device-management identity bypassed files:read policy: %v", err)
+		}
+	}
+	reader := verifiedForTest(t, "devices:list", "files:read")
+	if got, err := c.DeviceForWorkspaceRead(reader, device.ID); err != nil || got.ID != device.ID {
+		t.Fatalf("explicit read scope did not unlock own enrolled device: %+v %v", got, err)
+	}
 	if err := c.Revoke(listOnly, device.ID); !errors.Is(err, ErrDenied) {
 		t.Fatalf("list-only principal revoked device: %v", err)
 	}
@@ -103,6 +115,7 @@ func TestTokenClaimsFailClosedAcrossIssuerAudienceExpiryAndScope(t *testing.T) {
 		{"not yet valid", func(a *AccessClaims) { a.NotBefore = testNow.Add(time.Minute) }},
 		{"no scope", func(a *AccessClaims) { a.Scopes = nil }},
 		{"unknown scope", func(a *AccessClaims) { a.Scopes = []string{"files:write"} }},
+		{"file permission without device lookup", func(a *AccessClaims) { a.Scopes = []string{"files:read"} }},
 		{"missing tenant", func(a *AccessClaims) { a.Owner.Tenant = "" }},
 		{"missing user", func(a *AccessClaims) { a.Owner.User = "" }},
 	} {
