@@ -43,7 +43,7 @@ Top-ups are represented only as **preverified credit grants** keyed by a unique 
 ## Durable safety rules
 
 - One-time database initialization uses exclusive creation; normal `CreditLedger(path)` opens **existing-only** using `mode=rw`. A missing or unreadable database fails closed instead of silently creating 4,000 new free credits.
-- Metadata/schema validation happens on every transaction. SQL constraints protect nonnegative balances and operation state values. No raw file contents, user tokens or payment data is stored.
+- Metadata/schema and the unmodified free-credit allowance are revalidated on every transaction. Missing, corrupted, or altered allowance metadata fails closed. SQL constraints protect nonnegative balances and operation state values. No raw file contents, user tokens or payment data is stored.
 - A free reservation is attached to its original UTC month. Later settlement of an old reservation does not consume the new month's free credits.
 - The only currently recognized tools are `list_directory` and `read_text_file`; arbitrary shell, mutation and unknown tools are denied.
 - Account identities and operation IDs are bounded; SQL always uses parameters, not dynamic user-provided SQL.
@@ -53,7 +53,7 @@ Top-ups are represented only as **preverified credit grants** keyed by a unique 
 
 Run `python -m unittest discover -s finance -p "test_*.py" -q` and inspect `finance/test_credit_ledger.py`.
 
-The tests cover: repeated reservation and completion; exactly-once dispatch under 64 concurrent calls; 120 simultaneous free-credit contenders with a 2-credit test allowance; 90 paid-credit contenders with only 7 credits; 64 concurrent completion attempts; 64 repeated top-up event deliveries; cross-tenant/account conflicts; mismatched operation content; double spends; retry/unknown state across restart; month boundaries; database deletion/corruption/schema loss; denied shell requests; invalid fingerprints, clocks, payment event types and unauthorized settlement states.
+The tests cover: repeated reservation and completion; exactly-once dispatch under 64 concurrent calls; 120 simultaneous free-credit contenders with a 2-credit test allowance; 90 paid-credit contenders with only 7 credits; 64 concurrent completion attempts; 64 repeated top-up event deliveries; cross-tenant/account conflicts; mismatched operation content; double spends; retry/unknown state across restart; month boundaries; database deletion/corruption/schema loss; denied shell requests; invalid fingerprints, malformed untrusted argument types, clocks, payment event types, deleted/altered policy metadata and unauthorized settlement states.
 
 ## Explicit limitations before beta
 
