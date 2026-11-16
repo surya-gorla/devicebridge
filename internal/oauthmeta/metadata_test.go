@@ -13,7 +13,8 @@ func fixture(t *testing.T) *Endpoint {
 	e, err := New(Config{
 		ResourceID:          "https://mcp.example.test/mcp",
 		AuthorizationServer: "https://identity.example.test/tenant/v1",
-		Scopes:              []string{"devices:list", "files:read", "devices:manage"},
+		Scopes:              []string{"devices:list"},
+		StepUpScopes:        []string{"files:read", "devices:manage"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -36,7 +37,7 @@ func TestDiscoveryAndChallenge(t *testing.T) {
 	}
 	if data.Resource != "https://mcp.example.test/mcp" || len(data.AuthorizationServers) != 1 ||
 		data.AuthorizationServers[0] != "https://identity.example.test/tenant/v1" ||
-		len(data.ScopesSupported) != 3 || data.ScopesSupported[0] != "devices:list" {
+		len(data.ScopesSupported) != 1 || data.ScopesSupported[0] != "devices:list" {
 		t.Fatalf("unexpected discovery document: %+v", data)
 	}
 	unauthorized := httptest.NewRecorder()
@@ -66,6 +67,12 @@ func TestRejectMalformedOrUnconfiguredMetadata(t *testing.T) {
 		{ResourceID: good.ResourceID, AuthorizationServer: "https://id.example.test#fragment", Scopes: good.Scopes},
 		{ResourceID: good.ResourceID, AuthorizationServer: good.AuthorizationServer},
 		{ResourceID: good.ResourceID, AuthorizationServer: good.AuthorizationServer, Scopes: []string{"files:read", "files:read"}},
+		{ResourceID: good.ResourceID, AuthorizationServer: good.AuthorizationServer,
+			Scopes: []string{"files:read"}, StepUpScopes: []string{"files:read"}},
+		{ResourceID: good.ResourceID, AuthorizationServer: good.AuthorizationServer,
+			Scopes: []string{"files:read"}, StepUpScopes: []string{"devices:manage", "devices:manage"}},
+		{ResourceID: good.ResourceID, AuthorizationServer: good.AuthorizationServer,
+			Scopes: []string{"files:read"}, StepUpScopes: []string{"run:shell\r\nAttack:1"}},
 		{ResourceID: good.ResourceID, AuthorizationServer: good.AuthorizationServer, Scopes: []string{"files:read\r\nInjected:yes"}},
 		{ResourceID: good.ResourceID, AuthorizationServer: good.AuthorizationServer, Scopes: []string{"files:read scope"}},
 	}
@@ -111,18 +118,43 @@ func TestChallengeDoesNotAcceptArbitraryOrInjectedScopes(t *testing.T) {
 	}
 }
 
+func TestStepUpScopeIsChallengeOnly(t *testing.T) {
+	e := fixture(t)
+	var data document
+	if err := json.Unmarshal(e.body, &data); err != nil {
+		t.Fatal(err)
+	}
+	if len(data.ScopesSupported) != 1 || data.ScopesSupported[0] != "devices:list" {
+		t.Fatalf("initial discovery leaked elevated scopes: %v", data.ScopesSupported)
+	}
+	for _, stepup := range []string{"files:read", "devices:manage"} {
+		t.Run(stepup, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			if err := e.WriteUnauthorized(rec, stepup); err != nil {
+				t.Fatal(err)
+			}
+			if rec.Code != http.StatusUnauthorized ||
+				!strings.Contains(rec.Header().Get("WWW-Authenticate"), `scope="`+stepup+`"`) {
+				t.Fatalf("step-up challenge not scoped correctly: %d %v", rec.Code, rec.Header())
+			}
+		})
+	}
+}
+
 func TestConstructorDefensivelyCopiesScopes(t *testing.T) {
-	scopes := []string{"files:read"}
-	e, err := New(Config{ResourceID: "https://mcp.example.test", AuthorizationServer: "https://id.example.test", Scopes: scopes})
+	scopes := []string{"devices:list"}
+	stepup := []string{"files:read"}
+	e, err := New(Config{ResourceID: "https://mcp.example.test", AuthorizationServer: "https://id.example.test", Scopes: scopes, StepUpScopes: stepup})
 	if err != nil {
 		t.Fatal(err)
 	}
 	scopes[0] = "shell:run"
+	stepup[0] = "shell:run"
 	rec := httptest.NewRecorder()
 	if err := e.WriteUnauthorized(rec, "shell:run"); err == nil {
 		t.Fatal("caller mutated endpoint scope policy")
 	}
-	if !strings.Contains(string(e.body), "files:read") {
+	if !strings.Contains(string(e.body), "devices:list") || strings.Contains(string(e.body), "files:read") {
 		t.Fatal("caller mutation changed serialized metadata")
 	}
 }
