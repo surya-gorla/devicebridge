@@ -130,14 +130,14 @@ func parseScopes(scope string)([]string,bool){
 	all:=strings.Split(scope," ")
 	if len(all)>32{return nil,false}
 	seen:=make(map[string]struct{},len(all))
-	hasDeviceScope:=false
+	hasAllowedScope:=false
 	for _,s:=range all{
 		if !safeScope.MatchString(s){return nil,false}
 		if _,duplicate:=seen[s];duplicate{return nil,false}
 		seen[s]=struct{}{}
-		if s=="devices:list"||s=="devices:manage"{hasDeviceScope=true}
+		if s=="devices:list"||s=="devices:manage"||s=="files:read"{hasAllowedScope=true}
 	}
-	return all,hasDeviceScope
+	return all,hasAllowedScope
 }
 
 // VerifyAccessToken accepts ONLY RFC 9068-shaped JWT access tokens from an
