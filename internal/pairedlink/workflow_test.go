@@ -48,7 +48,7 @@ type fullHarness struct {
 }
 
 func fullSetup(t *testing.T) *fullHarness {
-	return fullSetupWithHeartbeat(t, SyntheticHeartbeatInterval, DefaultIdleTimeout)
+	return fullSetupWithHeartbeat(t, syntheticHeartbeatInterval, defaultIdleTimeout)
 }
 
 func fullSetupWithHeartbeat(t *testing.T, interval, idleTimeout time.Duration) *fullHarness {
