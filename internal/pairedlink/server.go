@@ -29,6 +29,7 @@ const (
 	MaxActiveSessions       = 32
 	HandshakeTimeout        = 5 * time.Second
 	RevocationCheckInterval = 200 * time.Millisecond
+	DefaultIdleTimeout      = 60 * time.Second
 )
 
 type Message struct {
@@ -51,6 +52,9 @@ type Server struct {
 	pending     chan struct{}
 	mu          sync.Mutex
 	active      map[string]*activeSession
+	// Set only at construction, before any client connects; internal tests
+	// may shorten this to prove heartbeat liveness without a 60-second sleep.
+	idleTimeout time.Duration
 }
 
 func NewServer(coordinator *pairing.Coordinator) (*Server, error) {
@@ -61,6 +65,7 @@ func NewServer(coordinator *pairing.Coordinator) (*Server, error) {
 		coordinator: coordinator,
 		pending:     make(chan struct{}, MaxPendingConnections),
 		active:      make(map[string]*activeSession),
+		idleTimeout: DefaultIdleTimeout,
 	}, nil
 }
 func loopbackHost(hostPort string) bool {
@@ -230,7 +235,7 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	}()
 	defer func() { cancelLive(); <-watcherDone }()
 	for {
-		readCtx, readCancel := context.WithTimeout(liveCtx, 60*time.Second)
+		readCtx, readCancel := context.WithTimeout(liveCtx, s.idleTimeout)
 		var request demorpc.Message
 		err = wsjson.Read(readCtx, conn, &request)
 		readCancel()
