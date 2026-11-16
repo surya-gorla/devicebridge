@@ -30,7 +30,7 @@ func (a fakeOwnerAuth) VerifyAccessToken(_ context.Context, token string) (pairi
 	return pairing.AccessClaims{
 		Owner: a.owner, Issuer: "https://fake-idp.invalid",
 		Audience: "devicebridge:paired-test", ExpiresAt: time.Now().Add(time.Hour),
-		Scopes: []string{"devices:list", "devices:manage"},
+		Scopes: []string{"devices:list", "devices:manage", "files:read"},
 	}, nil
 }
 
