@@ -62,10 +62,23 @@ Go source, Rust code and actual customer device operations have therefore NOT
 been validated at runtime on Windows yet. A prior successful Mac build or
 cross-compiled Windows binary must not be represented as native Windows proof.
 
-**Human/administrator action required:** obtain an organization-approved
-allowlist or approved developer environment for the official, checksum-verified
-Go and Rust compiler binaries. Do not disable Smart App Control, WDAC or other
-machine-wide security protection as a workaround. After approval, rerun:
+**Root cause confirmed:** Windows Code Integrity event 3099 shows that the
+`VerifiedAndReputableDesktop` policy is active. Microsoft documents this
+as **Smart App Control enforcement**. Microsoft also confirms that Smart App
+Control has **no per-application exception mechanism**, so a normal local
+administrator allowlist is not an available quick fix.
+
+The human device owner must choose an appropriately trusted, signed developer
+toolchain or an explicitly approved build environment. Windows Security also
+provides user-managed Smart App Control settings, but changing them alters
+device protection and is NOT something DeviceBridge automation should do
+without the owner's informed decision. No security policy was changed here.
+
+Official Microsoft references:
+- https://learn.microsoft.com/en-us/windows/security/application-security/application-control/windows-defender-application-control/operations/inbox-wdac-policies
+- https://support.microsoft.com/en-gb/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions
+
+Once an authorized environment can run compiler binaries, rerun:
 
 ```powershell
 go test -race ./...
