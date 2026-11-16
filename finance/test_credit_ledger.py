@@ -171,6 +171,49 @@ class CreditLedgerTests(unittest.TestCase):
         with self.assertRaises(LedgerUnavailable):
             self.reserve("operation-0001")
 
+    def test_deleted_or_modified_credit_policy_fails_closed(self):
+        for query in (
+            "DELETE FROM meta WHERE name='free_allowance'",
+            "UPDATE meta SET value='99999' WHERE name='free_allowance'",
+            "UPDATE meta SET value='1' WHERE name='free_allowance'",
+            "UPDATE meta SET value='not-an-integer' WHERE name='free_allowance'",
+        ):
+            with self.subTest(query=query):
+                with closing(sqlite3.connect(self.path)) as db:
+                    db.execute("INSERT OR REPLACE INTO meta VALUES('free_allowance','2')")
+                    db.execute(query)
+                    db.commit()
+                with self.assertRaises(LedgerUnavailable):
+                    self.reserve("operation-0001")
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute("INSERT OR REPLACE INTO meta VALUES('free_allowance','2')")
+            db.commit()
+        self.assertEqual(self.reserve("operation-0001"), ("reserved", True))
+
+    def test_malformed_untrusted_inputs_are_denied_not_crashed(self):
+        for tenant, owner in ((None, "owner1"), ([], "owner1"), ("tenant1", 42)):
+            with self.subTest(tenant=tenant, owner=owner):
+                with self.assertRaises(LedgerDenied):
+                    self.ledger.balance(tenant, owner)
+        for op_id, tool, fingerprint in (
+            (None, "read_text_file", digest("x")),
+            ([], "read_text_file", digest("x")),
+            ("operation-0001", [], digest("x")),
+            ("operation-0001", "read_text_file", None),
+        ):
+            with self.subTest(op_id=op_id, tool=tool):
+                with self.assertRaises(LedgerDenied):
+                    self.ledger.reserve("tenant1", "owner1", op_id, tool, fingerprint)
+        with self.assertRaises(LedgerDenied):
+            self.ledger.apply_verified_topup("tenant1", "owner1", [], 1)
+        with self.assertRaises(LedgerDenied):
+            self.ledger.dispatch_once("tenant1", "owner1", [])
+        with self.assertRaises(LedgerDenied):
+            self.ledger.mark_unknown("tenant1", "owner1", None)
+        self.clock.value = "not-a-date"
+        with self.assertRaises(LedgerDenied):
+            self.reserve("operation-0001")
+
     def test_production_free_allowance_is_bounded(self):
         path=Path(self.temp.name)/"default.db"
         CreditLedger.initialize(path)
