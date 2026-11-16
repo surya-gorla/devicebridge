@@ -31,8 +31,8 @@ LOCAL MCP SERVER (2026-07-28)
   v
 AuthorizedWorkspace: owner verified by synthetic TokenVerifier
   |
-  | tenant+owner device lookup, token lifetime,
-  | revocation, read/list only
+  | tenant+owner device lookup, verified original token lifetime,
+  | devices:list AND files:read scopes, revocation, read/list only
   v
 ENROLLED DEVICE BROKER
   |
@@ -57,9 +57,14 @@ signature, and only routes approved, bounded requests.
 
 ## Fail-closed security policy
 
-- The caller must have an externally verified owner with devices:list
-  scope. For now the verifier is fake and used only in local tests.
-  Token lifetime and device ownership are checked on each operation.
+- The caller must have an externally verified owner with **both**
+  `devices:list` and `files:read` on the original access token.
+  Device listing or enrollment management alone is **not** a file
+  permission. For now the verifier is fake and used only in local tests.
+  Token lifetime, the two required scopes and device ownership are
+  checked on workspace construction, immediately before request
+  dispatch (including after a queue wait), and before returning a
+  successful result. The separate one-use on-device grant remains mandatory.
 - The computer must prove its private key on its current WebSocket.
   No fallback to the old shared development device token.
 - Every read/list requires a separately owner-signed one-use grant, max
@@ -81,6 +86,10 @@ signature, and only routes approved, bounded requests.
 - 24 parallel read requests with distinct grants and accurate results
 - Wrong owner, missing owner, expired owner, changed path,
   cross-tenant/device/workspace grants rejected
+- Device-list-only, device-management-only or missing files:read
+  principals denied before the broker can construct a file workspace
+- Expired owner during queue wait or delayed device reply denied by
+  new regression tests (pending full Go 1.25+ execution)
 - Missing or reused grant and unknown shell tool rejected
 - External symlink, absolute paths, file escape and missing file denied
 - Revocation disconnects and subsequent MCP operation fails
