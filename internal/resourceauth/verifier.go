@@ -30,6 +30,7 @@ const (
 
 var safeID = regexp.MustCompile("^[A-Za-z0-9_-]{1,64}$")
 var safeScope = regexp.MustCompile("^[A-Za-z0-9:._-]{1,128}$")
+var opaqueClientID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:~-]{0,255}$`)
 
 // Config pins the HTTPS issuer, exact intended resource audience and an
 // operator-supplied key set. Never fetch keys from JWT header URLs or JWKs.
@@ -89,6 +90,37 @@ func validSubject(subject string)bool{
 	}
 	for _,r:=range subject{
 		if unicode.IsControl(r)||unicode.Is(unicode.Cf,r){return false}
+	}
+	return true
+}
+
+ 
+// validClientID checks the representation of an issuer-signed client_id.
+// An OAuth client ID may be opaque or an HTTPS Client ID Metadata Document URL.
+// This validation does NOT authorize or register the client: the trusted IdP
+// MUST validate client registration, redirect URIs, user consent and scopes.
+// The resource server never fetches client metadata from the JWT.
+func validClientID(raw string) bool {
+	if opaqueClientID.MatchString(raw) {
+		return true
+	}
+	if len(raw) < 12 || len(raw) > 1024 ||
+		strings.TrimSpace(raw) != raw ||
+		strings.ContainsAny(raw, "\x00\r\n\t") {
+		return false
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" ||
+		u.User != nil || u.Opaque != "" || u.Path == "" || u.Path == "/" ||
+		u.RawQuery != "" || u.ForceQuery || u.Fragment != "" ||
+		u.RawFragment != "" || u.RawPath != "" || u.String() != raw ||
+		strings.Contains(u.EscapedPath(), "%") {
+		return false
+	}
+	for _, segment := range strings.Split(strings.TrimPrefix(u.Path, "/"), "/") {
+		if segment == "." || segment == ".." || segment == "" {
+			return false
+		}
 	}
 	return true
 }
@@ -157,7 +189,7 @@ func(v *Verifier)VerifyAccessToken(ctx context.Context,raw string)(pairing.Acces
 		!validSubject(claims.Subject)||
 		len(claims.Audience)!=1||claims.Audience[0]!=v.audience||
 		claims.PrincipalType!="user"||
-		!safeID.MatchString(claims.ClientID)||
+		!validClientID(claims.ClientID)||
 		len(claims.ID)<1||len(claims.ID)>128{
 		return denied,pairing.ErrDenied
 	}
