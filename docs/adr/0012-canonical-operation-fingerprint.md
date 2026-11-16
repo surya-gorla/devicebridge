@@ -76,15 +76,23 @@ This is **not** a MAC, signature, or substitute for owner-signed grants.
 - Unknown results require authenticated device reconciliation. A new approval
   with a different signature must not silently overwrite an older reservation.
 - Normalized or ambiguous paths, traversal, Windows separators, control
-  characters, unrecognized operations, missing/wrong physical device IDs, and
-  malformed JWT representations are denied before fingerprinting.
+  characters, **invalid UTF-8 bytes**, unrecognized operations, missing/wrong physical
+  device IDs, and malformed JWT representations are denied before fingerprinting.
+  Invalid UTF-8 must be rejected in Go rather than silently converted through JSON
+  replacement characters into a different Python/JSON fingerprint; valid distinct
+  Unicode byte sequences deliberately remain distinct filesystem paths.
 - No user PII, tokens, personal paths, or customer files are in fixtures.
 
 ## Tested evidence and gates
 
 Isolated Linux amd64 with Go 1.23.2: `GOTOOLCHAIN=local go test -race -count=3 ./...`,
 `GOTOOLCHAIN=local go vet ./...`, and `go test -cover ./...` pass for the
-independent standard-library-only package (96.6% statement coverage).
+independent standard-library-only package (historical 96.6% statement coverage).
+The updated exact GitHub Go source files were independently copied into the isolated
+Go 1.23.2 test module and verified by matching their Git blob SHA-1 identifiers;
+`go test -race -count=3` (targeted path and fingerprint regression tests) and
+`go vet ./opcontract` passed after the invalid UTF-8 patch. This isolated result
+**does not** validate the Go 1.25+ whole repository or a production approval workflow.
 `finance/test_operation_fingerprint.py` cross-checks shared approved vectors
 using an independent Python SHA-256 framing implementation; negative cases
 are exercised in Go.
