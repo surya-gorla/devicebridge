@@ -164,7 +164,6 @@ func TestUnauthenticatedSocketCannotExecuteAnyCommand(t *testing.T) {
 	}
 }
 
-
 // A short-lived, legitimately authenticated principal must not authorize a
 // dispatch after waiting behind the per-device write mutex. A device's
 // connection proof is not blanket authorization to bypass user-token expiry.
