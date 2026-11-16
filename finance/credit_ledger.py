@@ -122,6 +122,19 @@ class CreditLedger:
                 # Never act on partially missing metadata after a valid open.
                 if self._get_meta(db, "schema") != "1":
                     raise LedgerUnavailable("credit schema changed")
+                allowance_row = db.execute(
+                    "SELECT value FROM meta WHERE name='free_allowance'"
+                ).fetchone()
+                if allowance_row is None:
+                    raise LedgerUnavailable("credit allowance metadata missing")
+                try:
+                    allowance = int(allowance_row[0])
+                except (TypeError, ValueError) as exc:
+                    raise LedgerUnavailable("invalid credit allowance metadata") from exc
+                if not 0 <= allowance <= FREE_ALLOWANCE or (
+                    hasattr(self, "_limit") and allowance != self._limit
+                ):
+                    raise LedgerUnavailable("credit allowance changed")
                 yield db
                 db.commit()
             except BaseException:
@@ -135,18 +148,23 @@ class CreditLedger:
 
     def _month(self) -> str:
         now = self._clock()
-        if now.tzinfo is None or now.utcoffset() is None:
+        if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
             raise LedgerDenied("trusted UTC clock required")
         return now.astimezone(timezone.utc).strftime("%Y-%m")
 
     @staticmethod
     def _identities(tenant: str, owner: str) -> None:
-        if not _ID.fullmatch(tenant) or not _ID.fullmatch(owner):
+        if not isinstance(tenant, str) or not isinstance(owner, str) or (
+            not _ID.fullmatch(tenant) or not _ID.fullmatch(owner)
+        ):
             raise LedgerDenied("invalid tenant or owner")
 
     @staticmethod
     def _operation(op_id: str, tool: str, fingerprint: str) -> None:
-        if not _OP.fullmatch(op_id) or tool not in TOOLS or not _HASH.fullmatch(fingerprint):
+        if not isinstance(op_id, str) or not isinstance(tool, str) or (
+            not isinstance(fingerprint, str) or not _OP.fullmatch(op_id)
+            or tool not in TOOLS or not _HASH.fullmatch(fingerprint)
+        ):
             raise LedgerDenied("invalid bounded operation identity")
 
     @staticmethod
@@ -160,7 +178,9 @@ class CreditLedger:
         is rejected. There is intentionally no public HTTP/payment adapter.
         """
         self._identities(tenant, owner)
-        if not _OP.fullmatch(event_id) or type(credits) is not int or not 1 <= credits <= 1_000_000:
+        if not isinstance(event_id, str) or not _OP.fullmatch(event_id) or (
+            type(credits) is not int or not 1 <= credits <= 1_000_000
+        ):
             raise LedgerDenied("invalid verified payment event")
         with self._transaction() as db:
             row = db.execute("SELECT tenant,owner,credits FROM topups WHERE event_id=?",
@@ -215,7 +235,7 @@ class CreditLedger:
 
     def _locked_operation(self, db, tenant: str, owner: str, op_id: str):
         self._identities(tenant,owner)
-        if not _OP.fullmatch(op_id):
+        if not isinstance(op_id, str) or not _OP.fullmatch(op_id):
             raise LedgerDenied("invalid operation ID")
         row=db.execute("SELECT source,state,month FROM operations WHERE id=? AND tenant=? AND owner=?",
                        (op_id,tenant,owner)).fetchone()
