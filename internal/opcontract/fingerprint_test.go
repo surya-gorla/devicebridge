@@ -112,3 +112,26 @@ func TestRejectAmbiguousConcatenatedFields(t *testing.T) {
 		t.Fatalf("ambiguous fields collide: %q %q %v %v", x, y, e1, e2)
 	}
 }
+
+func TestRejectNonUTF8PathAndPreserveUnicodeIdentity(t *testing.T) {
+	invalid := sample()
+	// An untrusted Go string can contain invalid UTF-8 even though JSON
+	// serialization replaces those bytes. Accepting it would make the Go
+	// fingerprint disagree with a JSON/Python consumer of the same request.
+	invalid.Path = "notes/" + string([]byte{0xff, 0xfe}) + ".txt"
+	if got, err := invalid.Fingerprint(); !errors.Is(err, ErrInvalid) || got != "" {
+		t.Fatalf("invalid UTF-8 path accepted: digest=%q err=%v", got, err)
+	}
+
+	// Distinct valid UTF-8 filenames remain distinct. Do NOT normalize
+	// Unicode by accident: filesystem semantics differ across OSes.
+	precomposed := sample()
+	precomposed.Path = "notes/caf\u00e9.txt"
+	decomposed := sample()
+	decomposed.Path = "notes/cafe\u0301.txt"
+	x, errX := precomposed.Fingerprint()
+	y, errY := decomposed.Fingerprint()
+	if errX != nil || errY != nil || x == y {
+		t.Fatalf("Unicode path identity ambiguous: %q %q errors=%v,%v", x, y, errX, errY)
+	}
+}
