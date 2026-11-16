@@ -9,28 +9,30 @@ Reuse Go's standard HTTP and JSON libraries for a narrow RFC 9728 protected-reso
 
 The helper returns a static GET document describing one operator-configured HTTPS resource and one operator-configured authorization-server issuer, plus a strict allowlist of scopes. It generates a scoped `401 WWW-Authenticate` challenge when called by a future authorization layer after that layer has already rejected the request.
 
-The helper does **not** verify a token, authenticate an account, authorize a device, serve an MCP tool, connect to a computer, or open a network listener. Its configuration rejects non-HTTPS URLs, resource IDs with paths, issuer URLs with queries/fragments, duplicate scopes and header-injection attempts. A future review may add path-specific resource identifiers after client interoperability is established.
+The helper does **not** verify a token, authenticate an account, authorize a device, serve an MCP tool, connect to a computer, or open a network listener. Its configuration rejects non-HTTPS URLs, noncanonical or encoded resource paths, issuer URLs with queries/fragments, duplicate scopes and header-injection attempts. A path-based protected resource is explicitly supported: the configured resource URL must **exactly match the client-facing MCP endpoint** (for example `https://mcp.example.test/mcp`). RFC 9728 requires the metadata document's `resource` value to identify the actual protected resource, not merely the HTTPS origin.
 
 ## Example (synthetic values only)
 
-GET `/.well-known/oauth-protected-resource`:
+GET `/.well-known/oauth-protected-resource/mcp`:
 
 ```json
-{"resource":"https://mcp.example.test","authorization_servers":["https://identity.example.test/tenant/v1"],"scopes_supported":["devices:list","files:read"]}
+{"resource":"https://mcp.example.test/mcp","authorization_servers":["https://identity.example.test/tenant/v1"],"scopes_supported":["devices:list","files:read"]}
 ```
 
 For an independently rejected `files:read` request:
 
 ```http
 HTTP/1.1 401 Unauthorized
-WWW-Authenticate: Bearer resource_metadata="https://mcp.example.test/.well-known/oauth-protected-resource", scope="files:read"
+WWW-Authenticate: Bearer resource_metadata="https://mcp.example.test/.well-known/oauth-protected-resource/mcp", scope="files:read"
 ```
 
 These URLs are examples, not deployed VantageWave endpoints.
 
 ## Evidence and required gates
 
-Isolated, dependency-free Go helper on Linux AMD64 was formatted with Go 1.23 and passed `go test -race -count=3 ./oauthmeta` and `go vet ./oauthmeta`. This preflight does **not** establish compatibility with the repository's Go 1.25 requirement or a passing full-repository test suite. Windows Go/Rust tests remain blocked by Smart App Control, and WSL failed to initialize on the connected Windows host.
+After correcting the endpoint path binding, the exact committed source blobs of the isolated, dependency-free Go helper on Linux AMD64 were formatted with Go 1.23 and passed `go test -race -count=3 ./oauthmeta` and `go vet ./oauthmeta`. The isolated package reported **92.2% statement coverage** from `go test -cover ./oauthmeta`. This preflight does **not** establish compatibility with the repository's Go 1.25 requirement or a passing full-repository test suite. Windows Go/Rust tests remain blocked by Smart App Control, and WSL failed to initialize on the connected Windows host.
+
+Important: both `/.well-known/oauth-protected-resource/mcp` and the root `/.well-known/oauth-protected-resource` forms can be valid when they describe the **corresponding resource identifier**. This helper exposes the path-specific form for a path-scoped MCP endpoint and retains a root form only for a root-scoped resource. It does not yet allow arbitrary URL path syntax, query components or per-tenant dynamic resources.
 
 Before merge: reproduce on an authorized Go 1.25+ environment, run `go test -race ./...`, `go vet ./...`, inspect diff, and evaluate RFC 9728 compliance. The branch must remain DRAFT until these gates pass.
 
