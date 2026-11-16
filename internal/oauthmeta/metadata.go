@@ -28,7 +28,13 @@ var (
 type Config struct {
 	ResourceID          string
 	AuthorizationServer string
-	Scopes              []string
+	// Scopes is the minimal basic-access scope set exposed in discovery.
+	// Clients may request all of it during initial account linking.
+	Scopes []string
+	// StepUpScopes are additional resource scopes that MAY be challenged
+	// by an independently enforcing authorization layer. They are not
+	// advertised as default permissions in scopes_supported.
+	StepUpScopes []string
 }
 
 type document struct {
@@ -69,7 +75,7 @@ func validHTTPS(raw string, resource bool) bool {
 
 func New(cfg Config) (*Endpoint, error) {
 	if !validHTTPS(cfg.ResourceID, true) || !validHTTPS(cfg.AuthorizationServer, false) ||
-		len(cfg.Scopes) == 0 || len(cfg.Scopes) > 32 {
+		len(cfg.Scopes) == 0 || len(cfg.Scopes)+len(cfg.StepUpScopes) > 32 {
 		return nil, errors.New("invalid OAuth protected-resource configuration")
 	}
 	u, err := url.Parse(cfg.ResourceID)
@@ -78,7 +84,7 @@ func New(cfg Config) (*Endpoint, error) {
 	}
 	metadataPath := WellKnownPath + u.Path
 	metadataURL := u.Scheme + "://" + u.Host + metadataPath
-	known := make(map[string]struct{}, len(cfg.Scopes))
+	known := make(map[string]struct{}, len(cfg.Scopes)+len(cfg.StepUpScopes))
 	scopes := make([]string, 0, len(cfg.Scopes))
 	for _, scope := range cfg.Scopes {
 		if !scopePattern.MatchString(scope) {
@@ -89,6 +95,17 @@ func New(cfg Config) (*Endpoint, error) {
 		}
 		known[scope] = struct{}{}
 		scopes = append(scopes, scope)
+	}
+	// Step-up scopes can be mentioned in a later 401 challenge, but MUST
+	// NOT be published as scopes_supported and requested by default.
+	for _, scope := range cfg.StepUpScopes {
+		if !scopePattern.MatchString(scope) {
+			return nil, errors.New("invalid OAuth step-up scope")
+		}
+		if _, exists := known[scope]; exists {
+			return nil, errors.New("duplicate OAuth scope")
+		}
+		known[scope] = struct{}{}
 	}
 	data, err := json.Marshal(document{
 		Resource: cfg.ResourceID, AuthorizationServers: []string{cfg.AuthorizationServer},
