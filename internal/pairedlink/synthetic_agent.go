@@ -14,21 +14,21 @@ import (
 	"github.com/surya-gorla/devicebridge/internal/opauth"
 )
 
+const syntheticHeartbeatInterval = 20 * time.Second
+
 // RunSyntheticDevice performs signed, read-only operations through the
 // enrolled-device WebSocket. It is strictly restricted to a marked
 // disposable fixture in the OS temporary directory.
 //
 // The physical synthetic device checks BOTH Ed25519 device enrollment and a
 // separate, durable one-use owner-signed permission for each file operation.
-const SyntheticHeartbeatInterval = 20 * time.Second
-
 func RunSyntheticDevice(
 	ctx context.Context,
 	endpoint, deviceID, fixture, tenant, owner string,
 	deviceKey ed25519.PrivateKey, verifier *opauth.Verifier,
 ) error {
 	return runSyntheticDeviceWithHeartbeat(ctx, endpoint, deviceID, fixture,
-		tenant, owner, deviceKey, verifier, SyntheticHeartbeatInterval)
+		tenant, owner, deviceKey, verifier, syntheticHeartbeatInterval)
 }
 
 // runSyntheticDeviceWithHeartbeat is a local test seam for fast idle-timeout
