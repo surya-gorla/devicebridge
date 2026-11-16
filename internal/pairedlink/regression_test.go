@@ -6,11 +6,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
+	"github.com/surya-gorla/devicebridge/internal/demorpc"
 	"github.com/surya-gorla/devicebridge/internal/pairing"
 )
 
@@ -159,5 +161,117 @@ func TestUnauthenticatedSocketCannotExecuteAnyCommand(t *testing.T) {
 	}
 	if f.server.ConnectedCount() != 0 {
 		t.Fatal("unauthenticated socket became active")
+	}
+}
+
+
+// A short-lived, legitimately authenticated principal must not authorize a
+// dispatch after waiting behind the per-device write mutex. A device's
+// connection proof is not blanket authorization to bypass user-token expiry.
+func TestExpiredOwnerCannotDispatchAfterDeviceWriterQueue(t *testing.T) {
+	var nanos atomic.Int64
+	nanos.Store(time.Now().UnixNano())
+	clock := func() time.Time { return time.Unix(0, nanos.Load()).UTC() }
+	f := newFixtureWithClock(t, clock)
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+	defer cancel()
+	client, err := Connect(ctx, f.url, f.device.ID, f.private)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	backend, err := f.server.WorkspaceForAccount(f.owner, f.device.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f.server.mu.Lock()
+	session := f.server.active[f.device.ID]
+	f.server.mu.Unlock()
+	if session == nil {
+		t.Fatal("registered device was not connected")
+	}
+
+	// Block the transmission mutex so the MCP request has already passed
+	// its first token check but cannot yet be sent to the device.
+	session.writeMu.Lock()
+	locked := true
+	defer func() {
+		if locked {
+			session.writeMu.Unlock()
+		}
+	}()
+
+	result := make(chan error, 1)
+	go func() {
+		_, err := backend.ReadFile(ctx, "synthetic.txt", "synthetic-one-use-grant")
+		result <- err
+	}()
+	waitUntil(t, func() bool {
+		session.mu.Lock()
+		defer session.mu.Unlock()
+		return len(session.pending) == 1
+	})
+	nanos.Store(time.Now().Add(2 * time.Hour).UnixNano())
+	session.writeMu.Unlock()
+	locked = false
+
+	select {
+	case err := <-result:
+		if !errors.Is(err, ErrOwnerDenied) {
+			t.Fatalf("expired original owner authorized delayed dispatch: %v", err)
+		}
+	case <-ctx.Done():
+		t.Fatal("expired owner check blocked instead of denying promptly")
+	}
+}
+
+func TestExpiredOwnerCannotReceiveDelayedDeviceResult(t *testing.T) {
+	var nanos atomic.Int64
+	nanos.Store(time.Now().UnixNano())
+	clock := func() time.Time { return time.Unix(0, nanos.Load()).UTC() }
+	f := newFixtureWithClock(t, clock)
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+	defer cancel()
+	client, err := Connect(ctx, f.url, f.device.ID, f.private)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	backend, err := f.server.WorkspaceForAccount(f.owner, f.device.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := backend.ReadFile(ctx, "synthetic.txt", "synthetic-one-use-grant")
+		done <- err
+	}()
+
+	// This is a manually simulated enrolled device, not a real file read.
+	// Receive the request but do not deliver a reply until its owner token
+	// has expired. A late successful result must not be disclosed.
+	var request demorpc.Message
+	if err := wsjson.Read(ctx, client.conn, &request); err != nil {
+		t.Fatal(err)
+	}
+	if request.Type != "request" || request.DeviceID != f.device.ID ||
+		request.Operation != demorpc.OperationRead || len(request.ID) != 32 {
+		t.Fatalf("unexpected synthetic request envelope: %+v", request)
+	}
+	nanos.Store(time.Now().Add(2 * time.Hour).UnixNano())
+	if err := wsjson.Write(ctx, client.conn, demorpc.Message{
+		Type: "result", ID: request.ID, DeviceID: f.device.ID,
+		Content: "synthetic-result-must-not-leak",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-done:
+		if !errors.Is(err, ErrOwnerDenied) {
+			t.Fatalf("returned result after the original owner token expired: %v", err)
+		}
+	case <-ctx.Done():
+		t.Fatal("expired result authorization did not finish promptly")
 	}
 }
