@@ -15,42 +15,10 @@ import (
 const WellKnownPath = "/.well-known/oauth-protected-resource"
 
 var (
-	scopePattern = regexp.MustCompile(`^[a-z][a-z0-9:_-]{0,63}// Package oauthmeta publishes OAuth protected-resource discovery metadata.
-// It does not issue tokens, authenticate callers, or authorize device access.
-package oauthmeta
-
-import (
-	"encoding/json"
-	"errors"
-	"fmt"
-	"net/http"
-	"net/url"
-	"regexp"
-	"strings"
-)
-
-const WellKnownPath = "/.well-known/oauth-protected-resource"
-
-)
+	scopePattern = regexp.MustCompile(`^[a-z][a-z0-9:_-]{0,63}$`)
 	// Resource URL paths are intentionally limited to plain URL segments.
 	// Encoded separators, dot segments and query strings are not supported.
-	resourcePathPattern = regexp.MustCompile(`^/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*// Package oauthmeta publishes OAuth protected-resource discovery metadata.
-// It does not issue tokens, authenticate callers, or authorize device access.
-package oauthmeta
-
-import (
-	"encoding/json"
-	"errors"
-	"fmt"
-	"net/http"
-	"net/url"
-	"regexp"
-	"strings"
-)
-
-const WellKnownPath = "/.well-known/oauth-protected-resource"
-
-)
+	resourcePathPattern = regexp.MustCompile(`^/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$`)
 )
 
 // Config binds metadata to one canonical MCP HTTPS resource and one trusted
