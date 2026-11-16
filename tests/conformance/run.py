@@ -9,6 +9,8 @@ import sys
 import urllib.error
 import urllib.request
 
+from security_contract import assert_security_contract
+
 TARGETS = ("http://127.0.0.1:8080", "http://127.0.0.1:8081")
 ACCEPT = "application/json, text/event-stream"
 
@@ -101,6 +103,8 @@ def main():
         results=[send(target,payload,extras) for target in TARGETS]
         if any(code!=expected for code,_ in results):
             raise AssertionError(f"{name}: expected HTTP {expected}, got {results}")
+        for _, body in results:
+            assert_security_contract(name, body)
         if normalize(results[0][1]) != normalize(results[1][1]):
             raise AssertionError(f"{name}: Go/Rust mismatch {results}")
         if isinstance(payload,dict) and payload.get("method")=="initialize" and (
