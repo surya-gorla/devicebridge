@@ -32,7 +32,7 @@ LOCAL MCP SERVER (2026-07-28)
 AuthorizedWorkspace: owner verified by synthetic TokenVerifier
   |
   | tenant+owner device lookup, verified original token lifetime,
-  | devices:list AND files:read scopes, revocation, read/list only
+  | explicit files:read scope (not device inventory), revocation, read/list only
   v
 ENROLLED DEVICE BROKER
   |
@@ -57,14 +57,16 @@ signature, and only routes approved, bounded requests.
 
 ## Fail-closed security policy
 
-- The caller must have an externally verified owner with **both**
-  `devices:list` and `files:read` on the original access token.
-  Device listing or enrollment management alone is **not** a file
-  permission. For now the verifier is fake and used only in local tests.
-  Token lifetime, the two required scopes and device ownership are
-  checked on workspace construction, immediately before request
-  dispatch (including after a queue wait), and before returning a
-  successful result. The separate one-use on-device grant remains mandatory.
+- The caller must have an externally verified owner with **files:read**
+  on the original access token. A device inventory or management token
+  alone is **not** a file permission, while a file-only token cannot
+  list, approve or revoke devices. The resource server still checks
+  exact tenant/owner-to-device enrollment membership. For now the
+  verifier is fake and used only in local tests. Token lifetime, read
+  scope and device ownership are checked at workspace construction,
+  immediately before dispatch (including after queue wait), and before
+  returning a successful result. A separate one-use on-device grant
+  remains mandatory.
 - The computer must prove its private key on its current WebSocket.
   No fallback to the old shared development device token.
 - Every read/list requires a separately owner-signed one-use grant, max
