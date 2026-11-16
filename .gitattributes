@@ -1,0 +1,6 @@
+# DeviceBridge handoff evidence is validated byte-for-byte against SHA-256.
+# Never change line endings in tracked historical evidence on Windows.
+benchmarks/evidence/** -text
+
+# Preserve POSIX shell runner scripts as LF on every checkout.
+*.sh text eol=lf
