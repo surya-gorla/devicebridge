@@ -96,7 +96,7 @@ func AuthorizeOwner(ctx context.Context, token string, verifier TokenVerifier, r
 			result.canManage = true
 		}
 	}
-	if !result.canList && !result.canManage {
+	if !result.canList && !result.canManage && !result.canRead {
 		return VerifiedOwner{}, ErrDenied
 	}
 	return result, nil
@@ -132,14 +132,13 @@ func (c *Coordinator) DeviceForOwner(principal VerifiedOwner, deviceID string) (
 	return c.deviceForOwner(principal.owner, deviceID)
 }
 
-// DeviceForWorkspaceRead is a separate authorization boundary from merely
-// discovering an enrolled device. A user must have BOTH list/lookup and the
-// explicit files:read scope on the original, still-valid IdP access token.
-// A signed one-use, path-specific owner grant is additionally required on
-// the device before any file is read.
+// DeviceForWorkspaceRead enforces a separate files:read scope, not the
+// devices:list or devices:manage permissions. A caller with files:read can
+// access only its own registered device, without gaining device enumeration.
+// The device also independently requires a signed, one-use path-specific
+// owner grant before any file operation.
 func (c *Coordinator) DeviceForWorkspaceRead(principal VerifiedOwner, deviceID string) (Device, error) {
-	now := c.now()
-	if !principal.permitted("devices:list", now) || !principal.permitted("files:read", now) {
+	if !principal.permitted("files:read", c.now()) {
 		return Device{}, ErrDenied
 	}
 	return c.deviceForOwner(principal.owner, deviceID)
