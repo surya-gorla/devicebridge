@@ -15,6 +15,7 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 var ErrInvalid = errors.New("invalid canonical operation request")
@@ -48,7 +49,7 @@ type Request struct {
 }
 
 func validPath(op, name string) bool {
-	if len(name) == 0 || len(name) > MaxPathBytes ||
+	if len(name) == 0 || len(name) > MaxPathBytes || !utf8.ValidString(name) ||
 		path.IsAbs(name) || path.Clean(name) != name ||
 		name == ".." || strings.HasPrefix(name, "../") ||
 		(op == "read" && name == ".") {
