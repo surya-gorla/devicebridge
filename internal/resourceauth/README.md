@@ -15,6 +15,12 @@ The verifier accepts only explicitly typed JWT **access** tokens, with:
   locally pinned RSA public key (minimum 2048-bit modulus, exponent 65537)
 - Exact HTTPS issuer and single configured resource audience
 - Signed exp, nbf, iat, jti, sub and client_id claims
+- Structurally valid issuer-signed `client_id`, including an opaque
+  identifier or an HTTPS Client ID Metadata Document URL with a path.
+  The verifier never fetches that URL and **cannot infer client
+  registration, consent or trust from its shape**. The chosen authorization
+  server MUST independently verify OAuth client registration, redirect URIs,
+  token audience, requested scopes and the human owner's grant.
 - One-hour maximum token lifetime, strict token size and input bounds
 - No dynamic key downloads, untrusted header URLs, embedded JWK, or
   algorithm fallback; extra JOSE header fields are rejected
@@ -44,7 +50,10 @@ Standards:
 - Handling opaque tokens (would require separate token introspection).
 - Revocation from a remote provider, account lockout, or key rotation
   propagation across a production deployment.
-- Production client_id registration and tenant policy.
+- Production client_id registration and tenant policy. In particular, this
+  implementation does **not** allowlist, discover or validate client
+  registration metadata and does not know whether the IdP emitted the
+  provider-specific human/tenant claims under an enforceable policy.
 - HTTP resource-server middleware, WWW-Authenticate/RFC 9728 discovery,
   real MCP client account linking or direct access to a computer.
 
@@ -53,9 +62,14 @@ Standards:
 Unit tests contain cases for forged RSA signatures, wrong algorithm,
 unknown key ID, injected JWK/JWKS URL, ID token typ, wrong issuer,
 wrong/cross-resource audience, missing/expired/future time claims,
-untrusted client, service principal, malformed/duplicated scopes,
+missing/malformed client_id (including unsafe URL/URI cases),
+service principal, malformed/duplicated scopes,
 tenant confusion, oversized tokens, and concurrent valid verification.
-The tests use ephemeral local RSA keys with a synthetic issuer.
+The full verifier tests use ephemeral local RSA keys with a synthetic issuer.
+The separately isolated, pure standard-library client-ID validation helper was
+formatted and passed Go 1.23.2 `go test -race -count=3 ./...` and `go vet ./...`,
+with 100% isolated statement coverage. This **does not** count as executing
+the JWT verifier, its RSA-signature tests or the repository's Go 1.25+ suite.
 
 ## Windows testing blocker
 
