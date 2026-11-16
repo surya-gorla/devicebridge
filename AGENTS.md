@@ -1,5 +1,7 @@
 # Development instructions
 
+- Temporary device-access restriction (2026-11-16): the owner has made the Mac unavailable. Do not access, query, connect to, run builds on, or otherwise use that Mac until the owner explicitly reauthorizes it. Continue via the connected Windows machine, GitHub, and other owner-approved non-Mac environments; do not weaken Windows security controls to run compilers.
+
 - Never deploy paid infrastructure or start high-load traffic without explicit authorization and a cost cap.
 - Treat DeviceBridge as security-sensitive remote computer control software.
 - Default to denied permissions; no arbitrary shell execution in early milestones.
