@@ -203,6 +203,9 @@ func TestSyntheticHeartbeatKeepsIdleSessionAliveAndAllowsLaterRead(t *testing.T)
 	if !h.f.server.IsConnected(h.f.device.ID) || h.f.server.ConnectedCount() != 1 {
 		t.Fatal("idle enrolled device disconnected despite heartbeat")
 	}
+	if n, revoked, err := h.state.State(); err != nil || revoked || n != 0 {
+		t.Fatalf("heartbeat consumed an owner grant or altered revocation state: %d %v %v", n, revoked, err)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 	defer cancel()
 	for i := 0; i < 8; i++ {
@@ -211,6 +214,9 @@ func TestSyntheticHeartbeatKeepsIdleSessionAliveAndAllowsLaterRead(t *testing.T)
 			t.Fatalf("heartbeat interfered with independent authorized read %d: %+v %v", i, res, err)
 		}
 		time.Sleep(45 * time.Millisecond)
+	}
+	if n, revoked, err := h.state.State(); err != nil || revoked || n != 8 {
+		t.Fatalf("heartbeat changed one-use grant accounting: count=%d revoked=%v err=%v", n, revoked, err)
 	}
 }
 
