@@ -3,6 +3,7 @@
 **Source of truth:** private [surya-gorla/devicebridge](https://github.com/surya-gorla/devicebridge).
 **Required branch:** `development` (NOT `main`, which is reserved for reviewed releases).
 **Migration evidence:** `benchmarks/evidence/mac-2026-11-14/`.
+**First real Windows check (2026-11-16):** [native validation and security gates](WINDOWS_NATIVE_VALIDATION_2026-11-16.md).
 
 This handoff is intended to recover the same **source, complete tracked Git history,
 archived raw results, run configurations, reports and planning documentation** on
@@ -45,6 +46,14 @@ Do **not** reset or overwrite existing Windows work without checking for local
 changes first. This checkout provides the previously ignored historical
 benchmark data under `benchmarks/evidence/mac-2026-11-14/`, not under
 `benchmarks/reports/raw/`.
+
+**Windows line-ending integrity:** tracked benchmark evidence is SHA-256
+verified as raw bytes. Repository `.gitattributes` marks it `-text` so
+Windows Git must not transform LF to CRLF. An older checkout that fails
+integrity checks should be replaced with a fresh, safely backed-up clone,
+not with edited manifests or altered archived logs. A reliable fallback is
+`git -c core.autocrlf=false clone ...` followed by repository-local
+`git config core.autocrlf false`.
 
 ## 2. Verify all evidence before retiring the Mac
 
