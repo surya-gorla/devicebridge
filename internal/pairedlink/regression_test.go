@@ -177,6 +177,7 @@ func TestDeviceListingOrManagementCannotGrantFileWorkspace(t *testing.T) {
 		{"list only", []string{"devices:list"}, false},
 		{"manage only", []string{"devices:manage"}, false},
 		{"list and manage", []string{"devices:list", "devices:manage"}, false},
+		{"read only", []string{"files:read"}, true},
 		{"list with explicit read", []string{"devices:list", "files:read"}, true},
 		{"all three", []string{"devices:list", "devices:manage", "files:read"}, true},
 	} {
