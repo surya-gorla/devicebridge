@@ -98,6 +98,28 @@ func TestValidOwnerTokenWorksWithPairingBoundary(t *testing.T){
 	}
 }
 
+// A read-only AI client must not be forced to request unrelated device
+// listing/management permissions just to read an owner-approved file.
+// Authorization to a particular device still happens separately.
+func TestIssuerSignedFileReadOnlyScopeAccepted(t *testing.T){
+	h:=newTestHarness(t)
+	claims:=h.validClaims()
+	claims.Scope="files:read"
+	raw:=h.sign(t,claims,nil)
+	verified,err:=h.verifier.VerifyAccessToken(context.Background(),raw)
+	if err!=nil{
+		t.Fatalf("valid files:read-only token rejected: %v",err)
+	}
+	if !verified.Owner.Valid()||len(verified.Scopes)!=1||verified.Scopes[0]!="files:read"{
+		t.Fatalf("read-only scope was modified or identity lost: %+v",verified)
+	}
+	principal,err:=pairing.AuthorizeOwner(context.Background(),raw,h.verifier,
+		pairing.TokenRequirements{Issuer:testIssuer,Audience:testAudience},h.now)
+	if err!=nil||principal.Owner()!=verified.Owner{
+		t.Fatalf("read-only account principal rejected: %+v err=%v",principal.Owner(),err)
+	}
+}
+
 func TestMandatoryClaimsIssuerAndAudienceAlwaysFailClosed(t *testing.T){
 	h:=newTestHarness(t)
 	for _,tc:=range []struct{
@@ -126,7 +148,7 @@ func TestMandatoryClaimsIssuerAndAudienceAlwaysFailClosed(t *testing.T){
 		{"client id missing",func(c *accessClaims){c.ClientID=""}},
 		{"jti missing",func(c *accessClaims){c.ID=""}},
 		{"scope missing",func(c *accessClaims){c.Scope=""}},
-		{"scope unrelated",func(c *accessClaims){c.Scope="files:read"}},
+		{"scope unrelated",func(c *accessClaims){c.Scope="files:write"}},
 		{"scope duplicated",func(c *accessClaims){c.Scope="devices:list devices:list"}},
 		{"scope malformed newline",func(c *accessClaims){c.Scope="devices:list\ndevices:manage"}},
 		{"scope malformed repeated space",func(c *accessClaims){c.Scope="devices:list  devices:manage"}},
