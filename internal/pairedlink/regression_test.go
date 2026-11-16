@@ -164,6 +164,52 @@ func TestUnauthenticatedSocketCannotExecuteAnyCommand(t *testing.T) {
 	}
 }
 
+// An OAuth token that only lists or manages devices must never silently
+// grant MCP file tools. File reads need a separate explicit files:read scope,
+// and an independently validated one-use owner-signed device permission.
+func TestDeviceListingOrManagementCannotGrantFileWorkspace(t *testing.T) {
+	f := newFixture(t)
+	for _, tc := range []struct {
+		name   string
+		scopes []string
+		allow  bool
+	}{
+		{"list only", []string{"devices:list"}, false},
+		{"manage only", []string{"devices:manage"}, false},
+		{"list and manage", []string{"devices:list", "devices:manage"}, false},
+		{"list with explicit read", []string{"devices:list", "files:read"}, true},
+		{"all three", []string{"devices:list", "devices:manage", "files:read"}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			owner, err := pairing.AuthorizeOwner(context.Background(),
+				"synthetic-authenticated-account-test-token",
+				fakeOwnerAuth{owner: f.device.Owner, scopes: tc.scopes},
+				pairing.TokenRequirements{
+					Issuer: "https://fake-idp.invalid",
+					Audience: "devicebridge:paired-test",
+				}, time.Now())
+			if err != nil {
+				t.Fatalf("valid synthetic token was denied: %v", err)
+			}
+			backend, err := f.server.WorkspaceForAccount(owner, f.device.ID)
+			if !tc.allow {
+				if !errors.Is(err, ErrOwnerDenied) || backend != nil {
+					t.Fatalf("token without files:read unlocked workspace: backend=%v err=%v", backend, err)
+				}
+				return
+			}
+			if err != nil || backend == nil {
+				t.Fatalf("explicit files:read could not construct own workspace: %v", err)
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+			defer cancel()
+			if _, err := backend.ReadFile(ctx, "synthetic.txt", ""); !errors.Is(err, ErrOwnerDenied) {
+				t.Fatalf("OAuth scopes bypassed separate on-device signed permission: %v", err)
+			}
+		})
+	}
+}
+
 // A short-lived, legitimately authenticated principal must not authorize a
 // dispatch after waiting behind the per-device write mutex. A device's
 // connection proof is not blanket authorization to bypass user-token expiry.
