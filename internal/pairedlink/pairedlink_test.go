@@ -56,7 +56,7 @@ func newFixture(t *testing.T) *pairingFixture {
 
 // newFixtureWithClock controls only the synthetic coordinator clock, allowing
 // queued-operation expiry races to be tested without sleeping for token TTLs.
-func newFixtureWithClock(t *testing.T, clock func() time.Time) *pairingFixture {
+func newFixtureWithClock(t *testing.T, clock func() time.Time, verified ...pairing.VerifiedOwner) *pairingFixture {
 	t.Helper()
 	parent, err := os.MkdirTemp(t.TempDir(), "private-pairedlink-")
 	if err != nil {
@@ -73,6 +73,9 @@ func newFixtureWithClock(t *testing.T, clock func() time.Time) *pairingFixture {
 		pairing.TokenRequirements{Issuer: "https://fake-idp.invalid", Audience: "devicebridge:paired-test"}, time.Now())
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(verified) == 1 {
+		owner = verified[0]
 	}
 	pub, private, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
