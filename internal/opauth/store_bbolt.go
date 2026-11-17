@@ -6,11 +6,11 @@ import (
 	"crypto/subtle"
 	"encoding/binary"
 	"errors"
-	"fmt"
 	"math"
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"time"
 
 	bolt "go.etcd.io/bbolt"
@@ -24,8 +24,14 @@ import (
 // Only a disposable synthetic device uses this store today. This is NOT
 // a replacement for account authorization, keychain enrollment or backups.
 type BoltReplayStore struct {
-	db      *bolt.DB
-	binding [32]byte
+	mu        sync.Mutex
+	db        *bolt.DB
+	binding   [32]byte
+	filename  string
+	file      os.FileInfo
+	directory os.FileInfo
+	fileSize  int64
+	failed    bool
 }
 
 var (
@@ -75,51 +81,49 @@ func openBoltReplayStore(filename string, ownerKey ed25519.PublicKey, id Identit
 		return nil, ErrStateFailed
 	}
 	parent := filepath.Dir(filename)
-	directory, err := os.Stat(parent)
-	if err != nil || !directory.IsDir() {
+	directory, err := replayPathInfo(parent)
+	if err != nil || !directory.IsDir() || directory.Mode()&os.ModeSymlink != 0 {
 		return nil, ErrStateFailed
 	}
-	if runtime.GOOS != "windows" && directory.Mode().Perm()&0077 != 0 {
+	if !privateReplayMode(directory) {
 		return nil, errors.New("permission state directory must be private (0700)")
 	}
-	existing := false
-	if info, err := os.Lstat(filename); err == nil {
-		if !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 {
+	var existing os.FileInfo
+	if info, err := replayPathInfo(filename); err == nil {
+		if !info.Mode().IsRegular() || info.Size() < 4096 {
 			return nil, ErrStateFailed
 		}
-		if runtime.GOOS != "windows" && info.Mode().Perm()&0077 != 0 {
+		if !privateReplayMode(info) {
 			return nil, errors.New("permission state database must be private (0600)")
 		}
-		existing = true
+		existing = info
 	} else if !os.IsNotExist(err) {
 		return nil, ErrStateFailed
 	}
-	if !allowInitialize && !existing {
+	if !allowInitialize && existing == nil {
 		return nil, ErrStateFailed
 	}
+	store := &BoltReplayStore{binding: stateBinding(ownerKey, id), filename: filename, directory: directory}
 	options := &bolt.Options{
 		Timeout: 500 * time.Millisecond,
 		NoSync:  false, NoFreelistSync: false, NoGrowSync: false,
 	}
-	if !allowInitialize {
-		// Do not follow the default bbolt O_CREATE path on ordinary
-		// startup. A missing file (even after stat) must cause an error.
-		options.OpenFile = func(path string, flags int, mode os.FileMode) (*os.File, error) {
-			root, err := os.OpenRoot(parent)
-			if err != nil {
-				return nil, err
-			}
-			defer root.Close()
-			return root.OpenFile(filepath.Base(path), os.O_RDWR, mode)
-		}
+	// Override bbolt's O_CREATE on every path. New explicit enrollment uses
+	// exclusive creation; an existing file may never be silently recreated.
+	options.OpenFile = func(_ string, _ int, _ os.FileMode) (*os.File, error) {
+		return store.openFile(existing)
 	}
 	db, err := bolt.Open(filename, 0600, options)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrStateFailed, err)
+		return nil, ErrStateFailed
 	}
-	store := &BoltReplayStore{db: db, binding: stateBinding(ownerKey, id)}
+	store.db = db
+	if !store.sameFile() {
+		_ = db.Close()
+		return nil, ErrStateFailed
+	}
 	var check error
-	if existing {
+	if existing != nil {
 		check = db.View(func(tx *bolt.Tx) error {
 			meta := tx.Bucket(metadataBucket)
 			used := tx.Bucket(usedBucket)
@@ -150,11 +154,117 @@ func openBoltReplayStore(filename string, ownerKey ed25519.PublicKey, id Identit
 			return meta.Put(clockField, highwater[:])
 		})
 	}
-	if check != nil {
+	if check != nil || !store.sameFile() {
 		_ = db.Close()
-		return nil, fmt.Errorf("%w: %v", ErrStateFailed, check)
+		return nil, ErrStateFailed
 	}
 	return store, nil
+}
+
+// openFile pins the actual descriptor identity and checks the parent captured
+// before opening. A nil existing identity is allowed only on explicit initial
+// enrollment, and O_EXCL makes an intervening file creation a denial.
+func (s *BoltReplayStore) openFile(existing os.FileInfo) (*os.File, error) {
+	root, err := os.OpenRoot(filepath.Dir(s.filename))
+	if err != nil {
+		return nil, ErrStateFailed
+	}
+	defer root.Close()
+	directory, err := root.Stat(".")
+	if err != nil || !directory.IsDir() || !privateReplayMode(directory) || !os.SameFile(directory, s.directory) {
+		return nil, ErrStateFailed
+	}
+	flags := os.O_RDWR
+	if existing == nil {
+		flags |= os.O_CREATE | os.O_EXCL
+	}
+	file, err := root.OpenFile(filepath.Base(s.filename), flags, 0600)
+	if err != nil {
+		return nil, ErrStateFailed
+	}
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() || !privateReplayMode(info) ||
+		(existing != nil && (info.Size() < 4096 || info.Size() < existing.Size() || !os.SameFile(info, existing))) {
+		file.Close()
+		return nil, ErrStateFailed
+	}
+	s.file = info
+	s.fileSize = info.Size()
+	return file, nil
+}
+
+func privateReplayMode(info os.FileInfo) bool {
+	// POSIX mode bits do not establish Windows ACL protection. Native ACL
+	// provisioning and validation remain a separate deployment requirement.
+	return runtime.GOOS == "windows" || info.Mode().Perm()&0077 == 0
+}
+
+// Root.Lstat captures Windows file identity from a handle immediately. Plain
+// os.Lstat defers file-ID lookup until SameFile, using a zero-sharing open that
+// can conflict with bbolt's already-open file and can resolve a replaced path.
+func replayPathInfo(path string) (os.FileInfo, error) {
+	parent, name := filepath.Dir(path), filepath.Base(path)
+	if parent == path {
+		name = "."
+	}
+	root, err := os.OpenRoot(parent)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	return root.Lstat(name)
+}
+
+func (s *BoltReplayStore) sameFile() bool {
+	directory, err := replayPathInfo(filepath.Dir(s.filename))
+	if err != nil || !directory.IsDir() || directory.Mode()&os.ModeSymlink != 0 ||
+		!privateReplayMode(directory) || !os.SameFile(directory, s.directory) {
+		return false
+	}
+	file, err := replayPathInfo(s.filename)
+	if err != nil || !file.Mode().IsRegular() || !privateReplayMode(file) ||
+		file.Size() < 4096 || file.Size() < s.fileSize || !os.SameFile(file, s.file) {
+		return false
+	}
+	// bbolt only grows its file. Refuse an already-observed truncation before
+	// reading mapped pages. Concurrent privileged modification between a check
+	// and mapped access, or rollback to an older valid database after restart,
+	// is not prevented by these process-local identity checks.
+	s.fileSize = file.Size()
+	return true
+}
+
+// transaction never acknowledges work against an unlinked/replaced database.
+// Once identity or storage validation fails, restoring a pathname cannot revive
+// this instance. A deliberate close/reopen must revalidate durable state.
+func (s *BoltReplayStore) transaction(write bool, action func(*bolt.Tx) error) error {
+	if s == nil {
+		return ErrStateFailed
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.failed || s.db == nil || !s.sameFile() {
+		s.failed = true
+		return ErrStateFailed
+	}
+	var err error
+	if write {
+		err = s.db.Update(action)
+	} else {
+		err = s.db.View(action)
+	}
+	if !s.sameFile() {
+		s.failed = true
+		return ErrStateFailed
+	}
+	switch {
+	case err == nil, errors.Is(err, ErrDenied), errors.Is(err, ErrReplay),
+		errors.Is(err, ErrRevoked), errors.Is(err, ErrFull), errors.Is(err, ErrClockRollback):
+		return err
+	default:
+		s.failed = true
+		return ErrStateFailed
+	}
 }
 
 func (s *BoltReplayStore) checkBinding(meta *bolt.Bucket) error {
@@ -177,7 +287,7 @@ func (s *BoltReplayStore) Consume(grantID string, expiry, now time.Time) error {
 		expiry.Sub(now) > MaxGrantAge {
 		return ErrDenied
 	}
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.transaction(true, func(tx *bolt.Tx) error {
 		meta, used := tx.Bucket(metadataBucket), tx.Bucket(usedBucket)
 		if meta == nil || used == nil {
 			return ErrStateFailed
@@ -236,7 +346,7 @@ func (s *BoltReplayStore) Consume(grantID string, expiry, now time.Time) error {
 // Revoke writes a sticky, durable denial. This method is intended for a
 // trusted owner-controlled local action after the device process has stopped.
 func (s *BoltReplayStore) Revoke() error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.transaction(true, func(tx *bolt.Tx) error {
 		meta := tx.Bucket(metadataBucket)
 		if meta == nil {
 			return ErrStateFailed
@@ -249,7 +359,7 @@ func (s *BoltReplayStore) Revoke() error {
 }
 
 func (s *BoltReplayStore) State() (replayCount int, revoked bool, err error) {
-	err = s.db.View(func(tx *bolt.Tx) error {
+	err = s.transaction(false, func(tx *bolt.Tx) error {
 		meta, used := tx.Bucket(metadataBucket), tx.Bucket(usedBucket)
 		if meta == nil || used == nil {
 			return ErrStateFailed
@@ -261,9 +371,31 @@ func (s *BoltReplayStore) State() (replayCount int, revoked bool, err error) {
 		replayCount = used.Stats().KeyN
 		return nil
 	})
+	if err != nil {
+		// Never return successful-looking state from a transaction whose
+		// storage identity was lost before the result could be acknowledged.
+		return 0, true, err
+	}
 	return
 }
-func (s *BoltReplayStore) Close() error { return s.db.Close() }
+
+func (s *BoltReplayStore) Close() error {
+	if s == nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.failed = true
+	if s.db == nil {
+		return nil
+	}
+	err := s.db.Close()
+	s.db = nil
+	if err != nil {
+		return ErrStateFailed
+	}
+	return nil
+}
 
 func (s *BoltReplayStore) Matches(pub ed25519.PublicKey, id Identity) bool {
 	if !id.Valid() || len(pub) != ed25519.PublicKeySize {
