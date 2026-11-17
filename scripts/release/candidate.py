@@ -404,7 +404,8 @@ def stage(bundle, expected, root, expected_current=None, authorize_rollback_to=N
         require((state["active"] is None and not known and state["max_sequence"] == 0) or state["active"] in known, "private active state invalid")
         require(expected_current == state["active"], "active revision differs from explicit expectation")
         if state["active"]:
-            verify(root / "versions" / state["active"], state["active"])
+            current = verify(root / "versions" / state["active"], state["active"])
+            require(manifest["target"]["arch"] == current["target"]["arch"], "candidate target differs from active application")
         if expected == state["active"]:
             return {"active": expected, "duplicate": True, "executed": False}
         rollback = manifest["sequence"] <= state["max_sequence"] or version(manifest["version"]) < version(state["max_version"])

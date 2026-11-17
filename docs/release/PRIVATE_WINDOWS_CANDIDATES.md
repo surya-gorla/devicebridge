@@ -211,6 +211,7 @@ Each version lives in `versions/<manifest-digest>`. The current version is
 verified before changing the private `state.json` pointer. The new version is
 copied using only verified manifest paths, verified again, then the pointer is
 replaced. No executable runs and no health/connection success is inferred.
+An update must retain the active application's CPU architecture.
 There are at most eight retained versions; reaching capacity denies new work.
 
 A lower sequence/version, or reuse of an older sequence, requires both the exact
@@ -238,6 +239,12 @@ outside replaceable binary directories. Rollback must preserve used grants,
 revocations and operation history; it must never make old permissions reusable.
 These requirements are a design boundary, not features implemented by the
 temporary pointer exercise.
+
+The [private update smoke](PRIVATE_UPDATE_SMOKE_2026-11-18.md) automates this
+temporary workflow with two explicit candidate pins, synthetic persistent-state
+sentinels and three real child-process interruption boundaries. Its supervised
+recovery applies only to the fresh app and stopped children it creates. It is
+not a general stale-lock remover or a signed installed-agent acceptance test.
 
 ## Executed verification
 

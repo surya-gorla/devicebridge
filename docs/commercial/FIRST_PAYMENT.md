@@ -1,5 +1,7 @@
 # DeviceBridge: first-payment evidence and founder actions
 
+> **Historical research — action instructions superseded on 18 November 2026.** The Autonomous Execution Amendment removes active customer engagement, sales/payment work and mandatory customer-action packets. Do not execute this document's outreach scripts, interview sequence, proposal/payment steps or 7-day/30-day schedules as current instructions. Retain its dated sources and conditional financial calculations as historical evidence; use [DEFERRED_COMMERCIAL_REVIEW.md](DEFERRED_COMMERCIAL_REVIEW.md) for current commercial questions and [issue #62](https://github.com/surya-gorla/devicebridge/issues/62) for engineering. Missing customer or payment evidence does not block independently executable engineering.
+
 **Research date:** 18 November 2026, Asia/Kolkata.
 
 **Verified development baseline:** `432d1abd98d3b0781602dcb5d4535048f5dca97c`.

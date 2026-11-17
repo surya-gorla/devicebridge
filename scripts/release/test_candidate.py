@@ -4,6 +4,7 @@ import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -11,6 +12,9 @@ from unittest import mock
 spec = importlib.util.spec_from_file_location('candidate', Path(__file__).with_name('candidate.py'))
 c = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(c)
+smoke_spec = importlib.util.spec_from_file_location('smoke_private_update', Path(__file__).with_name('smoke_private_update.py'))
+smoke = importlib.util.module_from_spec(smoke_spec)
+smoke_spec.loader.exec_module(smoke)
 
 
 def pe():
@@ -103,6 +107,84 @@ class CandidateTests(unittest.TestCase):
         old, old_pin = self.bundle('unknown-old', '1.0.0', 1)
         c.stage(newer, newer_pin, app)
         with self.assertRaisesRegex(c.CandidateError, 'previously staged'): c.stage(old, old_pin, app, newer_pin, old_pin)
+
+    def test_upgrade_cannot_change_active_architecture(self):
+        app = self.app(); first, pin1 = self.bundle('one')
+        second, _ = self.bundle('arm', '1.1.0', 2)
+        config = c.decode((second / 'metadata/build-config.json').read_bytes())
+        config['goarch'] = 'arm64'
+        (second / 'metadata/build-config.json').write_bytes(c.canonical(config))
+        body = bytearray(pe()); body[68:70] = (0xaa64).to_bytes(2, 'little')
+        (second / 'bin/device-agent.exe').write_bytes(body)
+        (second / 'manifest.json').unlink(); (second / 'CHECKSUMS.sha256').unlink()
+        pin2 = c.seal(second, config, 'b' * 40)
+        c.verify(second, pin2)
+        c.stage(first, pin1, app)
+        before = (app / 'state.json').read_bytes()
+        with self.assertRaisesRegex(c.CandidateError, 'target differs'):
+            c.stage(second, pin2, app, pin1)
+        self.assertEqual((app / 'state.json').read_bytes(), before)
+
+    def test_private_smoke_exercises_owned_crashes_and_keeps_release_denied(self):
+        first, pin1 = self.bundle('one')
+        second, pin2 = self.bundle('two', '1.1.0', 2)
+        result = smoke.run(first, pin1, second, pin2, allow_unsigned_private_test=True)
+        self.assertTrue(result['passed'])
+        self.assertEqual(result['check_count'], 14)
+        self.assertFalse(result['candidate_executables_run'])
+        self.assertTrue(result['synthetic_state_only'])
+        self.assertFalse(result['signed_installation_accepted'])
+        self.assertFalse(result['customer_release_authorized'])
+        for mode in ['during-copy', 'before-pointer', 'after-pointer']:
+            self.assertIn('owned-child-recovery-' + mode, result['checks'])
+
+    def test_private_smoke_rejects_missing_ack_pin_or_newer_version_before_staging(self):
+        first, pin1 = self.bundle('one')
+        second, pin2 = self.bundle('two', '1.1.0', 2)
+        with mock.patch.object(smoke.tempfile, 'TemporaryDirectory', side_effect=AssertionError('unexpected staging')):
+            for left, left_pin, right, right_pin, acknowledgement in [
+                (first, pin1, second, pin2, False), (first, 'f' * 64, second, pin2, True),
+                (first, pin1, first, pin1, True)]:
+                with self.subTest(pin=left_pin, acknowledged=acknowledgement), self.assertRaises(smoke.c.CandidateError):
+                    smoke.run(left, left_pin, right, right_pin, allow_unsigned_private_test=acknowledgement)
+            if sys.platform != 'win32':
+                with self.assertRaisesRegex(smoke.c.CandidateError, 'native Windows'):
+                    smoke.run(first, pin1, second, pin2, allow_unsigned_private_test=True, require_native_windows=True)
+
+    def test_private_smoke_failed_cli_omits_paths_and_fixture_contents(self):
+        first, pin1 = self.bundle('one')
+        second, pin2 = self.bundle('two', '1.1.0', 2)
+        result = subprocess.run([sys.executable, str(Path(smoke.__file__)), '--initial-bundle', str(first),
+            '--initial-manifest-sha256', pin1, '--update-bundle', str(second), '--update-manifest-sha256', pin2],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10, check=False)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stderr, b'')
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload['error'], 'private_smoke_failed_or_blocked')
+        self.assertFalse(payload['passed']); self.assertFalse(payload['customer_release_authorized'])
+        self.assertNotIn(str(self.root).encode(), result.stdout)
+
+    def test_private_smoke_recovery_refuses_unowned_or_unconfirmed_interruption(self):
+        app = self.root / 'owned'; app.mkdir()
+        owner = 'synthetic-smoke-owner'
+        smoke.new_app(app, owner)
+        first, pin1 = self.bundle('one')
+        smoke.c.stage(first, pin1, app)
+        before = (app / 'state.json').read_bytes()
+        (app / '.candidate-lock').write_bytes(b'')
+        for work, marker, child in [(self.root, owner, subprocess.CompletedProcess([], 0)),
+            (self.root, 'different-owner', subprocess.CompletedProcess([], smoke.CRASH_EXIT)),
+            (self.root / 'other', owner, subprocess.CompletedProcess([], smoke.CRASH_EXIT))]:
+            with self.subTest(marker=marker), self.assertRaises(smoke.c.CandidateError):
+                smoke.recover_owned_child(app, work, marker, child, before, before, 'f' * 64)
+            self.assertTrue((app / '.candidate-lock').exists())
+            self.assertEqual((app / 'state.json').read_bytes(), before)
+        (app / 'state.json').write_bytes(b'{}\n')
+        with self.assertRaisesRegex(smoke.c.CandidateError, 'unexpected authoritative state'):
+            smoke.recover_owned_child(app, self.root, owner, subprocess.CompletedProcess([], smoke.CRASH_EXIT),
+                                      before, before, 'f' * 64)
+        self.assertTrue((app / '.candidate-lock').exists())
+        self.assertEqual((app / 'state.json').read_bytes(), b'{}\n')
 
     def test_loss_corruption_and_current_tamper_do_not_reset_history(self):
         app = self.app(); first, pin1 = self.bundle('one'); second, pin2 = self.bundle('two', '1.1.0', 2)

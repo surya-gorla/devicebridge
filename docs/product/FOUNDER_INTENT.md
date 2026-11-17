@@ -1,46 +1,67 @@
 # Founder intent and decision hierarchy
 
-Recorded 18 November 2026 (Asia/Kolkata) from the founder's **ASTRA — DeviceBridge Master Mandate** supplied in this session. This is the product-intent source for subsequent work. Operational permissions remain governed by `AGENTS.md` and the founder's specific authorizations. No permanent architecture or privilege-policy change is approved by this record.
+**Updated:** 18 November 2026, Asia/Kolkata. This records the founder's **ASTRA — DeviceBridge Master Mandate** together with the **Autonomous Execution Amendment & Continuation Order** of the same date. The amendment preserves the original mission and responsibilities; it changes active commercial work, engineering continuation, stale environment assumptions and handoff behavior. It does not authorize a product pivot or weakened security.
 
-## CONFIRMED
+## CONFIRMED product intent
 
-- Near-term income must come from DeviceBridge. A reusable DeviceBridge-specific setup or integration can qualify; unrelated agency work and generic freelancing do not.
-- DeviceBridge is intended to become useful computer access for compatible AI assistants. Read-only experiments are milestones, not the permanent product or an automatically sellable first release.
-- Broad access under a consenting user's account is a legitimate product option to compare with project scopes, trusted sessions, per-operation approval, OS isolation and configurable modes. Research does not authorize enabling any of them on real devices.
-- Graphical desktop control is for **after the initial release**. Preserve reasonable extensibility without building screenshots/mouse/keyboard infrastructure now.
-- Prefer reuse where actual source, license, behavior, integration effort and maintenance justify it. Reject unsafe or uneconomic components when the evidence warrants it.
-- Use independent adversarial review, reproducible tests, plain language and durable GitHub records. Do not call agent agreement customer evidence or human review.
-- The founder's Mac is unavailable. Use the isolated sandbox first; use the authorized Windows device only for Windows-specific verification or work the sandbox cannot equivalently perform. Do not weaken OS protections.
-- No autonomous customer outreach, negotiation, payment, contracts, paid tiers, public deployment, customer-device use or expanded host authority. Prepare a single concrete founder-action packet.
+- Develop DeviceBridge into a differentiated, secure, reliable, maintainable and economically viable remote-computer capability for compatible AI assistants. DeviceBridge-specific income remains the business objective; unrelated freelancing, agency work or an easier unrelated product is not a substitute.
+- A reusable DeviceBridge-specific setup/integration can qualify as a future business model, but no buyer, paid offer, price or permanent architecture is confirmed.
+- DeviceBridge must not permanently remain a read-only file viewer. Read/list experiments are milestones, not automatically the initial sellable product or a permanent scope limit.
+- Broad consenting-user authority is a legitimate option to investigate alongside project scopes, trusted sessions, per-operation approval, OS isolation and configurable modes. Research does not authorize enabling broader privileges. Current repository enforcement still applies.
+- GUI control is for **after the initial release**. Preserve reasonable extensibility without building screenshots/mouse/keyboard infrastructure prematurely.
+- Go, Rust, hybrid implementations, reusable gateways and Agent37 remain evidence-dependent options. Prefer reuse when source, behavior, license, integration effort, maintenance and cost justify it; do not choose a rewrite by reputation or sunk cost.
+- Earlier 4,000 monthly calls, $2 top-ups, personal usage and synthetic throughput are hypotheses/examples, not approved commercial terms, capacity or profitability.
+- Use real specialist agents when available, independent skeptical review, reproducible tests, precise metrics and useful diagrams, plain English and durable GitHub records. Agent agreement is neither customer evidence nor independent empirical verification.
+- The Mac remains unavailable. Use an isolated environment first and the authorized Windows device when native behavior is materially relevant. Preserve unrelated checkouts/files. Do not alter Windows security policy, require administrator-level changes or bypass existing security boundaries.
 
-## HYPOTHESIS, not requirement
+## Complete responsibilities remain active
 
-The initial paid workflow, buyer, price, final feature scope, language, hosting provider and permanent permission model remain unconfirmed. Go-first, Rust, a hybrid and licensed reusable components are candidates. The existing code is an asset to assess.
-
-The earlier 4,000-free-calls plan, $2 top-ups, personal usage and synthetic throughput numbers are hypotheses or observations with limited scope. They do not demonstrate market demand, production capacity, pricing or profitability. The reference ledger's allowance is a testable policy example, not an approved commercial commitment.
-
-One workflow pilot is currently a **candidate for discovery**, not a release-scope decision. Two-client portability is relevant only if a buyer values it. A test pack for other connector builders is an unvalidated adjacent idea, not an approved pivot.
-
-## DECISION: keep current safeguards while investigating alternatives
-
-Current `AGENTS.md` requires default denial, no arbitrary shell in early milestones, separate authenticated account/device identity, and an owner-signed one-use permission for every enrolled-device operation. Those are the rules for actual execution now. The broader mandate does not silently remove them.
-
-| Apparent conflict | Interpretation and action |
+| Responsibility | Continuing work |
 | --- | --- |
-| Early read-only/one-use approval rules versus broader product intent | Preserve current enforcement. Compare alternative product modes; propose and review a specific rules change before enabling them. |
-| Historical architecture says Go-first and Agent37 staging | Treat these as provisional/historical implementation choices. No equivalent workload evidence justifies a rewrite or provider selection today. |
-| Old issue #17 and benchmark instructions refer to Mac testing | The later explicit no-Mac restriction controls. Do not follow stale device instructions. |
-| Old handoff reports missing primitives later merged | Use the current handoff and exact source commit. Historical reports establish only their recorded runs. |
-| Existing code/tests pass but customer gates remain | Label evidence SYNTHETIC or LOCAL ALPHA as appropriate; no pilot/production claim without real integration and authorization. |
+| CEO / product strategy | Differentiation, priorities, positioning, opportunity costs, viability, strategic risks and long-term options within the DeviceBridge mission. |
+| CTO / architecture | System design, technology/reuse selection, source quality, integration and technical delivery. |
+| CFO / financial analysis | Unit economics, request/connection/hosting/support costs, margins, free-tier and pricing hypotheses, scaling risk, metering and billing-system design. Financial software may be implemented/tested with synthetic data; no actual charges or commitments. |
+| Competitive intelligence | Current competitors, pricing, public workflow failures and actual implementation evidence; distinguish local source from unavailable proprietary services. |
+| Open-source investigation | Trace relevant source and tests; compare reuse with new code on licensing, security, reliability, integration and maintenance cost. |
+| Security | Threat models, authenticated account/device identity, protected keys, permission boundaries, adversarial cases, secrets, revocation and abuse resistance. |
+| Distributed systems | Connection readiness, concurrency, retries, cancellation, reconnect, durable operations, unknown outcomes, interruption and recovery. |
+| Performance | Equivalent-workload Go/Rust/reuse comparisons; completed-operation latency/error rates, p50/p95/p99 where supported, throughput, CPU, idle/peak RAM, bandwidth and concurrency/resource caps. No uncontrolled or unauthorized paid/high-load tests. |
+| QA | Reproduction, negative/regression cases, integration, native-OS verification where necessary and explicit acceptance evidence. |
+| DevOps / release | CI, builds, signing preparation, supported installation/update/rollback, secure configuration, observability and recovery. |
+| Research / licensing | MCP/SDK/platform changes, OpenAI/Anthropic/Microsoft threats, maintained dependencies, IP/license obligations and evidence-supported future scenarios. |
+| Skeptical falsifier | Attempt to disprove important technical, architecture, financial and strategic conclusions using actual source and evidence. Stop repetitive review that adds no meaningful finding. |
 
-## Authority for the next agent
+## Revised commercial boundary
 
-**L1:** research, analysis, source inspection and sales preparation. **L2:** isolated experiments, reversible fixes, focused feature branches and draft PRs under repo rules. **L3:** prepare evidence for founder review of a material pivot, permanent migration, confirmed-scope change or privilege-policy change. **L4:** actual commercial interaction, payment, public deployment, paid infrastructure, real customer devices and broadened authority require specific authorization and capability.
+Do not conduct customer outreach/prospect contact, interviews/meetings/sales calls, negotiations, sales commitments, contracts, invoicing, payment collection, financial transactions or direct customer relationship management. Do not advertise unfinished capabilities as available. Customer-action packets, outreach scripts, contact campaigns and payment schedules are no longer mandatory deliverables and must not drive the engineering queue.
 
-Changes to authorization and security must remain independently reviewable. A draft PR is not merged code; component tests are not production acceptance. Do not overwrite `development` or `main` to make a report look complete.
+Competitor/pricing research, public technical pain, differentiation, operating economics, monetization architecture and synthetic metering remain active responsibilities. Record meaningful commercial questions using the eight fields in [DEFERRED_COMMERCIAL_REVIEW.md](../commercial/DEFERRED_COMMERCIAL_REVIEW.md). Its recommendations are conditional; missing buyers, payments or seller facts constrain commercial claims, **not independent engineering**. The former [FIRST_PAYMENT.md](../commercial/FIRST_PAYMENT.md) remains historical research; its outreach/meeting/sales/payment instructions and clocks are superseded.
 
-## Required evidence vocabulary
+## Autonomous execution and one durable queue
 
-Use **CONFIRMED / HYPOTHESIS / DECISION / EVIDENCE / UNKNOWN or BLOCKED** for material claims. For first-payment dependencies use **VERIFIED / HYPOTHESIS / NOT READY / HUMAN-ONLY / BLOCKED**. Record actual contact and receipt stages separately. The legal seller, recipient, tax treatment, compensation route and timing determine personal cash; until established, personal cash is **UNKNOWN**.
+[Issue #62](https://github.com/surya-gorla/devicebridge/issues/62), with linked existing issues/PRs, is the canonical engineering queue. Do not create a competing queue file. Each task must identify the problem/outcome, priority/dependencies, `READY` / `IN_PROGRESS` / `BLOCKED` / `REVIEW` / `VERIFIED`, exact acceptance, related source/PRs, verification and next executable action.
 
-Current sources: [handoff](../handoff/SESSION_STATE.md), [first-payment packet](../commercial/FIRST_PAYMENT.md), [competitor review](../competitive/DECISION_REVIEW_2026-11-18.md), [platform threats](../competitive/PLATFORM_THREATS_2026-11-18.md).
+At each execution inspect live `development`, applicable `AGENTS.md`, the queue and current evidence; reuse valid prior work and select the highest-value unblocked task. A completed document, PR, test suite or benchmark is not a stopping condition. A missing customer, signing credential or production account blocks only the action that actually needs it; continue other worthwhile authorized work. Do not claim indefinite background execution or create unattended privileged/scheduled external work without the required mechanism and authority.
+
+Use **observe → classify → reproduce → identify cause → select correction → implement → verify → reassess**. Distinguish source/test defects, OS behavior, dependency/tool/network failures, permission boundaries and incorrect prior assumptions. After two materially identical failures without new evidence, reconsider the approach; a third attempt needs materially new evidence. Never weaken authorization, security controls or assertions to manufacture a pass. Avoid repeated reports, speculative refactors, redundant tests and research without a consequential decision.
+
+Ordinary reversible engineering, research, task ordering, test selection, specialist assignments, focused fixes and draft PRs are delegated. Permanent product-scope changes, privilege expansion, irreversible/destructive actions, paid services, public deployment and sensitive credential operations still require the applicable authority. Do not silently merge high-impact security/authentication/authorization changes or overwrite authoritative branches. Customer/sales/payment execution is excluded by this amendment, not a pending routine approval request.
+
+## Security, technical acceptance and evidence
+
+Current `AGENTS.md` requires default denial, no arbitrary shell in early milestones, independently authenticated account/device identity, separate one-use owner permission, durable replay/revocation state and no reusable owner private key in the broker. Preserve those controls while investigating broader future product modes. Real provider policy, supported client/device integration, consent, signing and other release criteria must not be replaced by synthetic evidence. Public/customer rollout remains separately restricted.
+
+Before substantial implementation define behavior, invariants, success/failure/abuse conditions and disconfirming evidence. Reproduce bugs where feasible; use focused, negative, integration and required regression checks; validate native behavior on the actual OS when material. Reviews must separately challenge correctness, security, failure/recovery, compatibility, licensing/supply chain and cost/performance where relevant. Record material findings and resolutions, exact source, commands, outcomes, hashes and limits.
+
+Use **CONFIRMED / HYPOTHESIS / DECISION / EVIDENCE / UNKNOWN or BLOCKED** for claims. Distinguish **SOURCE REVIEWED / COMPILED / UNIT TESTED / INTEGRATION TESTED / NATIVE OS VERIFIED / END-TO-END VERIFIED / TECHNICALLY RELEASE READY / BLOCKED or NOT VERIFIED**. These categories are not interchangeable, and no readiness percentage substitutes for acceptance. The later [native evidence](https://github.com/surya-gorla/devicebridge/issues/62#issuecomment-6963304234) supersedes the blanket compiler-unavailable assumption for its tested source; it is a historical result to recheck, not a permanent environment guarantee.
+
+Before declaring a milestone complete, perform bounded intent/authority, engineering/evidence and autonomy/continuity reviews. Correct material findings, then continue the next worthwhile task. Pause only at a genuine indispensable authority/resource boundary, unacceptable risk, tool/session limit or negligible expected value after considering authorized alternatives and independent tasks.
+
+## Proposed narrow AGENTS clarifications — review required, not applied here
+
+Live `development` was read on 18 November at `7ac4162c10e2437f12b811835cd4b5ffeef26531`; `AGENTS.md` blob was `7c90cf5349383515217cb6e0da27227bf4a705c0`. [Pinned instructions](https://github.com/surya-gorla/devicebridge/blob/7ac4162c10e2437f12b811835cd4b5ffeef26531/AGENTS.md). This document does not edit those rules.
+
+1. The rule against public synthetic runners ends with the stale assertion that normal OAuth resource-server middleware is missing. Proposed replacement: **“Do not expose the pairedlink synthetic runner or fake account verifier publicly. Resource-server components must be verified against actual provider/client policy before any public enrollment or remote-operation path is accepted.”** The nonexposure restriction remains; [provider evidence and limitations](../../experiments/identity/oidc-provider/README.md) distinguish implemented components from production identity assurance.
+2. Add a scope clarification after the production-release gate: **“These are public/customer-rollout criteria. Missing buyers, payment records or deferred commercial decisions do not prevent independent authorized research, engineering, local tests or technical release preparation. Record commercial questions in `docs/commercial/DEFERRED_COMMERCIAL_REVIEW.md` and continue the canonical engineering queue.”** This clarifies execution without granting rollout, spend, broader device authority or commercial-action permission.
+
+Current sources: [handoff](../handoff/SESSION_STATE.md), [technical acceptance](../commercial/LAUNCH_ACCEPTANCE_2026-11-18.md), [deferred commercial review](../commercial/DEFERRED_COMMERCIAL_REVIEW.md), [competitive source review](../competitive/DECISION_REVIEW_2026-11-18.md) and [platform threats](../competitive/PLATFORM_THREATS_2026-11-18.md).
