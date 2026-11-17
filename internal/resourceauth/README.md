@@ -1,6 +1,6 @@
 # RFC 9068 pinned JWT resource-token verifier — development draft
 
-**Status:** UNMERGED / UNTESTED implementation proposal as of 2026-11-16.
+**Status:** Isolated JWT verification helper; full Go 1.25.14 Linux race/vet tests executed on the owner-approved Windows-hosted Docker environment on 2026-11-17. No production auth server, real IdP, live client login, or public MCP route. The implementation remains under draft PR review.
 This source is intentionally not connected to a public HTTP endpoint.
 
 ## Purpose
@@ -24,7 +24,7 @@ The verifier accepts only explicitly typed JWT **access** tokens, with:
 - One-hour maximum token lifetime, strict token size and input bounds
 - No dynamic key downloads, untrusted header URLs, embedded JWK, or
   algorithm fallback; extra JOSE header fields are rejected
-- At least one narrowly recognized device-management/listing scope
+- At least one narrowly recognized `files:read`, `devices:list`, or `devices:manage` scope; file reading never implies device inventory or management privileges
 - A provider-specific **principal_type=user** assertion. This claim is
   NOT standardized by RFC 9068: production IdP integration must explicitly
   configure, audit and guarantee its meaning.
@@ -57,30 +57,42 @@ Standards:
 - HTTP resource-server middleware, WWW-Authenticate/RFC 9728 discovery,
   real MCP client account linking or direct access to a computer.
 
-## Negative test design (source written, NOT EXECUTED)
+## Negative tests and exact execution evidence (2026-11-17)
 
-Unit tests contain cases for forged RSA signatures, wrong algorithm,
-unknown key ID, injected JWK/JWKS URL, ID token typ, wrong issuer,
-wrong/cross-resource audience, missing/expired/future time claims,
-missing/malformed client_id (including unsafe URL/URI cases),
-service principal, malformed/duplicated scopes,
-tenant confusion, oversized tokens, and concurrent valid verification.
-The full verifier tests use ephemeral local RSA keys with a synthetic issuer.
-The separately isolated, pure standard-library client-ID validation helper was
-formatted and passed Go 1.23.2 `go test -race -count=3 ./...` and `go vet ./...`,
-with 100% isolated statement coverage. This **does not** count as executing
-the JWT verifier, its RSA-signature tests or the repository's Go 1.25+ suite.
+The helper has issuer-signed synthetic RSA tests for forged signatures,
+algorithm-confusion attempts, unknown `kid`, embedded JWK/JWKS URLs, ID-token
+`typ`, wrong issuer/audience and cross-resource audiences, missing or expired
+timestamps, structurally invalid client IDs (opaque and HTTPS CIMD variants),
+nonhuman principals, malformed/duplicate scopes, wrong tenant identity,
+oversized token input, mutable configuration keys and concurrent verification.
 
-## Windows testing blocker
+An additional positive regression verifies that a signed `files:read`-only
+token passes the current `pairing.AuthorizeOwner` boundary without requiring
+unrelated `devices:list` or `devices:manage` permissions.
 
-On 2026-11-16, Windows Code Integrity event IDs 3033/3077 and
-Application Control error 4551 blocked the official Go compiler tool
-and gofmt.exe. Rust binaries were similarly blocked. No security
-restriction was disabled or bypassed. This code has **not compiled,
-formatted, passed tests, or been reviewed on a working toolchain**.
+From the owner's **Windows PC**, inside an official Linux **Go 1.25.14**
+Docker image with read-only source, restricted resources and **no container
+network**, this code was already included in the five-PR combined candidate:
+`go test -race -count=1 ./...` **PASS**, `go vet ./...` **PASS**, and
+`go test -race -count=10 ./internal/pairedlink ./internal/pairing
+./internal/opauth ./internal/resourceauth ./internal/oauthmeta
+./internal/opcontract` **PASS**. Full isolated JWT tests actually executed,
+including synthetic RSA signing; this is no longer compile-only evidence.
 
-Keep the associated pull request DRAFT. Only merge after a human
-administrator provides an approved Go toolchain or another authorized
-build environment and the full Go race tests/vet, targeted negative
-tests and code review pass. Do not ship this test token verifier or
-treat the synthetic principal assertion as real customer login.
+**The latest additional scope-to-pairing test above must be separately
+rerun against a current `development` integration before merging this PR.**
+No Windows security feature was disabled, no Mac was used, and no private
+production keys or customer files were loaded.
+
+## Deployment boundary (not waived)
+
+The helper is **not connected to a public HTTP endpoint**. Before any
+genuine account is authorized, pick and configure a trusted IdP and prove
+its issuance of the nonstandard `principal_type=user` and `tenant_id`
+claims, client registration and consent, authorization-code+PKCE, exact
+audience/resource binding, key rotation and revocation, account lockouts,
+OAuth protected-resource challenge flows, per-tool policies, real ChatGPT/
+Claude interoperability, and independent device enrollment and local consent.
+
+**Do not connect this primitive directly to real customer computers or
+treat a structurally valid signed client ID as client consent.**
