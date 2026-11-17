@@ -19,6 +19,7 @@ type HTTPGuardConfig struct {
 	ResourceID   string
 	Issuer       string
 	Keys         map[string]*rsa.PublicKey
+	Remote       *RemoteVerifier
 	Scopes       []string
 	StepUpScopes []string
 	Clock        func() time.Time
@@ -26,12 +27,15 @@ type HTTPGuardConfig struct {
 
 type HTTPGuard struct {
 	metadata     *oauthmeta.Endpoint
-	verifier     *Verifier
+	verifier     pairing.TokenVerifier
 	requirements pairing.TokenRequirements
 	path         string
 	host         string
 	origin       string
+	resourceID   string
+	initialScope string
 	scopes       map[string]bool
+	scopeNames   []string
 	now          func() time.Time
 }
 
@@ -55,12 +59,20 @@ func NewHTTPGuard(cfg HTTPGuardConfig) (*HTTPGuard, error) {
 	if err != nil {
 		return nil, err
 	}
-	verifier, err := NewVerifier(Config{
-		Issuer: cfg.Issuer, Audience: cfg.ResourceID,
-		Keys: cfg.Keys, Clock: cfg.Clock,
-	})
-	if err != nil {
-		return nil, err
+	var verifier pairing.TokenVerifier
+	if cfg.Remote != nil {
+		if len(cfg.Keys) != 0 || cfg.Remote.issuer != cfg.Issuer || cfg.Remote.audience != cfg.ResourceID {
+			return nil, errors.New("remote verifier must match the pinned resource and issuer")
+		}
+		verifier = cfg.Remote
+	} else {
+		verifier, err = NewVerifier(Config{
+			Issuer: cfg.Issuer, Audience: cfg.ResourceID,
+			Keys: cfg.Keys, Clock: cfg.Clock,
+		})
+		if err != nil {
+			return nil, err
+		}
 	}
 	resource, err := url.Parse(cfg.ResourceID)
 	if err != nil {
@@ -91,7 +103,17 @@ func NewHTTPGuard(cfg HTTPGuardConfig) (*HTTPGuard, error) {
 		requirements: pairing.TokenRequirements{Issuer: cfg.Issuer, Audience: cfg.ResourceID},
 		host:         resource.Host, origin: resource.Scheme + "://" + resource.Host,
 		path: path, scopes: scopes, now: now,
+		resourceID: cfg.ResourceID, initialScope: cfg.Scopes[0],
+		scopeNames: append(append([]string(nil), cfg.Scopes...), cfg.StepUpScopes...),
 	}, nil
+}
+
+// ResourceID is the exact audience and endpoint bound to this guard.
+func (g *HTTPGuard) ResourceID() string {
+	if g == nil {
+		return ""
+	}
+	return g.resourceID
 }
 
 // Discovery publishes only RFC 9728 metadata. It does not authenticate callers.
@@ -107,9 +129,24 @@ func (g *HTTPGuard) Discovery() http.Handler {
 // nor a previous successful request grants ongoing authority. It is not a
 // complete public MCP service, TLS ingress, or production revocation adapter.
 func (g *HTTPGuard) Protect(scope string, next http.Handler) (http.Handler, error) {
-	if g == nil || g.metadata == nil || g.verifier == nil || next == nil ||
-		!g.scopes[scope] || (scope != "devices:list" && scope != "devices:manage" && scope != "files:read") {
+	if g == nil || !g.scopes[scope] {
 		return nil, errors.New("unconfigured or unsupported protected resource scope")
+	}
+	return g.protect(scope, scope, next)
+}
+
+// Authenticate verifies each HTTP request without choosing a tool's scope.
+// The next handler must enforce the specific scope for every operation.
+func (g *HTTPGuard) Authenticate(next http.Handler) (http.Handler, error) {
+	if g == nil {
+		return nil, errors.New("configured resource guard required")
+	}
+	return g.protect("", g.initialScope, next)
+}
+
+func (g *HTTPGuard) protect(scope, challengeScope string, next http.Handler) (http.Handler, error) {
+	if g == nil || g.metadata == nil || g.verifier == nil || next == nil || !g.scopes[challengeScope] {
+		return nil, errors.New("configured resource guard and handler required")
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r == nil || r.URL == nil || r.Host != g.host || r.URL.Path != g.path ||
@@ -129,24 +166,31 @@ func (g *HTTPGuard) Protect(scope string, next http.Handler) (http.Handler, erro
 		values := r.Header.Values("Authorization")
 		if len(values) != 1 || len(values[0]) < 8 || len(values[0]) > MaxTokenBytes+7 ||
 			!strings.EqualFold(values[0][:7], "Bearer ") {
-			_ = g.metadata.WriteUnauthorized(w, scope)
+			_ = g.metadata.WriteUnauthorized(w, challengeScope)
 			return
 		}
 		token := values[0][7:]
 		if token == "" || strings.TrimSpace(token) != token ||
 			strings.ContainsAny(token, " \t,") {
-			_ = g.metadata.WriteUnauthorized(w, scope)
+			_ = g.metadata.WriteUnauthorized(w, challengeScope)
 			return
 		}
 		principal, err := pairing.AuthorizeOwner(
 			r.Context(), token, g.verifier, g.requirements, g.now(),
 		)
 		if err != nil {
-			_ = g.metadata.WriteUnauthorized(w, scope)
+			_ = g.metadata.WriteUnauthorized(w, challengeScope)
 			return
 		}
-		if !principal.HasScope(scope, g.now()) {
-			_ = g.metadata.WriteInsufficientScope(w, scope)
+		principal = principal.RestrictScopes(g.scopeNames...)
+		allowed := scope != "" && principal.HasScope(scope, g.now())
+		if scope == "" {
+			for configured := range g.scopes {
+				allowed = allowed || principal.HasScope(configured, g.now())
+			}
+		}
+		if !allowed {
+			_ = g.metadata.WriteInsufficientScope(w, challengeScope)
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), principalContextKey{}, principal)))

@@ -210,3 +210,22 @@ func TestVerifiedOwnerExpiresBeforeLaterDeviceManagementAction(t *testing.T) {
 		t.Fatalf("expired owner fetched a device: %v", err)
 	}
 }
+
+func TestVerifiedOwnerScopeRestrictionCannotGrantAuthority(t *testing.T) {
+	now := time.Now()
+	p := VerifiedOwner{owner: Owner{Tenant: "tenant", User: "owner"}, valid: true, canList: true, expiresAt: now.Add(time.Minute)}
+	q := p.RestrictScopes("devices:list", "files:read", "devices:manage", "anything")
+	if !q.HasScope("devices:list", now) || q.HasScope("files:read", now) || q.HasScope("devices:manage", now) || q.Owner() != p.Owner() {
+		t.Fatal("restriction expanded or lost identity")
+	}
+	if p.RestrictScopes("files:read").Owner().Valid() {
+		t.Fatal("empty effective authority retained identity")
+	}
+	if (VerifiedOwner{}).RestrictScopes("devices:list").HasScope("devices:list", now) {
+		t.Fatal("unverified principal gained authority")
+	}
+	p.expiresAt = now.Add(-time.Second)
+	if p.RestrictScopes("devices:list").HasScope("devices:list", now) {
+		t.Fatal("restriction revived expiry")
+	}
+}
