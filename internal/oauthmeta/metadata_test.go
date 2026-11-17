@@ -118,6 +118,31 @@ func TestChallengeDoesNotAcceptArbitraryOrInjectedScopes(t *testing.T) {
 	}
 }
 
+func TestInsufficientScopeRequiresConfiguredScope(t *testing.T) {
+	e := fixture(t)
+	for _, scope := range []string{"files:read", "devices:list"} {
+		r := httptest.NewRecorder()
+		if err := e.WriteInsufficientScope(r, scope); err != nil {
+			t.Fatal(err)
+		}
+		if r.Code != http.StatusForbidden ||
+			!strings.Contains(r.Header().Get("WWW-Authenticate"), "error=\"insufficient_scope\"") ||
+			!strings.Contains(r.Header().Get("WWW-Authenticate"), "scope=\""+scope+"\"") ||
+			r.Header().Get("Cache-Control") != "no-store" || r.Body.Len() != 0 {
+			t.Fatalf("invalid RFC 6750 response: %d %v", r.Code, r.Header())
+		}
+	}
+	for _, scope := range []string{"shell:run", "files:read\r\nInjected: 1"} {
+		r := httptest.NewRecorder()
+		if err := e.WriteInsufficientScope(r, scope); err == nil {
+			t.Fatal("unconfigured scope accepted")
+		}
+		if r.Code != http.StatusOK || r.Header().Get("WWW-Authenticate") != "" {
+			t.Fatal("failed guard changed response")
+		}
+	}
+}
+
 func TestStepUpScopeIsChallengeOnly(t *testing.T) {
 	e := fixture(t)
 	var data document
