@@ -51,11 +51,16 @@ func isLoopbackHost(hostport string) bool {
 }
 
 func validOrigin(r *http.Request) bool {
-	raw := r.Header.Get("Origin")
-	if raw == "" {
+	values := r.Header.Values("Origin")
+	if len(values) == 0 {
 		return true
 	}
-	origin, err := url.Parse(raw)
+	// Multiple Origin headers are ambiguous even if one equals the
+	// expected loopback origin. Never rely on Header.Get's first value.
+	if len(values) != 1 || values[0] == "" {
+		return false
+	}
+	origin, err := url.Parse(values[0])
 	return err == nil && origin.Scheme == "http" && origin.Host == r.Host &&
 		origin.User == nil && origin.Path == "" && origin.RawQuery == "" &&
 		origin.Fragment == ""
