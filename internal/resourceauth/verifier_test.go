@@ -111,8 +111,8 @@ func TestValidOwnerTokenWorksWithPairingBoundary(t *testing.T) {
 // A read-only AI client must not be forced to request unrelated device
 // listing/management permissions just to read an owner-approved file.
 // Authorization to a particular device still happens separately.
-// Note: the pairing consumer will learn files:read in the dependent
-// reviewed auth-scope PR; this test verifies only the JWT boundary.
+// The pairing consumer now understands files:read independently of devices:list.
+// Verify the signed issuer-side scope survives the account-to-device boundary.
 func TestIssuerSignedFileReadOnlyScopeAccepted(t *testing.T) {
 	h := newTestHarness(t)
 	claims := h.validClaims()
@@ -124,6 +124,11 @@ func TestIssuerSignedFileReadOnlyScopeAccepted(t *testing.T) {
 	}
 	if !verified.Owner.Valid() || len(verified.Scopes) != 1 || verified.Scopes[0] != "files:read" {
 		t.Fatalf("read-only scope was modified or identity lost: %+v", verified)
+	}
+	principal, err := pairing.AuthorizeOwner(context.Background(), raw, h.verifier,
+		pairing.TokenRequirements{Issuer: testIssuer, Audience: testAudience}, h.now)
+	if err != nil || principal.Owner() != verified.Owner {
+		t.Fatalf("signed files:read scope failed pairing verification: %+v, %v", principal.Owner(), err)
 	}
 }
 
