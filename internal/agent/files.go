@@ -48,7 +48,10 @@ func OpenFiles(directory string, maxBytes int64, maxEntries int) (*Files, error)
 func (f *Files) Close() error { return f.root.Close() }
 
 func safeRelativePath(name string, allowDot bool) (string, error) {
-	if name == "" || strings.ContainsRune(name, 0) || filepath.IsAbs(name) || filepath.VolumeName(name) != "" {
+	// On Windows, IsAbs is false for paths rooted in the current drive, such
+	// as /file or \file. Reject native leading separators before os.Root access.
+	if name == "" || strings.ContainsRune(name, 0) || os.IsPathSeparator(name[0]) ||
+		filepath.IsAbs(name) || filepath.VolumeName(name) != "" {
 		return "", ErrUnsafePath
 	}
 	clean := filepath.Clean(name)
