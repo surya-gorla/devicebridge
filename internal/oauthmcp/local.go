@@ -70,7 +70,7 @@ func NewLocalHandler(guard *resourceauth.HTTPGuard) (http.Handler, error) {
 		Instructions: "Local synthetic authentication lab only. No computer access or file tools.",
 	})
 	mcp.AddTool(server, &mcp.Tool{
-		Name: "devicebridge_status",
+		Name:        "devicebridge_status",
 		Description: "Report local synthetic OAuth handshake health; never accesses a device.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, Status, error) {
 		owner, ok := resourceauth.PrincipalFromContext(ctx)
