@@ -68,14 +68,14 @@ func (f *syntheticFixture) sign(t *testing.T, mutations map[string]any) string {
 	t.Helper()
 	claims := jwt.MapClaims{
 		"iss": syntheticIssuer, "aud": syntheticResource,
-		"exp": f.now.Add(20 * time.Minute).Unix(),
-		"iat": f.now.Add(-time.Minute).Unix(),
-		"nbf": f.now.Add(-time.Minute).Unix(),
-		"sub": "synthetic-owner-1",
-		"jti": "synthetic-jwt-id",
-		"scope": "devices:list",
-		"tenant_id": "synthetic-tenant",
-		"client_id": "synthetic-chat-client",
+		"exp":            f.now.Add(20 * time.Minute).Unix(),
+		"iat":            f.now.Add(-time.Minute).Unix(),
+		"nbf":            f.now.Add(-time.Minute).Unix(),
+		"sub":            "synthetic-owner-1",
+		"jti":            "synthetic-jwt-id",
+		"scope":          "devices:list",
+		"tenant_id":      "synthetic-tenant",
+		"client_id":      "synthetic-chat-client",
 		"principal_type": "user",
 	}
 	for name, value := range mutations {
@@ -304,10 +304,10 @@ func TestLocalOAuthConstructorFailsClosed(t *testing.T) {
 		return e
 	}
 	for _, tc := range []struct {
-		name string
+		name     string
 		verifier pairing.TokenVerifier
-		req pairing.TokenRequirements
-		meta *oauthmeta.Endpoint
+		req      pairing.TokenRequirements
+		meta     *oauthmeta.Endpoint
 	}{
 		{"no verifier", nil, requirements, metadata(syntheticResource, syntheticIssuer, []string{"devices:list"})},
 		{"no requirements", verifier, pairing.TokenRequirements{}, metadata(syntheticResource, syntheticIssuer, []string{"devices:list"})},
