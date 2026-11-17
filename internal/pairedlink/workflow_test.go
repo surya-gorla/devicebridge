@@ -16,8 +16,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/coder/websocket/wsjson"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/surya-gorla/devicebridge/internal/demodevice"
+	"github.com/surya-gorla/devicebridge/internal/demorpc"
 	"github.com/surya-gorla/devicebridge/internal/mcplocal"
 	"github.com/surya-gorla/devicebridge/internal/opauth"
 	"github.com/surya-gorla/devicebridge/internal/pairing"
@@ -48,8 +50,15 @@ type fullHarness struct {
 }
 
 func fullSetup(t *testing.T) *fullHarness {
+	return fullSetupWithHeartbeat(t, syntheticHeartbeatInterval, defaultIdleTimeout)
+}
+
+func fullSetupWithHeartbeat(t *testing.T, interval, idleTimeout time.Duration) *fullHarness {
 	t.Helper()
 	f := newFixture(t)
+	// Configured before any enrolled WebSocket connection, so the reader
+	// observes a fixed deadline without racing test-time modifications.
+	f.server.idleTimeout = idleTimeout
 	root, err := demodevice.CreateFixture()
 	if err != nil {
 		t.Fatal(err)
@@ -85,9 +94,9 @@ func fullSetup(t *testing.T) *fullHarness {
 	runnerContext, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
-		done <- RunSyntheticDevice(
+		done <- runSyntheticDeviceWithHeartbeat(
 			runnerContext, f.url, f.device.ID, root,
-			f.device.Owner.Tenant, f.device.Owner.User, f.private, verifier,
+			f.device.Owner.Tenant, f.device.Owner.User, f.private, verifier, interval,
 		)
 	}()
 	t.Cleanup(func() {
@@ -182,6 +191,73 @@ func TestFullOfficialMCPToEnrolledWebSocketToSignedSyntheticFile(t *testing.T) {
 	}
 	if h.f.server.ConnectedCount() != 1 {
 		t.Fatal("registered device connection vanished after authorized calls")
+	}
+}
+
+// A broker that closes sockets after a short read-idle timeout used to
+// disconnect a perfectly healthy agent during quiet periods. The synthetic
+// agent must keep the authorized WebSocket alive without performing any file
+// operation or consuming a signed grant just to send a heartbeat.
+func TestSyntheticHeartbeatKeepsIdleSessionAliveAndAllowsLaterRead(t *testing.T) {
+	h := fullSetupWithHeartbeat(t, 40*time.Millisecond, 300*time.Millisecond)
+	// More than three broker idle deadlines, without any MCP operation.
+	time.Sleep(1100 * time.Millisecond)
+	if !h.f.server.IsConnected(h.f.device.ID) || h.f.server.ConnectedCount() != 1 {
+		t.Fatal("idle enrolled device disconnected despite heartbeat")
+	}
+	if n, revoked, err := h.state.State(); err != nil || revoked || n != 0 {
+		t.Fatalf("heartbeat consumed an owner grant or altered revocation state: %d %v %v", n, revoked, err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	for i := 0; i < 8; i++ {
+		res, err := h.call(ctx, "read_text_file", "hello.txt", h.grant(t, "read", "hello.txt"))
+		if err != nil || res == nil || res.IsError {
+			t.Fatalf("heartbeat interfered with independent authorized read %d: %+v %v", i, res, err)
+		}
+		time.Sleep(45 * time.Millisecond)
+	}
+	if n, revoked, err := h.state.State(); err != nil || revoked || n != 8 {
+		t.Fatalf("heartbeat changed one-use grant accounting: count=%d revoked=%v err=%v", n, revoked, err)
+	}
+}
+
+// A malformed heartbeat acknowledgment from the broker must never be
+// interpreted as either a valid keepalive or a device operation. Closing that
+// connection also must not consume any owner-signed one-use permission.
+func TestSyntheticHeartbeatRejectsMalformedPong(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		frame demorpc.Message
+	}{
+		{"wrong device", demorpc.Message{Type: "pong", DeviceID: "dev_fedcba9876543210fedcba9876543210"}},
+		{"unrecognized payload field", demorpc.Message{Type: "pong", Error: "synthetic-forged-pong"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := fullSetupWithHeartbeat(t, 40*time.Millisecond, 300*time.Millisecond)
+			h.f.server.mu.Lock()
+			session := h.f.server.active[h.f.device.ID]
+			h.f.server.mu.Unlock()
+			if session == nil {
+				t.Fatal("synthetic enrolled device did not connect")
+			}
+			frame := tc.frame
+			if frame.DeviceID == "" {
+				frame.DeviceID = h.f.device.ID
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+			session.writeMu.Lock()
+			err := wsjson.Write(ctx, session.conn, frame)
+			session.writeMu.Unlock()
+			if err != nil {
+				t.Fatalf("failed to inject synthetic malformed pong: %v", err)
+			}
+			waitUntil(t, func() bool { return !h.f.server.IsConnected(h.f.device.ID) })
+			if n, revoked, err := h.state.State(); err != nil || revoked || n != 0 {
+				t.Fatalf("malformed pong changed owner-grant state: %d %v %v", n, revoked, err)
+			}
+		})
 	}
 }
 
