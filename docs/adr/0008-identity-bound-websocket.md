@@ -109,7 +109,7 @@ relay checks account ownership/expiry on every request and correlates
 bounded responses. No customer-facing OAuth or public access was enabled.
 
 
-## Synthetic idle-connection liveness follow-up (DRAFT, not runtime validated)
+## Synthetic idle-connection liveness follow-up (Linux Go race-tested; not production)
 
 The enrolled synthetic broker currently starts a 60-second read deadline for
 each received application-level frame. Without periodic traffic,
@@ -135,6 +135,23 @@ frequency, transfer volume, power/battery impact, proxy idle timeouts, and
 connection/reconnect costs; a future production agent needs bounded reconnect
 with jitter, explicit offline states, and auth/revocation revalidation.
 
-**Evidence limitation:** this is a pending Go runtime change; until trusted
-non-Mac Go 1.25+ race tests execute and pass, the original ADR's previous
-successful tests do not automatically validate the new heartbeat logic.
+### Verified on approved Windows-hosted Linux — 2026-11-17
+
+This exact candidate was merged with the current `development` head in a
+disposable, non-pushed Git worktree and tested inside the official Go **1.25.14**
+Linux Docker image. Docker networking was **disabled**; Go module files and
+repository source were mounted read-only; CPU, memory and process counts were
+bounded. `go test -race -count=5 ./internal/pairedlink ./internal/pairing`:
+**PASS**. `go test -race -count=1 ./...`: **PASS**.
+`go vet ./...`: **PASS**. The touched Go source also passed gofmt checks.
+
+Negative regressions injected malformed heartbeat acknowledgments (wrong
+device and unauthorized extra data). They must disconnect the synthetic
+device without consuming one-use owner grants. Positive tests demonstrated
+a healthy idle connection across multiple artificial broker idle deadlines,
+and then completed eight separately owner-signed file reads while heartbeat
+traffic continued, without an extra operation or credit.
+
+This is not tested against real reverse proxies, battery-constrained devices,
+production network partitions, external identity providers, or reconnect
+policies. **Do not deploy the synthetic runner publicly.**
