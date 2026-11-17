@@ -16,8 +16,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/coder/websocket/wsjson"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/surya-gorla/devicebridge/internal/demodevice"
+	"github.com/surya-gorla/devicebridge/internal/demorpc"
 	"github.com/surya-gorla/devicebridge/internal/mcplocal"
 	"github.com/surya-gorla/devicebridge/internal/opauth"
 	"github.com/surya-gorla/devicebridge/internal/pairing"
@@ -217,6 +219,45 @@ func TestSyntheticHeartbeatKeepsIdleSessionAliveAndAllowsLaterRead(t *testing.T)
 	}
 	if n, revoked, err := h.state.State(); err != nil || revoked || n != 8 {
 		t.Fatalf("heartbeat changed one-use grant accounting: count=%d revoked=%v err=%v", n, revoked, err)
+	}
+}
+
+// A malformed heartbeat acknowledgment from the broker must never be
+// interpreted as either a valid keepalive or a device operation. Closing that
+// connection also must not consume any owner-signed one-use permission.
+func TestSyntheticHeartbeatRejectsMalformedPong(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		frame demorpc.Message
+	}{
+		{"wrong device", demorpc.Message{Type: "pong", DeviceID: "dev_fedcba9876543210fedcba9876543210"}},
+		{"unrecognized payload field", demorpc.Message{Type: "pong", Error: "synthetic-forged-pong"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := fullSetupWithHeartbeat(t, 40*time.Millisecond, 300*time.Millisecond)
+			h.f.server.mu.Lock()
+			session := h.f.server.active[h.f.device.ID]
+			h.f.server.mu.Unlock()
+			if session == nil {
+				t.Fatal("synthetic enrolled device did not connect")
+			}
+			frame := tc.frame
+			if frame.DeviceID == "" {
+				frame.DeviceID = h.f.device.ID
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+			session.writeMu.Lock()
+			err := wsjson.Write(ctx, session.conn, frame)
+			session.writeMu.Unlock()
+			if err != nil {
+				t.Fatalf("failed to inject synthetic malformed pong: %v", err)
+			}
+			waitUntil(t, func() bool { return !h.f.server.IsConnected(h.f.device.ID) })
+			if n, revoked, err := h.state.State(); err != nil || revoked || n != 0 {
+				t.Fatalf("malformed pong changed owner-grant state: %d %v %v", n, revoked, err)
+			}
+		})
 	}
 }
 
