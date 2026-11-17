@@ -1,85 +1,83 @@
-# ADR-0014 — Loopback-only JWT-authenticated modern MCP handshake lab
+# ADR-0014 — Modern MCP handshake through one reviewed OAuth resource guard
 
-**Status:** Synthetic proof, draft. **Not product authentication or customer file access.**  
-**Date:** 2026-11-17. Related: ADR-0003, ADR-0009, ADR-0010, issue #18.
+**Status:** Tested loopback-only synthetic integration. Not a public OAuth service or real device-access product.
+**Date:** 2026-11-17. Related: ADR-0003, ADR-0009, ADR-0010 and ADR-0013, issue #18.
 
-## What this actually proves
+## Why this exists
 
-The repository now has three independently tested building blocks:
+The official Go MCP SDK, signed JWT access-token verifier and RFC 9728
+protected-resource discovery helper previously passed separate tests, but
+that did not prove they could interoperate. The first local MCP experiment
+also duplicated bearer-token, Origin and signed-owner checks. That is
+unnecessary code and creates two possible sources of authorization truth.
 
-1. A pinned RS256 OAuth access-token verifier with fail-closed issuer, audience,
-   expiry, `client_id`, `principal_type=user` and explicit scope checks.
-2. RFC 9728 protected-resource discovery and a configured 401 Bearer challenge.
-3. An official MCP Go SDK server supporting modern **2026-07-28** MCP tools.
+**Decision:** retain `resourceauth.HTTPGuard` as the **only** HTTP
+token-validation, issuer/audience, Origin, Host/path and scope enforcement
+layer. The local `internal/oauthmcp` wrapper only restricts peers to a
+loopback socket, serves the guard's public discovery endpoint and routes
+`/mcp` to the protected official MCP SDK handler. The tool receives
+an already verified opaque owner through
+`resourceauth.PrincipalFromContext`, then rechecks the scope and expiry.
 
-`internal/oauthmcp.NewLocalHandler` combines these pieces in an **in-process,
-loopback-peer-only, synthetic status-only** handler, without any public command
-or customer-facing URL. Its sole tool is `devicebridge_status` returning
-`synthetic-only, no devices`. A synthetic RSA signer generates short-lived
-test JWTs. The handler enforces exact configured issuer/resource binding,
-an explicit `devices:list` scope and owner expiry at HTTP entry and status
-tool handling. No user-defined account IDs, filesystem access, raw shell,
-deployment or persistent authorization state is introduced.
+## What the local test does
 
-The local test constructs `httptest.NewServer`, connects through the official
-MCP Go client, negotiates **2026-07-28**, lists the **one status-only tool**,
-and calls it with the test JWT. This establishes the SDK integration seam,
-**not live ChatGPT/Claude login**.
+1. Create an ephemeral RSA signing key, synthetic owner identity, configured
+   issuer and a temporary **TLS** listener on `127.0.0.1`.
+2. Bind a resource ID using the *actual* ephemeral HTTPS loopback address
+   and `/mcp`. The JWT audience, metadata, HTTP Host and origin checks
+   all refer to that same resource. The test client trusts only the
+   temporary test-server certificate.
+3. Use the official Go MCP SDK client with a deliberately signed
+   synthetic owner access token. Negotiate MCP version **2026-07-28**.
+4. List exactly one tool, `devicebridge_status`, and invoke it. It returns
+   only `ready` and `synthetic-only, no devices`.
+5. Repeat with missing, tampered, expired, wrong-issuer, wrong-audience,
+   service-principal, malformed, duplicate-Authorization and insufficient
+   scope tokens. Invalid credentials receive a discoverable **401**; a
+   valid token lacking `devices:list` receives **403 insufficient_scope**.
+6. Verify foreign or repeated Origin headers, spoofed Host/nonloopback
+   peers and unconfigured required scopes fail closed. Confirm that
+   file reading, directory listing and shell tools were **never exposed**.
 
-The HTTP handler rejects non-loopback peers, spoofed or malformed Host/Origin,
-ambiguous repeated Origin headers, duplicate Authorization headers, missing
-Bearer credentials, expired/wrong-issuer/wrong-audience/nonhuman and insufficient
-scope tokens. Incorrect issuer/resource metadata, missing challenge scope,
-and mismatched MCP endpoint path fail at construction.
+The handler itself provides **no listener, account, device, file or payment
+operation**; only tests create the loopback HTTPS server. The
+HTTPGuard has an independent package-level negative and concurrency suite.
 
-A successfully authenticated status token still cannot use `read_text_file`,
-`list_directory` or `run_shell` because they are never registered.
+## Actually executed evidence
 
-## Executed evidence
+On approved Windows-hosted Docker/Linux using Go 1.25.14, network-disabled
+container, read-only source and dependency cache, bounded CPU/memory/processes,
+and no Windows security bypass:
 
-On the owner's approved Windows PC, with the **official Go 1.25.14 Linux/amd64
-Docker image**, no container network, source and module cache read-only, restricted
-CPU/memory/process limits and no extra capabilities:
+- An isolated worktree merged current `development` (including reviewed
+  PR #51's HTTPGuard) with the updated MCP source. The original feature
+  branch had conflicts in shared `oauthmeta` and `pairing` helpers.
+  The merged guard's reviewed `WriteInsufficientScope` and `HasScope`
+  implementations were retained; obsolete duplicated getters/functions
+  in the draft were not reintroduced.
+- `go test -race -count=1 -v ./internal/oauthmcp`: **PASS**, including
+  genuine TLS official-client handshake, authorization failures and
+  forbidden-computer-tool cases.
+- `gofmt` was executed in the throwaway worktree and the two final
+  Go source blob identities were matched byte-for-byte in the GitHub
+  feature branch. A full post-reconciliation security suite is required
+  before merging the reviewed PR to `development`.
 
-- `go test -race -count=5 ./internal/oauthmcp ./internal/oauthmeta
-  ./internal/pairing ./internal/resourceauth` — **PASS** on branch tip
-  `fa2bd99e8398e6dfbaca6ef13c4393c5417f0a71` (gofmt-only changes).
-- `go test -race -count=1 ./...` — **PASS**.
-- `go vet ./...` — **PASS**.
-- `gofmt -l internal/oauthmcp/*.go internal/pairing/auth.go
-  internal/oauthmeta/metadata.go` — **clean**.
-- The two modified OAuth MCP Go source files were formatted in a disposable
-  worktree and verified against their exact GitHub blob identities.
-- No Mac access, paid infrastructure, live IdP, shell or personal files.
+## Security limits and production blockers
 
-## Why this must not be deployed
+**None of this constitutes customer authorization.** It is still synthetic,
+localhost-only and status-only. A proxy can forward an external socket over
+loopback, so socket/Host checking is NOT sufficient public deployment
+security. No signed real client credentials, browser OAuth Authorization
+Code+PKCE, actual identity provider, key rotation/revocation or customer
+account linking was tested.
 
-This is a **status-only technical fixture**, not an OAuth authorization
-server, production IdP client, real desktop controller or commercial plugin.
-It does **not** handle browser Authorization Code + PKCE, client registration,
-real consent, provider-specific claim policy audits, JWK rotations/revocation,
-account deletion, ingress/proxy trust, throttling, signed agent installers,
-device-key custody, real computer permissions, billing or durable jobs.
+There is no approved physical Windows-agent installation, protected
+persistent signing key, signed user-visible consent, real file operations,
+cloud TLS ingress, durable operation accounting or billing in this lab.
+Those must be independently integrated and fault-tested under
+`AGENTS.md` before a controlled owner-approved pilot.
 
-**Architecture review:** another in-progress branch implements a reusable
-`resourceauth.HTTPGuard` with per-tool/scope enforcement. The new local
-fixture intentionally demonstrates a functioning modern MCP SDK handshake,
-but its provisional HTTP header/token checks overlap with that guard.
-Before merging beyond an isolated test fixture, choose **one reusable
-HTTP authentication source of truth** and adapt this integration test to it,
-rather than maintaining competing production-auth implementations.
-
-The synthetic principal and challenge here must never be treated as sufficient
-to enroll a computer, approve a directory, execute an operation, or charge a user.
-Every actual device operation still needs owner/device enrollment checks and
-an independently signed one-use approval verified by the on-device agent.
-
-## Next acceptance gate
-
-1. Review/merge the reusable HTTP guard with negative/race tests before
-   promoting this SDK handshake, or explicitly reject it with an evidence-based
-   replacement.
-2. Reconcile the local test to that guard; preserve modern MCP, denial tests,
-   no-public-listener behavior and successful signed-token status handshake.
-3. Implement and test a real trusted IdP adapter and owner-attended device
-   approval only in an isolated, opt-in pilot with no production files.
+**Before product integration:** keep one OAuth guard, check a real IdP's
+actual issuer/claims/scopes and refresh/revocation behavior, and retain
+separate device enrollment plus signed one-use device approvals.
