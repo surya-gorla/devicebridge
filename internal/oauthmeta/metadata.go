@@ -143,6 +143,16 @@ func (e *Endpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// CanChallenge reports whether a scope was explicitly configured.
+// It does not authorize a user, account, client or physical device.
+func (e *Endpoint) CanChallenge(scope string) bool {
+	if e == nil {
+		return false
+	}
+	_, ok := e.scopes[scope]
+	return ok
+}
+
 // WriteUnauthorized writes a discoverable RFC 9728 Bearer challenge only for
 // a configured scope. It never determines whether a caller is authorized.
 // The caller must first fail token/permission verification independently.
@@ -150,7 +160,7 @@ func (e *Endpoint) WriteUnauthorized(w http.ResponseWriter, scope string) error 
 	if e == nil {
 		return errors.New("missing OAuth metadata endpoint")
 	}
-	if _, ok := e.scopes[scope]; !ok {
+	if !e.CanChallenge(scope) {
 		return errors.New("OAuth challenge scope is not configured")
 	}
 	w.Header().Set("WWW-Authenticate", fmt.Sprintf("Bearer resource_metadata=%q, scope=%q", e.metadataURL, scope))
