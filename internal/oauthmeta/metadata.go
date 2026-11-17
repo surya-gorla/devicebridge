@@ -45,10 +45,12 @@ type document struct {
 
 // Endpoint is immutable after construction; it contains only public metadata.
 type Endpoint struct {
-	metadataURL  string
-	metadataPath string
-	body         []byte
-	scopes       map[string]struct{}
+	resourceID          string
+	authorizationServer string
+	metadataURL         string
+	metadataPath        string
+	body                []byte
+	scopes              map[string]struct{}
 }
 
 func validHTTPS(raw string, resource bool) bool {
@@ -115,10 +117,12 @@ func New(cfg Config) (*Endpoint, error) {
 		return nil, fmt.Errorf("encode OAuth metadata: %w", err)
 	}
 	return &Endpoint{
-		metadataURL:  metadataURL,
-		metadataPath: metadataPath,
-		body:         append(data, '\n'),
-		scopes:       known,
+		resourceID:          cfg.ResourceID,
+		authorizationServer: cfg.AuthorizationServer,
+		metadataURL:         metadataURL,
+		metadataPath:        metadataPath,
+		body:                append(data, '\n'),
+		scopes:              known,
 	}, nil
 }
 
@@ -141,6 +145,23 @@ func (e *Endpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		_, _ = w.Write(e.body)
 	}
+}
+
+// ResourceID is the immutable, exact OAuth resource identifier advertised
+// by this metadata document. Never substitute the origin for a path resource.
+func (e *Endpoint) ResourceID() string {
+	if e == nil {
+		return ""
+	}
+	return e.resourceID
+}
+
+// AuthorizationServer is the pinned issuer advertised by this metadata.
+func (e *Endpoint) AuthorizationServer() string {
+	if e == nil {
+		return ""
+	}
+	return e.authorizationServer
 }
 
 // CanChallenge reports whether a scope was explicitly configured.
