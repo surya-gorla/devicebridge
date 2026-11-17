@@ -20,17 +20,22 @@ import (
 )
 
 type fakeOwnerAuth struct {
-	owner pairing.Owner
+	owner  pairing.Owner
+	scopes []string // nil uses the full synthetic-fixture scope set
 }
 
 func (a fakeOwnerAuth) VerifyAccessToken(_ context.Context, token string) (pairing.AccessClaims, error) {
 	if token != "synthetic-authenticated-account-test-token" {
 		return pairing.AccessClaims{}, pairing.ErrDenied
 	}
+	scopes := a.scopes
+	if scopes == nil {
+		scopes = []string{"devices:list", "devices:manage", "files:read"}
+	}
 	return pairing.AccessClaims{
 		Owner: a.owner, Issuer: "https://fake-idp.invalid",
 		Audience: "devicebridge:paired-test", ExpiresAt: time.Now().Add(time.Hour),
-		Scopes: []string{"devices:list", "devices:manage"},
+		Scopes: scopes,
 	}, nil
 }
 
@@ -46,13 +51,19 @@ type pairingFixture struct {
 }
 
 func newFixture(t *testing.T) *pairingFixture {
+	return newFixtureWithClock(t, nil)
+}
+
+// newFixtureWithClock controls only the synthetic coordinator clock, allowing
+// queued-operation expiry races to be tested without sleeping for token TTLs.
+func newFixtureWithClock(t *testing.T, clock func() time.Time) *pairingFixture {
 	t.Helper()
 	parent, err := os.MkdirTemp(t.TempDir(), "private-pairedlink-")
 	if err != nil {
 		t.Fatal(err)
 	}
 	dbFile := filepath.Join(parent, "pairing.db")
-	coordinator, err := pairing.InitializeCoordinator(dbFile, nil)
+	coordinator, err := pairing.InitializeCoordinator(dbFile, clock)
 	if err != nil {
 		t.Fatal(err)
 	}

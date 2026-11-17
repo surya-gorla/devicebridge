@@ -32,6 +32,7 @@ type TokenRequirements struct {
 type VerifiedOwner struct {
 	owner     Owner
 	canList   bool
+	canRead   bool
 	canManage bool
 	valid     bool
 	expiresAt time.Time
@@ -48,6 +49,8 @@ func (p VerifiedOwner) permitted(scope string, now time.Time) bool {
 	switch scope {
 	case "devices:list":
 		return p.canList
+	case "files:read":
+		return p.canRead
 	case "devices:manage":
 		return p.canManage
 	default:
@@ -87,11 +90,13 @@ func AuthorizeOwner(ctx context.Context, token string, verifier TokenVerifier, r
 		switch scope {
 		case "devices:list":
 			result.canList = true
+		case "files:read":
+			result.canRead = true
 		case "devices:manage":
 			result.canManage = true
 		}
 	}
-	if !result.canList && !result.canManage {
+	if !result.canList && !result.canManage && !result.canRead {
 		return VerifiedOwner{}, ErrDenied
 	}
 	return result, nil
@@ -122,6 +127,18 @@ func (c *Coordinator) ListDevices(principal VerifiedOwner) ([]Device, error) {
 }
 func (c *Coordinator) DeviceForOwner(principal VerifiedOwner, deviceID string) (Device, error) {
 	if !principal.permitted("devices:list", c.now()) {
+		return Device{}, ErrDenied
+	}
+	return c.deviceForOwner(principal.owner, deviceID)
+}
+
+// DeviceForWorkspaceRead enforces a separate files:read scope, not the
+// devices:list or devices:manage permissions. A caller with files:read can
+// access only its own registered device, without gaining device enumeration.
+// The device also independently requires a signed, one-use path-specific
+// owner grant before any file operation.
+func (c *Coordinator) DeviceForWorkspaceRead(principal VerifiedOwner, deviceID string) (Device, error) {
+	if !principal.permitted("files:read", c.now()) {
 		return Device{}, ErrDenied
 	}
 	return c.deviceForOwner(principal.owner, deviceID)

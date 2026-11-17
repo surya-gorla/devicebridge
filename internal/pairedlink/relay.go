@@ -33,8 +33,8 @@ const (
 )
 
 // AuthorizedWorkspace is the only MCP-visible bridge to an enrolled device.
-// The account's identity originates with an external TokenVerifier, not the
-// MCP tool input. The device independently enforces an additional signed,
+// The account identity and files:read permission originate with an external
+// TokenVerifier, not an MCP tool input. The device independently enforces an additional signed,
 // one-use, locally durable file permission for EVERY operation.
 type AuthorizedWorkspace struct {
 	server    *Server
@@ -44,13 +44,14 @@ type AuthorizedWorkspace struct {
 
 var _ mcplocal.WorkspaceBackend = (*AuthorizedWorkspace)(nil)
 
-// WorkspaceForAccount refuses missing/revoked devices and unverified owners.
+// WorkspaceForAccount denies missing/revoked devices, unverified owners and
+// device-listing tokens without separately granted files:read scope.
 // This constructor is a local-only test seam, never a production OAuth route.
 func (s *Server) WorkspaceForAccount(owner pairing.VerifiedOwner, deviceID string) (*AuthorizedWorkspace, error) {
 	if s == nil || s.coordinator == nil {
 		return nil, ErrOwnerDenied
 	}
-	if _, err := s.coordinator.DeviceForOwner(owner, deviceID); err != nil {
+	if _, err := s.coordinator.DeviceForWorkspaceRead(owner, deviceID); err != nil {
 		return nil, ErrOwnerDenied
 	}
 	return &AuthorizedWorkspace{server: s, principal: owner, deviceID: deviceID}, nil
@@ -85,7 +86,7 @@ func (b *AuthorizedWorkspace) operation(ctx context.Context, op, filePath, grant
 	}
 	// Re-check tenant/owner and device revocation on every operation. A
 	// verified account identity is NEVER carte blanche to another device.
-	record, err := b.server.coordinator.DeviceForOwner(b.principal, b.deviceID)
+	record, err := b.server.coordinator.DeviceForWorkspaceRead(b.principal, b.deviceID)
 	if err != nil {
 		return empty, ErrOwnerDenied
 	}
@@ -130,10 +131,20 @@ func (b *AuthorizedWorkspace) operation(ctx context.Context, op, filePath, grant
 	// signed-grant replay. That second check runs on the physical device.
 	workCtx, cancel := context.WithTimeout(ctx, requestDeadline)
 	defer cancel()
-	if active, err := b.server.coordinator.IsDeviceActive(b.deviceID); err != nil || !active {
+	// A previously verified principal may EXPIRE while its operation waits
+	// for session readiness or the device's serialized writer. The earlier
+	// check is insufficient: re-authorize under writeMu immediately before
+	// sending any computer request, not merely when the MCP call begins.
+	session.writeMu.Lock()
+	current, checkErr := b.server.coordinator.DeviceForWorkspaceRead(b.principal, b.deviceID)
+	if checkErr != nil || current.ID != record.ID || current.Owner != record.Owner {
+		session.writeMu.Unlock()
 		return empty, ErrOwnerDenied
 	}
-	session.writeMu.Lock()
+	if active, checkErr := b.server.coordinator.IsDeviceActive(b.deviceID); checkErr != nil || !active {
+		session.writeMu.Unlock()
+		return empty, ErrOwnerDenied
+	}
 	err = wsjson.Write(workCtx, session.conn, demorpc.Message{
 		Type: "request", DeviceID: b.deviceID, ID: requestID,
 		Operation: op, Path: filePath, Approval: grant,
@@ -158,10 +169,14 @@ func (b *AuthorizedWorkspace) operation(ctx context.Context, op, filePath, grant
 			// Do not expose arbitrary device-provided exception contents.
 			return empty, errors.New("on-device permission or workspace check denied the operation")
 		}
-		// A revocation committed while the operation was running must not
-		// be returned to the MCP caller as a successful authorized result.
-		// This is still a synthetic best-effort check, not a substitute for
-		// independently delivered device-side revocation.
+		// Never return a device result after the original verified account
+		// principal expires or loses device membership. This cannot undo a
+		// previously executed operation; the on-device owner grant remains
+		// the independent execution boundary.
+		current, checkErr := b.server.coordinator.DeviceForWorkspaceRead(b.principal, b.deviceID)
+		if checkErr != nil || current.ID != record.ID || current.Owner != record.Owner {
+			return empty, ErrOwnerDenied
+		}
 		if active, checkErr := b.server.coordinator.IsDeviceActive(b.deviceID); checkErr != nil || !active {
 			return empty, ErrOwnerDenied
 		}

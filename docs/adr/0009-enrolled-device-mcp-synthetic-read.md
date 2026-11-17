@@ -31,8 +31,8 @@ LOCAL MCP SERVER (2026-07-28)
   v
 AuthorizedWorkspace: owner verified by synthetic TokenVerifier
   |
-  | tenant+owner device lookup, token lifetime,
-  | revocation, read/list only
+  | tenant+owner device lookup, verified original token lifetime,
+  | explicit files:read scope (not device inventory), revocation, read/list only
   v
 ENROLLED DEVICE BROKER
   |
@@ -57,9 +57,16 @@ signature, and only routes approved, bounded requests.
 
 ## Fail-closed security policy
 
-- The caller must have an externally verified owner with devices:list
-  scope. For now the verifier is fake and used only in local tests.
-  Token lifetime and device ownership are checked on each operation.
+- The caller must have an externally verified owner with **files:read**
+  on the original access token. A device inventory or management token
+  alone is **not** a file permission, while a file-only token cannot
+  list, approve or revoke devices. The resource server still checks
+  exact tenant/owner-to-device enrollment membership. For now the
+  verifier is fake and used only in local tests. Token lifetime, read
+  scope and device ownership are checked at workspace construction,
+  immediately before dispatch (including after queue wait), and before
+  returning a successful result. A separate one-use on-device grant
+  remains mandatory.
 - The computer must prove its private key on its current WebSocket.
   No fallback to the old shared development device token.
 - Every read/list requires a separately owner-signed one-use grant, max
@@ -81,6 +88,10 @@ signature, and only routes approved, bounded requests.
 - 24 parallel read requests with distinct grants and accurate results
 - Wrong owner, missing owner, expired owner, changed path,
   cross-tenant/device/workspace grants rejected
+- Device-list-only, device-management-only or missing files:read
+  principals denied before the broker can construct a file workspace
+- Expired owner during queue wait or delayed device reply denied by
+  executed Linux Go 1.25.14 race-enabled negative tests (2026-11-17)
 - Missing or reused grant and unknown shell tool rejected
 - External symlink, absolute paths, file escape and missing file denied
 - Revocation disconnects and subsequent MCP operation fails
@@ -107,3 +118,30 @@ separate physical computers, or in production OAuth/Agent37.
 6. No durable operation queue, exactly-once billing or multi-device tests.
 
 Production access to real computers remains blocked.
+
+
+## Windows-hosted Linux regression verification — 2026-11-17
+
+This branch's latest code, including gofmt-formatted negative tests, was
+merged into a **throwaway local Git worktree** based on the current approved
+`development` head (already containing the canonical fingerprint and
+heartbeat improvements). Tested using the official Go **1.25.14 Linux/amd64**
+Docker image with **no network**, CPU/memory/process limits, and a read-only
+source mount on the owner's authorized Windows computer:
+
+- `go test -race -count=10 ./internal/pairedlink ./internal/pairing`: **PASS**
+- `go test -race -count=1 ./...`: **PASS**
+- `go vet ./...`: **PASS**
+- gofmt check on all changed Go implementation/test files: **clean**.
+
+The tests exercise file-only versus device-list and manage scopes; exact
+tenant/owner/device binding; identity-token expiry while queued for dispatch
+and while awaiting a delayed reply; and independently signed, one-use
+on-device approvals. The permission checks fail closed; no genuine customer
+files or devices were accessed.
+
+These results allow merging **this local-only synthetic security improvement**
+but do not make it a production OAuth server, public relay, or safe external
+computer connection. Real IdP credentials/rotation/revocation, client
+interoperability, device onboarding, deployed WSS and operator consent remain
+separate release-blocking work.

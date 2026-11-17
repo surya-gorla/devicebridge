@@ -72,6 +72,29 @@ func TestVerifiedExternalPrincipalRequiredToApproveAndRevoke(t *testing.T) {
 		t.Fatal(err)
 	}
 	device := finish(t, c, req, private)
+	// Merely listing an enrolled device or managing enrollment is not an
+	// OAuth grant to read its files. A real MCP backend needs an additional
+	// explicit files:read scope on the original, unexpired owner principal.
+	for _, candidate := range []VerifiedOwner{zero, listOnly, manager} {
+		if _, err := c.DeviceForWorkspaceRead(candidate, device.ID); !errors.Is(err, ErrDenied) {
+			t.Fatalf("device-management identity bypassed files:read policy: %v", err)
+		}
+	}
+	reader := verifiedForTest(t, "files:read")
+	if got, err := c.DeviceForWorkspaceRead(reader, device.ID); err != nil || got.ID != device.ID {
+		t.Fatalf("explicit read scope did not unlock own enrolled device: %+v %v", got, err)
+	}
+	// Read permission is deliberately independent of device inventory or
+	// management: it must not grant enumeration, approval or revocation.
+	if _, err := c.ListDevices(reader); !errors.Is(err, ErrDenied) {
+		t.Fatalf("file read scope enumerated owner devices: %v", err)
+	}
+	if _, err := c.DeviceForOwner(reader, device.ID); !errors.Is(err, ErrDenied) {
+		t.Fatalf("file read scope bypassed devices:list boundary: %v", err)
+	}
+	if err := c.Revoke(reader, device.ID); !errors.Is(err, ErrDenied) {
+		t.Fatalf("file read scope revoked an enrolled device: %v", err)
+	}
 	if err := c.Revoke(listOnly, device.ID); !errors.Is(err, ErrDenied) {
 		t.Fatalf("list-only principal revoked device: %v", err)
 	}
