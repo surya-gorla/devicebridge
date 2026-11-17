@@ -1,9 +1,12 @@
 import importlib.util
 import json
-from pathlib import Path
+import os
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import shutil
+import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 spec = importlib.util.spec_from_file_location('candidate', Path(__file__).with_name('candidate.py'))
 c = importlib.util.module_from_spec(spec)
@@ -140,6 +143,117 @@ class CandidateTests(unittest.TestCase):
         with self.assertRaisesRegex(c.CandidateError, 'customer release'): c.verify(output, result['manifest_sha256'], customer_release=True)
         (root / 'metadata/go.mod').write_text('changed source dependencies')
         with self.assertRaisesRegex(c.CandidateError, 'digest or size'): c.reseal_private(root, pin, self.root / 'denied')
+
+
+class WindowsOrderedPath(type(Path())):
+    """Use Windows comparison on real local paths; do not simulate file I/O."""
+    def __lt__(self, other):
+        return PureWindowsPath(self.as_posix()) < PureWindowsPath(other.as_posix())
+
+
+class PosixOrderedPath(type(Path())):
+    def __lt__(self, other):
+        return PurePosixPath(self.as_posix()) < PurePosixPath(other.as_posix())
+
+
+class BuildReproducibilityTests(unittest.TestCase):
+    """Real isolated git archives, synthetic Go output; no downloads/execution.
+
+    The compiler seam isolates packaging from the toolchain. Actual Go builds
+    and native Windows acceptance are separate recorded checks.
+    """
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='devicebridge-release-repro-')
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.repo = self.root / 'source'; self.repo.mkdir()
+        self.git_env = os.environ.copy()
+        self.git_env.update({'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'})
+        self.git('init', '-q')
+        self.git('config', 'core.autocrlf', 'false')
+        self.git('config', 'core.eol', 'lf')
+        self.sources = {'go.mod': b'module example.invalid/release-fixture\n\ngo 1.27\n',
+                        'go.sum': b'fixture integrity record\n',
+                        'cmd/device-agent/main.go': b'package main\n\nfunc main() {}\n',
+                        'internal/fixture.go': b'package fixture\n'}
+        for name, body in self.sources.items():
+            c.put(self.repo, name, body)
+        (self.repo / '.gitattributes').write_bytes(b'* text=auto\n')
+        self.git('add', '.')
+        self.git('-c', 'user.name=Release fixture', '-c', 'user.email=fixture@example.invalid',
+                 '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Synthetic packaging input')
+        self.commit = self.git('rev-parse', 'HEAD').decode().strip()
+        self.config = self.root / 'candidate.json'
+        self.config.write_bytes(c.canonical({'schema': 1, 'version': '1.0.0', 'sequence': 1,
+            'go_version': 'go1.27.4', 'goarch': 'amd64',
+            'binaries': [{'name': 'device-agent.exe', 'package': './cmd/device-agent'}]}))
+        self.module = self.root / 'module'; self.module.mkdir()
+        for notice in ['LICENSE-MIT', 'license-apache']:
+            (self.module / notice).write_bytes(b'Synthetic notice fixture, not third-party code.\n')
+        self.goroot = self.root / 'go'; self.goroot.mkdir()
+        (self.goroot / 'LICENSE').write_bytes(b'Synthetic Go notice fixture.\n')
+        self.original_command = c.command
+        self.archived_sources = []
+
+    def git(self, *args):
+        return subprocess.run(['git', *args], cwd=self.repo, env=self.git_env, check=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10).stdout
+
+    def local_command(self, args, cwd, env=None):
+        if args[0] == 'git':
+            return self.original_command(args, cwd, self.git_env)
+        self.assertEqual(args[0], 'synthetic-go')
+        if args[1:] == ['env', 'GOVERSION']: return b'go1.27.4\n'
+        if args[1:] == ['env', 'GOROOT']: return str(self.goroot).encode() + b'\n'
+        if args[1:] == ['mod', 'verify']: return b'all modules verified\n'
+        if args[1] == 'build':
+            self.archived_sources.append({name: (Path(cwd) / name).read_bytes() for name in self.sources})
+            Path(args[args.index('-o') + 1]).write_bytes(pe())
+            return b''
+        if args[1] == 'list' and '-deps' in args:
+            return b'example.invalid/release-fixture\nexample.invalid/dependency\n'
+        if args[1:4] == ['list', '-m', '-json']:
+            return c.canonical({'Main': True}) + c.canonical({'Path': 'example.invalid/dependency',
+                'Version': 'v1.0.0', 'Sum': 'h1:' + 'A' * 43 + '=', 'GoModSum': 'h1:' + 'B' * 43 + '=',
+                'Dir': str(self.module)})
+        self.fail('unexpected synthetic compiler command')
+
+    def build(self, label, path_order=None):
+        native_rglob, native_iterdir = Path.rglob, Path.iterdir
+        def rglob(root, pattern):
+            return (path_order(path) for path in native_rglob(root, pattern))
+        def iterdir(root):
+            return (path_order(path) for path in native_iterdir(root))
+        with mock.patch.object(c, 'command', side_effect=self.local_command):
+            with c.contextlib.ExitStack() as patches:
+                if path_order is not None:
+                    patches.enter_context(mock.patch.object(Path, 'rglob', rglob))
+                    patches.enter_context(mock.patch.object(Path, 'iterdir', iterdir))
+                output = self.root / label
+                result = c.build(self.repo, self.commit, self.config, output, 'synthetic-go')
+        return output, result
+
+    def test_source_archive_ignores_checkout_line_ending_settings(self):
+        _, reference = self.build('reference')
+        self.assertEqual(self.archived_sources[-1], self.sources)
+        for autocrlf in ['true', 'false']:
+            with self.subTest(autocrlf=autocrlf, eol='crlf'):
+                self.git('config', 'core.autocrlf', autocrlf)
+                self.git('config', 'core.eol', 'crlf')
+                output, result = self.build('host-' + autocrlf)
+                self.assertEqual(self.archived_sources[-1], self.sources)
+                for name in ['go.mod', 'go.sum']:
+                    self.assertEqual((output / 'metadata' / name).read_bytes(), self.sources[name])
+                self.assertEqual(result, reference)
+
+    def test_bundle_bytes_ignore_windows_path_comparison(self):
+        native, native_result = self.build('posix-order', path_order=PosixOrderedPath)
+        simulated, simulated_result = self.build('windows-order', path_order=WindowsOrderedPath)
+        for name in ['metadata/dependencies.json', 'manifest.json', 'CHECKSUMS.sha256']:
+            with self.subTest(artifact=name):
+                self.assertEqual(c.digest((native / name).read_bytes()), c.digest((simulated / name).read_bytes()))
+        with self.subTest(artifact='candidate.zip'):
+            self.assertEqual(native_result['archive_sha256'], simulated_result['archive_sha256'])
 
 
 if __name__ == '__main__':

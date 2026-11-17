@@ -176,7 +176,7 @@ def checksums(manifest_data, files):
 
 def seal(bundle, config, commit):
     files = []
-    for path in sorted(bundle.rglob("*")):
+    for path in sorted(bundle.rglob("*"), key=lambda path: path.relative_to(bundle).as_posix()):
         if path.is_file():
             name = path.relative_to(bundle).as_posix()
             body = read_file(bundle, name)
@@ -205,7 +205,9 @@ def build(repo, revision, config_path, output, go):
     require(command([go, "env", "GOVERSION"], repo, env).decode().strip() == config["go_version"], "local Go version differs from pin")
     with tempfile.TemporaryDirectory(prefix="devicebridge-candidate-source-") as temporary:
         source = Path(temporary) / "source"; source.mkdir()
-        archive = command(["git", "archive", "--format=tar", commit, "go.mod", "go.sum", "cmd", "internal"], repo)
+        # Do not inherit checkout line endings from the host's Git defaults.
+        archive = command(["git", "-c", "core.autocrlf=false", "-c", "core.eol=lf", "archive", "--format=tar",
+                           commit, "go.mod", "go.sum", "cmd", "internal"], repo)
         with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
             total = 0
             for member in tar.getmembers():
@@ -229,7 +231,7 @@ def build(repo, revision, config_path, output, go):
             require(not module.get("Replace") and module.get("Version") and module.get("Sum") and module.get("GoModSum"), "unpinned or replaced dependency")
             module_dir = Path(module["Dir"])
             notices = []
-            for path in sorted(module_dir.iterdir()):
+            for path in sorted(module_dir.iterdir(), key=lambda path: path.name):
                 if path.name.upper().startswith(("LICENSE", "NOTICE", "COPYING", "PATENTS")) and path.is_file():
                     name = "notices/" + digest((module["Path"] + "@" + module["Version"]).encode())[:16] + "-" + path.name
                     put(staged, name, read_file(module_dir, path.name, 256 << 10)); notices.append(name)
@@ -248,7 +250,7 @@ def build(repo, revision, config_path, output, go):
         shutil.copytree(staged, output)
     zip_path = output.with_suffix(".zip")
     with zipfile.ZipFile(zip_path, "x", compression=zipfile.ZIP_STORED) as archive:
-        for path in sorted(output.rglob("*")):
+        for path in sorted(output.rglob("*"), key=lambda path: path.relative_to(output).as_posix()):
             if path.is_file():
                 item = zipfile.ZipInfo(path.relative_to(output).as_posix(), (1980, 1, 1, 0, 0, 0))
                 item.create_system = 3; item.external_attr = (stat.S_IFREG | 0o644) << 16

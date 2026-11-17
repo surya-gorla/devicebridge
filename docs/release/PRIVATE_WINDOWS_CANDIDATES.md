@@ -54,12 +54,20 @@ Sources: [release policy/history](https://go.dev/doc/devel/release),
 [official download metadata](https://go.dev/dl/?mode=json).
 
 The source comes from `git archive` of an exact resolved commit, limited to
-`go.mod`, `go.sum`, `cmd` and `internal`. Working-tree edits and untracked files
-cannot change that source archive. Source links and special files are rejected.
-The build uses `-trimpath -buildvcs=false -ldflags=-buildid=`. The archive contains
-fixed timestamps and modes and sorted uncompressed ZIP entries. Reproducibility
-must still be measured with the chosen source, toolchain and target; these
-flags are not a universal reproducible-build proof.
+`go.mod`, `go.sum`, `cmd` and `internal`. Ordinary source edits and untracked
+source files are not inputs. The command pins `core.autocrlf=false` and
+`core.eol=lf` so host checkout defaults do not change archive line endings.
+Explicit Git archive attributes, including committed attributes and local
+`info/attributes` overrides, can still transform or omit archived bytes; use
+the same reviewed attribute policy on both build hosts. This is not a general
+raw-Git-blob extraction guarantee. Source links and special files are rejected.
+The build uses `-trimpath -buildvcs=false -ldflags=-buildid=`. Artifact and notice
+ordering uses case-sensitive relative POSIX path/name strings. The ZIP contains
+fixed timestamps and modes and sorted uncompressed entries. Reproducibility
+must still be measured with the chosen source, toolchain, attributes and target;
+these flags are not a universal reproducible-build proof. The observed host
+default correction and its scope are recorded in
+[the reproducibility evidence](REPRODUCIBILITY_2026-11-18.md).
 
 From the repository root in PowerShell, choose a new temporary parent:
 

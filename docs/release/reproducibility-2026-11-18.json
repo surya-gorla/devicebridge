@@ -1,0 +1,131 @@
+{
+  "source_commit": "cfe257da471136b29a2dce10ee5d05f5d79b4f3c",
+  "packager_sha256": "2ca5282077f91e2feda98bf7a5d9e9c06f2b63581609ee1fd992d919a699381e",
+  "go_version": "go1.27.4",
+  "execution_host": "Linux amd64",
+  "target": "Windows amd64 CGO disabled",
+  "compiler_mocked": false,
+  "native_windows_execution": false,
+  "started_at": "2026-11-17T23:34:49.038035+00:00",
+  "builds": [
+    {
+      "source_commit": "cfe257da471136b29a2dce10ee5d05f5d79b4f3c",
+      "manifest_sha256": "4ca79d1cd1f02b301bce3bad7464d747aa295a0b3f8781738898159f4b3268cb",
+      "archive_sha256": "3d00cf6e7fee0c1693e9ca45709dc492ca45e56520411c4af9d699527dd89e24",
+      "customer_release_authorized": false,
+      "label": "lf-posix",
+      "host_core_autocrlf": "false",
+      "host_core_eol": "lf",
+      "path_comparison": "native Linux Path",
+      "seconds": 3.882,
+      "archive_bytes": 16699135
+    },
+    {
+      "source_commit": "cfe257da471136b29a2dce10ee5d05f5d79b4f3c",
+      "manifest_sha256": "4ca79d1cd1f02b301bce3bad7464d747aa295a0b3f8781738898159f4b3268cb",
+      "archive_sha256": "3d00cf6e7fee0c1693e9ca45709dc492ca45e56520411c4af9d699527dd89e24",
+      "customer_release_authorized": false,
+      "label": "crlf-windows-comparison",
+      "host_core_autocrlf": "true",
+      "host_core_eol": "crlf",
+      "path_comparison": "PureWindowsPath control",
+      "seconds": 2.272,
+      "archive_bytes": 16699135
+    }
+  ],
+  "zip_bytes_equal": true,
+  "finished_at": "2026-11-17T23:34:55.208736+00:00",
+  "file_count": 23,
+  "binaries": [
+    {
+      "bytes": 4264960,
+      "path": "bin/device-agent.exe",
+      "sha256": "0cf3b4b9f17d3f09260665067b17f41434efbba7b4b6d361b20501bcd4ce6932"
+    },
+    {
+      "bytes": 12387328,
+      "path": "bin/devicectl.exe",
+      "sha256": "7abdbb1e17d988c8aa4991229961fec1713b989a96a4912f3811243ab48acd5b"
+    }
+  ],
+  "linked_external_modules": 12,
+  "notice_files": 16,
+  "schema": 1,
+  "scope": "Priority B: release packager host line endings and path ordering",
+  "baseline_packager_commit": "5900acd4a014f2f2899f4bb96d8d30a4af28d290",
+  "source_tree": "3d38d319d0409c668a6ff8fae5e56e7d5ec663bd",
+  "python_version": "3.12.14",
+  "git_version": "2.52.0",
+  "regression_tests_sha256": "696da13c45b14c1e205c546d68bc52ee930f6da2efc1e6c688cd0c533e478667",
+  "prior_native_observation": "https://github.com/surya-gorla/devicebridge/issues/62#issuecomment-6963304234",
+  "baseline_archive_observation": {
+    "source_commit": "cfe257da471136b29a2dce10ee5d05f5d79b4f3c",
+    "core_autocrlf_true": {
+      "go.mod": {
+        "bytes": 620,
+        "sha256": "2479e7c2e89b827aa5c9d55ad47f177e1cfb2dee8fbf461b42c0e355f77ce591",
+        "crlf_count": 22,
+        "matches_committed_blob": false
+      },
+      "go.sum": {
+        "bytes": 3241,
+        "sha256": "98212856e4f658f3314fc0998da1cfcf6cd09b34e14801b173b1d0283673fda0",
+        "crlf_count": 38,
+        "matches_committed_blob": false
+      }
+    },
+    "core_autocrlf_false": {
+      "go.mod": {
+        "bytes": 598,
+        "sha256": "848930c8dd0bcb57955aa1d9078ce3dc73973d11e4959d5a1a03cd5402fa3307",
+        "crlf_count": 0,
+        "matches_committed_blob": true
+      },
+      "go.sum": {
+        "bytes": 3203,
+        "sha256": "bc6f8b41fd5b956f551760ee40a3a1e4756b847fec7f327d07396af38dde8f8c",
+        "crlf_count": 0,
+        "matches_committed_blob": true
+      }
+    }
+  },
+  "tests": {
+    "baseline_command": "python3 -m unittest discover -s scripts/release -p test_candidate.py -v",
+    "baseline_result": "FAIL: 12 test methods, 6 failing new subcases; all 10 existing tests passed",
+    "baseline_seconds": 0.364,
+    "final_command": "python3 -W error::ResourceWarning -m unittest discover -s scripts/release -p test_candidate.py -v",
+    "final_result": "PASS: 12 test methods",
+    "final_seconds": 0.391,
+    "negative_controls": [
+      "core.autocrlf=true with core.eol=crlf",
+      "core.autocrlf=false with text=auto attributes and core.eol=crlf",
+      "POSIX versus Windows comparison: dependency-notice list",
+      "POSIX versus Windows comparison: manifest",
+      "POSIX versus Windows comparison: checksum index",
+      "POSIX versus Windows comparison: ZIP"
+    ],
+    "fixture_boundary": "Temporary real Git repository and real local file I/O; synthetic Go command outputs isolate packaging. Both POSIX and Windows comparison wrappers run on the host filesystem; neither is native Windows execution."
+  },
+  "actual_build_entrypoint": "candidate.build(repo, source_commit, scripts/release/candidate.json, fresh_output, verified_go_1_27_4)",
+  "actual_build_controls": "Only Path.rglob/iterdir comparison objects are wrapped for the second build. Git and Go commands execute normally. No compiler output, artifact digest, file read, verifier or signature observation is mocked.",
+  "preserved_guards": [
+    "private candidate customer_release_authorized=false",
+    "offline module verification and exact Go pin",
+    "strict relative paths and file inventory",
+    "symlink/reparse/hard-link and special-source-file denial",
+    "size/file-count bounds",
+    "trusted manifest pin and artifact checksums",
+    "signature policy and explicit known-target rollback authorization"
+  ],
+  "limitations": [
+    "The revised packager has not yet been run natively on Windows in this record. A same-source native comparison remains required.",
+    "Git archive still respects explicit committed attributes and local info/attributes; this fixes inherited checkout defaults, not arbitrary Git attribute transformation.",
+    "No new Authenticode, signing certificate, installer, update recovery or customer-release acceptance is claimed.",
+    "The cfe257da source and historical native observations remain pinned to their original bytes; later code fixes need their own source/build record."
+  ],
+  "source_review": {
+    "reviewer_role": "separate agent engineering/evidence review",
+    "result": "No material objection to scoped source/test correction; explicit Git-attribute limitation retained",
+    "native_execution": false
+  }
+}

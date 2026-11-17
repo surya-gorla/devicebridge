@@ -42,6 +42,93 @@ func TestReadAndTraverseProtection(t *testing.T) {
 	}
 }
 
+func TestUnsafePathsHaveSameContractForReadAndList(t *testing.T) {
+	f, err := OpenFiles(t.TempDir(), 100, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	paths := []string{"", "bad\x00name", "/", "/inside.txt", "/inside", "//inside", "../outside", "sub/../../outside"}
+	if runtime.GOOS == "windows" {
+		paths = append(paths, `\`, `\inside.txt`, `\inside`, `..\outside`, `sub\..\..\outside`,
+			`C:inside.txt`, `C:\inside.txt`, `C:/inside.txt`, `\\server\share\inside.txt`, `\\?\C:\inside.txt`)
+	}
+	operations := []struct {
+		name string
+		run  func(string) error
+	}{
+		{"read", func(name string) error { _, err := f.ReadFile(name); return err }},
+		{"list", func(name string) error { _, err := f.ListDir(name); return err }},
+	}
+	for _, state := range []string{"open", "closed"} {
+		if state == "closed" {
+			if err := f.Close(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		t.Run(state, func(t *testing.T) {
+			for _, operation := range operations {
+				for _, name := range paths {
+					if err := operation.run(name); !errors.Is(err, ErrUnsafePath) {
+						t.Errorf("%s(%q): want ErrUnsafePath before filesystem access, got %v", operation.name, name, err)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestRelativePathsKeepFilesystemErrorsDistinct(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "hello.txt"), []byte("hello"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(root, "sub"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	f, err := OpenFiles(root, 100, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	for _, name := range []string{"hello.txt", "./hello.txt", filepath.FromSlash("sub/../hello.txt")} {
+		if data, err := f.ReadFile(name); err != nil || string(data) != "hello" {
+			t.Fatalf("relative read %q: data=%q err=%v", name, data, err)
+		}
+	}
+	if entries, err := f.ListDir("."); err != nil || len(entries) != 2 {
+		t.Fatalf("relative root listing: entries=%v err=%v", entries, err)
+	}
+	if runtime.GOOS != "windows" {
+		// Backslash is a literal filename byte on Unix, not a rooted path.
+		if err := os.WriteFile(filepath.Join(root, `\literal`), []byte("literal"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if data, err := f.ReadFile(`\literal`); err != nil || string(data) != "literal" {
+			t.Fatalf("literal-backslash read: data=%q err=%v", data, err)
+		}
+	}
+	for _, operation := range []func(string) error{
+		func(name string) error { _, err := f.ReadFile(name); return err },
+		func(name string) error { _, err := f.ListDir(name); return err },
+	} {
+		if err := operation("missing"); !errors.Is(err, os.ErrNotExist) || errors.Is(err, ErrUnsafePath) {
+			t.Fatalf("missing relative entry lost its filesystem error: %v", err)
+		}
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, operation := range []func() error{
+		func() error { _, err := f.ReadFile("hello.txt"); return err },
+		func() error { _, err := f.ListDir("sub"); return err },
+	} {
+		if err := operation(); !errors.Is(err, os.ErrClosed) || errors.Is(err, ErrUnsafePath) {
+			t.Fatalf("closed workspace lost its filesystem error: %v", err)
+		}
+	}
+}
+
 func TestSymlinkCannotEscapeWorkspace(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("symlink permission requirements on Windows")
