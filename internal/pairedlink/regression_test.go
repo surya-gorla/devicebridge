@@ -186,7 +186,7 @@ func TestDeviceListingOrManagementCannotGrantFileWorkspace(t *testing.T) {
 				"synthetic-authenticated-account-test-token",
 				fakeOwnerAuth{owner: f.device.Owner, scopes: tc.scopes},
 				pairing.TokenRequirements{
-					Issuer: "https://fake-idp.invalid",
+					Issuer:   "https://fake-idp.invalid",
 					Audience: "devicebridge:paired-test",
 				}, time.Now())
 			if err != nil {
