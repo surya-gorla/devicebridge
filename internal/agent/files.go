@@ -65,7 +65,7 @@ func (f *Files) ReadFile(name string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	file, err := f.root.Open(path)
+	file, err := openEntry(f.root, path)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +103,7 @@ func (f *Files) ListDir(name string) ([]Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	d, err := f.root.Open(path)
+	d, err := openEntry(f.root, path)
 	if err != nil {
 		return nil, err
 	}
