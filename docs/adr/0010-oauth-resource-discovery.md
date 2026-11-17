@@ -30,17 +30,49 @@ A later challenge may request `files:read` or `devices:manage` only if separatel
 
 These URLs are examples, not deployed VantageWave endpoints.
 
-## Evidence and required gates
+## Verified test evidence and acceptance boundaries (2026-11-17)
 
-After correcting the endpoint path binding, the exact committed source blobs of the isolated, dependency-free Go helper on Linux AMD64 were formatted with Go 1.23 and passed `go test -race -count=3 ./oauthmeta` and `go vet ./oauthmeta`. After splitting basic and step-up scopes, the **exact current GitHub source blobs** (`metadata.go=972a3f4e45074f543350b1ddbac200dc992fd1a3` and `metadata_test.go=3005956f817267f9112215eebfcef5e5286ee67e`) were reproduced byte-for-byte in isolated Go 1.23.2 Linux, then passed `go test -race -count=3 ./oauthmeta`, `go vet ./oauthmeta` and `gofmt -l` (clean). Coverage is now **93.0%** of statements on this isolated package. This preflight does **not** establish compatibility with the repository's Go 1.25 requirement or a passing full-repository test suite. Windows Go/Rust tests remain blocked by Smart App Control, and WSL failed to initialize on the connected Windows host.
+The isolated standard-library Go helper has negative tests for malformed
+HTTPS resource IDs, encoded separators or ambiguous URL paths, spoofed
+issuer URLs, duplicate/basic/step-up scopes, header-injection attempts,
+incorrect methods and paths, unwanted scope escalation, and mutated
+configuration slices. A path-based resource exposes RFC 9728 metadata at
+its corresponding path-specific well-known endpoint; both root and path
+variants are tested. It issues a `401 Bearer` challenge **only** for
+explicitly configured scopes and never authorizes a user.
 
-Important: both `/.well-known/oauth-protected-resource/mcp` and the root `/.well-known/oauth-protected-resource` forms can be valid when they describe the **corresponding resource identifier**. This helper exposes the path-specific form for a path-scoped MCP endpoint and retains a root form only for a root-scoped resource. It does not yet allow arbitrary URL path syntax, query components or per-tenant dynamic resources.
+The exact code was included in the current five-PR combined temporary
+worktree and actually tested inside official Linux **Go 1.25.14** running
+in Docker on the owner-approved Windows PC:
 
-Before merge: reproduce on an authorized Go 1.25+ environment, run `go test -race ./...`, `go vet ./...`, inspect diff, and evaluate RFC 9728 compliance. The branch must remain DRAFT until these gates pass.
+- `go test -race -count=1 ./...`: **PASS**.
+- `go vet ./...`: **PASS**.
+- `go test -race -count=10 ./internal/pairedlink ./internal/pairing
+  ./internal/opauth ./internal/resourceauth ./internal/oauthmeta
+  ./internal/opcontract`: **PASS**.
+- `gofmt -l`: **clean** for this helper.
+- Earlier isolated Go 1.23.2 run reported **93.0% statement coverage**;
+  do not confuse historical coverage with production validation.
 
-Before wiring into the real MCP endpoint: implement and test a real resource-server token validator, trusted IdP integration, Authorization Code + PKCE and resource/audience binding, OAuth client registration/discovery, scopes per tool, appropriate tool-level `securitySchemes` and MCP authentication errors, account state and revocation, cross-tenant negative tests, and human device consent.
+Those checks were in a non-Mac, network-disabled Linux environment with
+read-only source and resource limits. They establish correct isolated
+test behavior and safe integration with the current Go tree. They **do not
+prove OAuth interoperability with a real IdP or ChatGPT**, even though
+the helper accepts synthetic metadata requests.
 
-Draft PR #33 is separate, unmerged and untested; this helper is not dependent on it. No paid infrastructure, public route or real customer file access is authorized.
+## Production integration remains prohibited
+
+Before this helper is used for a live MCP resource server, the project
+must independently implement and test actual access-token verification and
+trusted issuer mapping, Authorization Code with PKCE, exact audience/resource
+binding, browser client registration/discovery, per-tool required scopes,
+correct SDK-level authentication errors/security metadata, account status
+and revocation, cross-tenant negative tests, and user-attended per-device
+consent. No real customer files, cloud endpoint, paid tier or deployment
+is authorized by merging this isolated source.
+
+This helper remains a **discovery/challenge primitive**. It is intentionally
+not an authentication middleware or access-control decision.
 
 ## References
 
