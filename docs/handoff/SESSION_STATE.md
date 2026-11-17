@@ -1,79 +1,67 @@
-# DeviceBridge — full work-session handoff (Mac to Windows)
+# DeviceBridge — current handoff
 
-**Recorded:** 2026-11-14.
-**Repository:** private `surya-gorla/devicebridge`.
-**Working branch:** `development`; `main` remains a release-only branch.
-**Source revision before handoff evidence capture:** `3c191e4cd0589512195323b4880945e6021f5821`.
-**Mac code at capture:** clean and synchronized with `origin/development`;
-`git log --branches --not --remotes` showed no unpushed local-only commits.
+**Updated:** 18 November 2026, Asia/Kolkata. **Status:** implemented and reviewed local components, a maintained-provider protocol pass and private Windows preparation; no customer-ready remote service or verified revenue.
 
-## What was implemented and verified
+## Start here
 
-| Area | Tracked work | Verified outcome | NOT verified |
-|---|---|---|---|
-| MCP transport | PR #11 | Go/Rust agree on 39 targeted legacy-MCP validation/security cases | Full 2026-07-28 modern MCP |
-| Resource runner | PR #12 | Reproducible Linux ARM64 capped 256/512MiB profiles, 0 errors in initial tests | Long soak/production peak capacity |
-| High-rate loader | PR #13 | 20,000/20,000 synthetic `tools/list` operations at requested 2,000 RPS for each capped language run | Customer machine requests |
-| Financial model | PR #14 | Seven tests, explicit unknown network and production-rated RPS inputs; $2 top-ups are scenarios | Actual profitability/merchant pricing |
-| Go broker | PR #15 | Synthetic WebSocket 100 active / 500 idle, bounded protocol, local-only | Production device pairing or execution |
-| Rust broker | PR #16 | Go simulator interoperates with Rust; 500 idle sockets under identical hard caps | Production connection density on Agent37 |
-| Security | PR #19 | OAuth/user/device trust separation decision and threat model recorded | Implemented OAuth or security certification |
+Read [founder intent](../product/FOUNDER_INTENT.md), [AGENTS.md](../../AGENTS.md), the [final source and validation record](../release/VALIDATION_2026-11-18.md), [launch acceptance](../commercial/LAUNCH_ACCEPTANCE_2026-11-18.md) and [first-payment packet](../commercial/FIRST_PAYMENT.md). The validation record supplies the final published source pins and executed commands; this handoff explains their scope and the remaining dependencies.
 
-Earlier Go agent, Rust gateway, initial benchmark research, issue tracking
-and archived reports are already retained in the same Git history.
+Near-term income must come from DeviceBridge. A reusable DeviceBridge-specific setup/integration can qualify; the initial paid workflow, buyer, price and permanent permission model remain unconfirmed. Read/list is an implemented milestone, not a permanent product ceiling. Broad host access remains a product option subject to a reviewed permission change; no such expansion is enabled here. GUI follows the initial release. The Mac remains unavailable, and Windows protections must remain intact.
 
-**Selected measured facts:** Docker Desktop Linux ARM64 0.5 vCPU/256MiB
-static MCP test: both languages completed 20,000/20,000 requests within
-approximately ten seconds at 2,000 requested RPS; no reported errors,
-drops or OOM. Synthetic WebSocket broker tests: each Go/Rust broker held
-500 *idle* simulated sessions under 1 vCPU/512MiB for 15 seconds with no
-reported failures or OOM. These are **one-run local screening numbers**,
-not sustained Agent37 throughput. The detailed reports and raw evidence
-are in `benchmarks/reports/` and `benchmarks/evidence/`.
+## Published repository snapshot and persistence
 
-## Missing from Git before this migration
+The following is the **recorded 18 November publication snapshot**, not a promise that a remote branch or PR will never advance. Use the [final validation record](../release/VALIDATION_2026-11-18.md) and linked GitHub records for subsequent head/tree and review results. A candidate document or passing component does not imply that its whole branch is merged or released.
 
-Exactly **72 files** under the previously ignored
-`benchmarks/reports/raw/` and **41 relevant temporary text files**
-under `/tmp/devicebridge-*` and `/tmp/db-*`. They are now copied,
-sanitized, checksummed and preserved under:
-`benchmarks/evidence/mac-2026-11-14/`.
+| Record | Published observation / interpretation |
+| --- | --- |
+| `development` | Recorded head `1f75d2d`, tree `a02b606`. [Source snapshot](https://github.com/surya-gorla/devicebridge/tree/1f75d2d). |
+| Focused merged work | [#52](https://github.com/surya-gorla/devicebridge/pull/52), [#53](https://github.com/surya-gorla/devicebridge/pull/53), [#55](https://github.com/surya-gorla/devicebridge/pull/55) and [#57](https://github.com/surya-gorla/devicebridge/pull/57) are merged in the recorded snapshot. The old handoff's claim that #52/#53 were unmerged drafts is obsolete. |
+| Windows protected-key review | [#56](https://github.com/surya-gorla/devicebridge/pull/56) is recorded as a draft. Portable/cross-compile evidence does not satisfy native Windows acceptance. |
+| Provider, owner CLI, transport and release integration | [#58](https://github.com/surya-gorla/devicebridge/pull/58) is the publication/review record. Its final published head and verification state belong in [VALIDATION_2026-11-18.md](../release/VALIDATION_2026-11-18.md); do not infer them from a transient “pending” label in a handoff. |
 
-This includes successful and failed benchmark runs, negative test output,
-resource samples, build logs, experimental Dockerfile configurations,
-synthetic fixture and toolchain-install diagnostics. Original source files
-remain unmodified on the Mac. Mac-only compiled binaries and downloaded
-compiler caches are intentionally excluded because they are rebuildable.
+The TLS component was committed as `bc9b80a` and integrated as `f7824ba`; it is described in [ADR-0019](../adr/0019-loopback-enrolled-device-tls.md). The earlier two-binary private artifact was built from `25d360c` on Go 1.25.14. Its hashes remain historical evidence for that exact source/toolchain; the supported Go 1.27.4 run and any later candidate pins must be read from the final validation record, not substituted into that old result.
 
-Read the evidence folder README and
-`docs/handoff/WINDOWS_MIGRATION.md` before moving machines.
+**Private source transfer boundary:** automatic approval review rejected a private Git bundle transfer to Windows because that payload's sensitive-source transfer was not specifically authorized. The exact partial transfer file was removed; the bundle was not decoded or imported, and no push used it. No workaround was attempted. Persistence uses the authorized project's normal GitHub connector. The sanitized [native observation](../../experiments/launch/2026-11-18/native-windows.json) records rejection, cleanup and this alternative; it contains no private payload or personal path.
 
-## Security and product state
+## What is implemented and what the evidence proves
 
-- Experimental only; no paid/cloud Agent37 deployment performed.
-- MCP endpoints and device brokers bind to localhost.
-- Brokers share an ephemeral *synthetic test* credential; not usable as
-  a production authorization system.
-- Actual connected user-computer operation, OAuth, signed pairing,
-  revocation, quota settlement and durable idempotent jobs are not built.
-- Do not expose this code publicly as an unrestricted remote computer tool.
-- Do not claim verified ChatGPT/Claude plugin marketplace acceptance.
-- Do not choose Go vs Rust based only on sampled idle-socket memory.
-- The finance model includes a hypothesized 4,000-free-operations plan
-  and a $2/10k top-up; those are **not** published prices or audited profit.
+| Area | Current evidence and limit |
+| --- | --- |
+| Maintained provider through enrolled-device MCP | **PASS: 23 checks** at `2026-11-17T21:48:22Z`, using `oidc-provider 9.15.0`, `openid-client 6.9.0` and a race-enabled Go **1.27.4** probe in Linux. Identity/MCP use verified loopback HTTPS; the enrolled disposable fixture uses verified loopback WSS with its Ed25519 device proof and a separate one-use owner permission. [Result](../../experiments/identity/oidc-provider/result.json), [method/limits](../../experiments/identity/oidc-provider/README.md). |
+| Actual authentication boundary | Code/S256 PKCE, resource binding, consent, token introspection and revocation are exercised against the maintained provider. The built-in development login still selects a disposable identity; trusted tenant/human claims are fixture configuration. The token is manually handed to the official MCP client's bearer transport. Real credentials/MFA/tenant policy, production consent/registration and real ChatGPT/Claude account linking remain unproven. [Provider limits](../../experiments/identity/oidc-provider/README.md#limits-that-remain). |
+| Provider compatibility | The actual provider JWT verifies cryptographically, but this provider rejects JWT access-token introspection/revocation. Required live JWT checks therefore deny it. The explicitly configured opaque-token path passes; there is no automatic fallback. Online introspection occurs per incoming request and does not continuously cancel an already executing operation after later account revocation. [Compatibility finding](../../experiments/identity/oidc-provider/README.md#the-compatibility-finding), [review](../../experiments/identity/oidc-provider/review.md). |
+| Device and operation authorization | Fresh account/scope checks, enrolled-key connection proof, device revocation and separate one-use owner-signed read/list permissions remain distinct. Expired signed account tokens are tested not to send a queued device frame. No broker receives the reusable owner private key. [MCP boundary](../adr/0017-authenticated-device-mcp.md), [protected signer integration](../adr/0018-windows-key-custody.md). |
+| Durable outcomes and live storage loss | Bounded operation records preserve request identity and conservative completed/failed/unknown outcomes. Racing duplicates cannot reexecute; recovery returns metadata rather than granting content replay. Enrollment/replay/operation stores detect specified pathname/storage failures and remain failed after pathname restoration. They do not prove arbitrary in-place tamper resistance, physical power-loss safety or protection against restoring an older valid database. [Operation semantics](../adr/0016-durable-operations.md), [MCP integration](../adr/0017-authenticated-device-mcp.md). |
+| Protected Windows keys and owner CLI | Current-user DPAPI, purpose-bound separate device/owner identities, explicit initialization, pinned existing-state opens and opaque signing handles are implemented. `devicectl` provides init/public/doctor and explicit human-confirmed or explicitly acknowledged **fixture** approval. It does not perform account login, silently enroll, export private keys or execute approved work. DPAPI does not protect against same-user malware/administrators or establish TPM custody. [Custody](../adr/0018-windows-key-custody.md), [CLI](../mvp/windows-protected-owner-cli.md). |
+| Device TLS | The explicit WSS path validates the configured literal-loopback authority and certificate/IP SAN without insecure verification, ambient proxies or redirects. Independent device proof and owner permission remain required. Negative transport/authority tests pass. Public TLS deployment, renewal/trust distribution, proxy behavior, reconnect/backoff and installed-agent lifecycle remain separate work. [ADR-0019 and executed commands](../adr/0019-loopback-enrolled-device-tls.md). |
+| Private artifact tooling | Exact-source offline cross-builds, bounded manifests/notices, digest/PE checks and temporary staging/rollback preparation are implemented. The two packaged binaries are the **local** `device-agent` preview and `devicectl`; no broker or installed remote service is included. Unsigned reproducibility and real tamper/customer-release denials were observed for the recorded candidate. The native Authenticode verifier has not executed successfully on Windows. `customer_release_authorized` remains false. [Workflow](../release/PRIVATE_WINDOWS_CANDIDATES.md), [historical artifact result](../release/verification-2026-11-18.json), [final validation](../release/VALIDATION_2026-11-18.md). |
 
-## Next engineering handoff
+The final validation record distinguishes full-suite execution, targeted checks, cross-compilation and native results. Older package counts, Go 1.25.14 timings, synthetic throughput and historical Rust/Mac results are not measurements of the final Go 1.27.4 candidate or production capacity. No arbitrary shell, writes or GUI execution was added.
 
-1. [Issue #17](https://github.com/surya-gorla/devicebridge/issues/17):
-   modern MCP SDK-based protocol and real AI-client interoperability.
-2. [Issue #18](https://github.com/surya-gorla/devicebridge/issues/18):
-   resource-server OAuth, device identity and separation of trust.
-3. [Issue #2](https://github.com/surya-gorla/devicebridge/issues/2):
-   secure pairing and local permission enforcement.
-4. [Issue #8](https://github.com/surya-gorla/devicebridge/issues/8):
-   Agent37 Linux/amd64 load and memory qualification (requires provider
-   authorization and an explicit spending ceiling).
+## Native Windows and distribution remain blocked
 
-The next host is Windows. Rebuild Go/Rust there, run integrity and tests,
-then use WSL2 + Docker for Linux resource comparison. Historical Mac
-ARM64 results are preserved as data, not a performance-equivalence claim.
+The authorized Windows host reports **Go 1.27.4 windows/amd64**. At custody candidate `ebe7fdd622dcde8c5a8de95cd745abf03d04c4d2`, Application Control blocked `compile.exe` before `go test -run ^TestWindows ./internal/keycustody` could execute a package. No security control was bypassed or changed. A Linux Docker server, a Windows cross-build or the newer compile-only `TestWindowsProtectedHandlesEnrollAndAuthorizeTLSFixture` does not turn this into a native pass. [Native observation](../../experiments/launch/2026-11-18/native-windows.json), [TLS test boundary](../adr/0019-loopback-enrolled-device-tls.md).
+
+The inspected `CurrentUser\My` store contained **0 currently valid code-signing certificates with private keys**; this says nothing about uninspected external signing services. Native DPAPI/ACL/reparse/sharing/restart acceptance, actual publisher signing/timestamp verification, signed installation/update/rollback and the DeviceBridge distribution-license decision remain open. No signing certificate, paid signing service or customer installation was created. [Release prerequisites](../release/PRIVATE_WINDOWS_CANDIDATES.md).
+
+## Concrete remaining dependency path
+
+The next step is to supply the missing evidence for a named workflow, not to attach a readiness percentage to passing components. [Launch acceptance](../commercial/LAUNCH_ACCEPTANCE_2026-11-18.md#2-smallest-concrete-acceptance-run) defines the exact operation, denial, recovery and handover criteria.
+
+| Work and responsible party | Required dependency | Completion evidence |
+| --- | --- | --- |
+| Engineering/reviewer: preserve the integrated source and verification | Published GitHub head/tree plus the supported toolchain and reviewed source | Final command/results record, focused negative tests and independent review resolutions tied to the exact candidate. Do not silently reset authorization state to pass a run. |
+| Windows policy owner/toolchain administrator: establish native execution | An execution/build route approved by the existing policy, with protections intact | The native custody, CLI and protected-handle WSS tests actually execute; failure/skip and host/toolchain versions are recorded. An OS denial remains a blocker. |
+| Founder/publisher/signing operator: establish supported distribution | Actual publisher identity, approved certificate/service access, distribution terms and any authorized budget | Real native signature/timestamp verification; supported install/update/rollback preserves private keys, revocations, used grants and operation history. Temporary staging alone is insufficient. |
+| Provider administrator and intended client account holder: prove human/tenant authority | Real credentials, required MFA/tenant/resource/redirect/consent policy and supported client capability | Actual policy-backed login and client linking, denial cases and protected provider credentials. Development login and direct bearer injection cannot stand in for this evidence. |
+| Engineering and authorized Windows owner: complete the selected remote workflow | Reviewed runtime/TLS lifecycle, protected identity/enrollment and the preceding native/client gates | Real client → authenticated enrolled Windows device → explicitly approved bounded result, plus expiry/revocation, restart/offline/reconnect, duplicate/unknown-outcome and privacy-safe support checks. No public or customer rollout is implied by the fixture. |
+| Founder, interested buyer and support owner: establish usefulness and economics | Specifically authorized discovery, a valuable unmet task, purchase authority, actual delivery/support effort and spending cap | Buyer-agreed acceptance scope and support terms; measured real traffic/manual effort and costs; no invented capacity or margin. A second client is required only if the buyer values and is promised it. |
+| Legal seller/payment recipient: establish a legitimate first payment | Seller/recipient, tax/terms, verified settlement and valid compensation route | Accepted terms and actual receipt records. A deposit or company association does not establish personally spendable founder income. |
+
+The commercial investigation recorded **0 customer contacts, 0 genuine buyer replies, 0 accepted terms, 0 invoices and 0 verified payments** in this session. There is no authorized customer pilot or validated willingness to pay. The [first-payment packet](../commercial/FIRST_PAYMENT.md) contains discovery drafts and proposed 7-day/30-day decision checkpoints; it does not authorize sending them or forecast a payment date. Its price ranges remain hypotheses, and founder personal cash is **UNKNOWN**. An unspent reserve restricts liquidity but is not automatically an expense; distinguish actual external costs, founder labor and settlement.
+
+No Mac access, Windows-security weakening, paid infrastructure, public deployment, autonomous outreach or customer-device rollout occurred in this work. Future activity must follow the specific existing authority and the acceptance gates. The authorized Windows diagnostic attempt and its blocked compilation must not be erased by the earlier handoff's broader claim that no personal-device access occurred.
+
+## Historical records
+
+The [first-payment baseline](../commercial/FIRST_PAYMENT.md) remains `432d1abd98d3b0781602dcb5d4535048f5dca97c`; it records its own research and proposals, not today's implementation status. The [earlier verification report](../../benchmarks/reports/verification-2026-11-18.md) and stored Mac evidence remain historical with their original scope. Reviewing stored artifacts did not authorize or require reconnecting to the Mac. For current native, TLS, provider, release and charging decisions use this handoff and the linked final validation/acceptance records.

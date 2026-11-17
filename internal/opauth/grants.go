@@ -8,6 +8,7 @@
 package opauth
 
 import (
+	"crypto"
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/hex"
@@ -80,10 +81,10 @@ type Claims struct {
 func audience(device string) string { return "devicebridge:synthetic-device:" + device }
 func subject(i Identity) string     { return "tenant/" + i.Tenant + "/owner/" + i.Owner }
 
-// Signer holds an in-memory signing key, and MUST NOT live inside the broker.
+// Signer holds an owner signing handle, and MUST NOT live inside the broker.
 // Only a separately owner-approved process should call Issue.
 type Signer struct {
-	key      ed25519.PrivateKey
+	key      crypto.Signer
 	identity Identity
 }
 
@@ -94,8 +95,21 @@ func NewSigner(private ed25519.PrivateKey, identity Identity) (*Signer, error) {
 	return &Signer{key: append(ed25519.PrivateKey(nil), private...), identity: identity}, nil
 }
 
+// NewSignerWithKey keeps protected owner keys behind a signing handle.
+// The handle belongs to the owner-approval process, never the network broker.
+func NewSignerWithKey(key crypto.Signer, identity Identity) (*Signer, error) {
+	if key == nil || !identity.Valid() {
+		return nil, ErrDenied
+	}
+	public, ok := key.Public().(ed25519.PublicKey)
+	if !ok || len(public) != ed25519.PublicKeySize {
+		return nil, ErrDenied
+	}
+	return &Signer{key: key, identity: identity}, nil
+}
+
 func (s *Signer) Issue(op, filePath string, now time.Time, ttl time.Duration) (string, error) {
-	if !validAction(op, filePath) || ttl < time.Second || ttl > MaxGrantAge || ttl%time.Second != 0 {
+	if s == nil || s.key == nil || !validAction(op, filePath) || ttl < time.Second || ttl > MaxGrantAge || ttl%time.Second != 0 {
 		return "", ErrDenied
 	}
 	now = now.UTC().Truncate(time.Second)

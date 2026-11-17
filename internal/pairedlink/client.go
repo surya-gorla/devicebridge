@@ -2,14 +2,13 @@ package pairedlink
 
 import (
 	"context"
+	"crypto"
 	"crypto/ed25519"
 	"encoding/base64"
 	"errors"
 	"net"
 	"net/http"
-	"net/netip"
 	"net/url"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -40,31 +39,26 @@ func validSyntheticEndpoint(raw string) bool {
 		u.Opaque == "" && u.String() == raw
 }
 
-func literalLoopbackAuthority(authority string) bool {
-	host, port, err := net.SplitHostPort(authority)
-	if err != nil {
-		return false
-	}
-	ip, err := netip.ParseAddr(host)
-	number, portErr := strconv.Atoi(port)
-	return err == nil && ip.IsLoopback() && ip.Zone() == "" && !ip.Is4In6() &&
-		ip.String() == host && portErr == nil && number > 0 && number <= 65535 &&
-		strconv.Itoa(number) == port && net.JoinHostPort(host, port) == authority
-}
-
 // Connect proves ownership of one enrolled private key on the SAME outbound
 // WebSocket. It has NO fallback to shared dev tokens or unknown servers.
-// Production will need TLS and OS-protected device keys instead of this lab.
+// This API is the explicit plaintext loopback lab. Use ConnectTLSWithKey for
+// the verified TLS fixture path; neither API authorizes public deployment.
 func Connect(ctx context.Context, endpoint, deviceID string, private ed25519.PrivateKey) (*ClientSession, error) {
-	if ctx == nil || !validSyntheticEndpoint(endpoint) || len(deviceID) != 36 ||
-		!strings.HasPrefix(deviceID, "dev_") || len(private) != ed25519.PrivateKeySize {
+	if len(private) != ed25519.PrivateKeySize {
+		return nil, errors.New("valid device signing key required")
+	}
+	return ConnectWithKey(ctx, endpoint, deviceID, private)
+}
+
+// ConnectWithKey keeps a protected device private key behind its signing
+// handle. The same loopback-only transport boundary applies as Connect.
+func ConnectWithKey(ctx context.Context, endpoint, deviceID string, key crypto.Signer) (*ClientSession, error) {
+	if !validSyntheticEndpoint(endpoint) {
 		return nil, errors.New("synthetic loopback enrolled device parameters required")
 	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	// Keep the entire connection local: no DNS, ambient HTTP/proxy hooks or
-	// redirects choosing another server after the initial endpoint check.
+	// The legacy fixture is local for the entire connection, not just its
+	// initial URL. Numeric loopback avoids DNS; a dedicated transport avoids
+	// ambient proxy/client hooks; redirects cannot choose another server.
 	transport := &http.Transport{
 		Proxy: nil,
 		DialContext: (&net.Dialer{
@@ -77,12 +71,27 @@ func Connect(ctx context.Context, endpoint, deviceID string, private ed25519.Pri
 	client := &http.Client{Transport: transport, Timeout: 0,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	defer client.CloseIdleConnections()
-	// Bound only upgrade/proof setup. The returned socket and later operations
-	// do not inherit a total HTTP response timeout or this child context.
-	ctx, cancel := context.WithTimeout(ctx, HandshakeTimeout)
-	defer cancel()
+	return connectWithKey(ctx, endpoint, deviceID, key, client)
+}
+
+// Both transport modes use this one enrollment proof. Transport encryption
+// never substitutes for the enrolled key or one-use operation permissions.
+func connectWithKey(ctx context.Context, endpoint, deviceID string, key crypto.Signer, client *http.Client) (*ClientSession, error) {
+	if ctx == nil || len(deviceID) != 36 ||
+		!strings.HasPrefix(deviceID, "dev_") || key == nil {
+		return nil, errors.New("synthetic loopback enrolled device parameters required")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	public, ok := key.Public().(ed25519.PublicKey)
+	if !ok || len(public) != ed25519.PublicKeySize {
+		return nil, errors.New("valid device signing key required")
+	}
 	headers := http.Header{}
 	headers.Set("X-Device-ID", deviceID)
+	ctx, cancel := context.WithTimeout(ctx, HandshakeTimeout)
+	defer cancel()
 	conn, _, err := websocket.Dial(ctx, endpoint, &websocket.DialOptions{
 		HTTPClient: client, HTTPHeader: headers, CompressionMode: websocket.CompressionDisabled,
 	})
@@ -105,7 +114,7 @@ func Connect(ctx context.Context, endpoint, deviceID string, private ed25519.Pri
 		len(challenge.Challenge) != 64 {
 		return nil, errors.New("invalid same-connection challenge")
 	}
-	signature, err := pairing.ConnectionProof(private, deviceID, challenge.Challenge)
+	signature, err := pairing.ConnectionProofWithKey(key, deviceID, challenge.Challenge)
 	if err != nil {
 		return nil, err
 	}

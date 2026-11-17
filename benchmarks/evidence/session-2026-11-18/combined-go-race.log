@@ -1,0 +1,27 @@
+?   	github.com/surya-gorla/devicebridge/cmd/bench-local	[no test files]
+ok  	github.com/surya-gorla/devicebridge/cmd/bench-sustained	3.040s
+?   	github.com/surya-gorla/devicebridge/cmd/broker-conformance	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/broker-go	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/demo-bridge	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/demo-client	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/demo-device	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/demo-owner	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/device-agent	[no test files]
+ok  	github.com/surya-gorla/devicebridge/cmd/device-simulator	1.027s
+ok  	github.com/surya-gorla/devicebridge/cmd/gateway-go	1.015s
+ok  	github.com/surya-gorla/devicebridge/cmd/mcp-local-go	1.020s
+?   	github.com/surya-gorla/devicebridge/cmd/pairing-lab	[no test files]
+ok  	github.com/surya-gorla/devicebridge/internal/agent	1.019s
+ok  	github.com/surya-gorla/devicebridge/internal/broker	1.106s
+ok  	github.com/surya-gorla/devicebridge/internal/demodevice	1.056s
+ok  	github.com/surya-gorla/devicebridge/internal/demoowner	1.036s
+ok  	github.com/surya-gorla/devicebridge/internal/demorpc	1.363s
+ok  	github.com/surya-gorla/devicebridge/internal/gateway	1.045s
+ok  	github.com/surya-gorla/devicebridge/internal/mcplocal	1.197s
+ok  	github.com/surya-gorla/devicebridge/internal/oauthmcp	1.617s
+ok  	github.com/surya-gorla/devicebridge/internal/oauthmeta	3.020s
+ok  	github.com/surya-gorla/devicebridge/internal/opauth	4.285s
+ok  	github.com/surya-gorla/devicebridge/internal/opcontract	2.004s
+ok  	github.com/surya-gorla/devicebridge/internal/pairedlink	5.539s
+ok  	github.com/surya-gorla/devicebridge/internal/pairing	2.196s
+ok  	github.com/surya-gorla/devicebridge/internal/resourceauth	2.438s

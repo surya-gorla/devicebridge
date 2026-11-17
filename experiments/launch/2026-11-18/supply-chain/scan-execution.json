@@ -1,0 +1,48 @@
+{
+  "source_commit": "18bc2496abea46788e606806ad3f343ecbf216e8",
+  "source_tree": "2355459244ccbb7edf6f769c42dd8b54b5b37dbd",
+  "archive_sha256": "32b9b6ed0a870b52271991c24c0a54cdb92a575613f76c56be98224a0cc4a944",
+  "source_files": 351,
+  "go_mod_sha256": "848930c8dd0bcb57955aa1d9078ce3dc73973d11e4959d5a1a03cd5402fa3307",
+  "go_sum_sha256": "bc6f8b41fd5b956f551760ee40a3a1e4756b847fec7f327d07396af38dde8f8c",
+  "started_utc": "2026-11-17T21:57:39.421658+00:00",
+  "finished_utc": "2026-11-17T21:57:43.469336+00:00",
+  "elapsed_seconds": 4.158,
+  "exit_code": 0,
+  "timed_out": false,
+  "timeout_seconds": 240,
+  "source_unchanged": true,
+  "database_unchanged": true,
+  "command": [
+    "govulncheck",
+    "-db=file:///<OFFLINE_PUBLIC_DATABASE>",
+    "-format=json",
+    "-mode=source",
+    "-scan=symbol",
+    "./..."
+  ],
+  "host": {
+    "os": "linux",
+    "arch": "amd64"
+  },
+  "profile": {
+    "goos": "windows",
+    "goarch": "amd64",
+    "goamd64": "v1",
+    "cgo_enabled": false,
+    "go_version": "go1.27.4",
+    "tests_included": false
+  },
+  "limits": {
+    "gomaxprocs": 2,
+    "gomemlimit": "512MiB"
+  },
+  "cached_module_verification": "all modules verified",
+  "database_access": "local file:// source; no HTTP fallback in reviewed scanner client",
+  "module_network": "GOPROXY=off GOSUMDB=off GOVCS=*:off GOTOOLCHAIN=local",
+  "telemetry": "off in separate tool configuration",
+  "stdout_sha256": "ec6aedf620255d6d4ba4f95c8cbb09b26ffc0dcf662a5a9befbec08e9596775b",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "customer_release_authorized": false,
+  "native_windows_execution": false
+}

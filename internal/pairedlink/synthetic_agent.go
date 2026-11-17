@@ -2,6 +2,7 @@ package pairedlink
 
 import (
 	"context"
+	"crypto"
 	"crypto/ed25519"
 	"errors"
 	"sync"
@@ -27,6 +28,17 @@ func RunSyntheticDevice(
 	endpoint, deviceID, fixture, tenant, owner string,
 	deviceKey ed25519.PrivateKey, verifier *opauth.Verifier,
 ) error {
+	return RunSyntheticDeviceWithKey(ctx, endpoint, deviceID, fixture, tenant, owner, deviceKey, verifier)
+}
+
+// RunSyntheticDeviceWithKey accepts an OS-protected device signing handle.
+// It retains the disposable-fixture and loopback boundaries; key custody does
+// not itself authorize deployment or access to a person's working files.
+func RunSyntheticDeviceWithKey(
+	ctx context.Context,
+	endpoint, deviceID, fixture, tenant, owner string,
+	deviceKey crypto.Signer, verifier *opauth.Verifier,
+) error {
 	return runSyntheticDeviceWithHeartbeat(ctx, endpoint, deviceID, fixture,
 		tenant, owner, deviceKey, verifier, syntheticHeartbeatInterval)
 }
@@ -37,7 +49,20 @@ func RunSyntheticDevice(
 func runSyntheticDeviceWithHeartbeat(
 	ctx context.Context,
 	endpoint, deviceID, fixture, tenant, owner string,
-	deviceKey ed25519.PrivateKey, verifier *opauth.Verifier, interval time.Duration,
+	deviceKey crypto.Signer, verifier *opauth.Verifier, interval time.Duration,
+) error {
+	return runSyntheticDevice(ctx, deviceID, fixture, tenant, owner, verifier, interval,
+		func(ctx context.Context) (*ClientSession, error) {
+			return ConnectWithKey(ctx, endpoint, deviceID, deviceKey)
+		})
+}
+
+// runSyntheticDevice retains one executor and permission path for ws and wss.
+// Its connector is selected only by trusted construction, never a wire frame.
+func runSyntheticDevice(
+	ctx context.Context, deviceID, fixture, tenant, owner string,
+	verifier *opauth.Verifier, interval time.Duration,
+	connect func(context.Context) (*ClientSession, error),
 ) error {
 	if interval <= 0 || interval > time.Minute {
 		return errors.New("synthetic heartbeat interval is invalid")
@@ -54,7 +79,7 @@ func runSyntheticDeviceWithHeartbeat(
 		return err
 	}
 	defer files.Close()
-	session, err := Connect(ctx, endpoint, deviceID, deviceKey)
+	session, err := connect(ctx)
 	if err != nil {
 		return err
 	}

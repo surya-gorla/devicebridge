@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "status": "completed_no_known_findings_for_selected_profile",
+  "source_commit": "18bc2496abea46788e606806ad3f343ecbf216e8",
+  "source_tree": "2355459244ccbb7edf6f769c42dd8b54b5b37dbd",
+  "source_archive_sha256": "32b9b6ed0a870b52271991c24c0a54cdb92a575613f76c56be98224a0cc4a944",
+  "go_version": "go1.27.4",
+  "scanner_version": "v1.10.0",
+  "database_modified": "2026-11-11T02:51:11Z",
+  "database_archive_sha256": "56f8295678af6a16ca6ed2ab675efe05613555e16f413407abd0fd19611f9cb1",
+  "database_access": "offline file://; generic complete public snapshot obtained independently of repository metadata",
+  "profile": {
+    "goos": "windows",
+    "goarch": "amd64",
+    "goamd64": "v1",
+    "cgo_enabled": false,
+    "go_version": "go1.27.4",
+    "tests_included": false
+  },
+  "host": {
+    "os": "linux",
+    "arch": "amd64"
+  },
+  "root_package_count": 32,
+  "external_module_count": 13,
+  "sbom_module_records_including_project_and_stdlib": 15,
+  "parsed_record_counts": {
+    "config": 1,
+    "SBOM": 1,
+    "progress": 2,
+    "osv": 198,
+    "finding": 0
+  },
+  "distinct_osv_metadata_ids": 191,
+  "findings_by_level": {
+    "module": 0,
+    "package": 0,
+    "symbol": 0
+  },
+  "applicable_vulnerability_ids": [],
+  "source_symbol_reachability_findings": 0,
+  "runtime_reachability_observed": false,
+  "runtime_reachability_result": null,
+  "raw_json_exit_code_is_clean_evidence_by_itself": false,
+  "interpretation": "Complete source/symbol-mode JSON contains no finding records at any level; official text conversion of the same stream also reports no vulnerabilities. OSV metadata records are not findings.",
+  "text_conversion_exit_code": 0,
+  "new_source_analysis_during_conversion": false,
+  "started_utc": "2026-11-17T21:57:39.421658+00:00",
+  "finished_utc": "2026-11-17T21:57:43.469336+00:00",
+  "elapsed_seconds": 4.158,
+  "source_unchanged": true,
+  "database_unchanged": true,
+  "stderr_empty": true,
+  "limitations": [
+    "Static analysis for this Go/build profile and public database snapshot; not a proof that the software has no vulnerabilities.",
+    "No program or test runtime execution; native Windows, DPAPI/ACL, installation and signing acceptance remain unproven.",
+    "Tests excluded; other OS/architecture/CGO/build-tag profiles and binary-mode analysis were not run.",
+    "Reflection and unsafe may hide calls; interface/function-pointer analysis can over-report.",
+    "Known dependency/standard-library report matching does not establish the safety of custom authorization logic or unpublished issues.",
+    "The earlier online source-scan attempt was blocked while polling; prior network activity was not established. The final scan used a local database and no online retry."
+  ],
+  "customer_release_authorized": false,
+  "symbol_findings_are_static_callgraph_candidates": true
+}

@@ -1,0 +1,54 @@
+Fetching vulnerabilities from the database...
+
+Checking the code against the vulnerabilities...
+
+The package pattern matched the following 32 root packages:
+  github.com/surya-gorla/devicebridge/cmd/bench-local
+  github.com/surya-gorla/devicebridge/cmd/bench-sustained
+  github.com/surya-gorla/devicebridge/cmd/broker-conformance
+  github.com/surya-gorla/devicebridge/internal/broker
+  github.com/surya-gorla/devicebridge/cmd/broker-go
+  github.com/surya-gorla/devicebridge/internal/agent
+  github.com/surya-gorla/devicebridge/internal/mcplocal
+  github.com/surya-gorla/devicebridge/internal/demorpc
+  github.com/surya-gorla/devicebridge/cmd/demo-bridge
+  github.com/surya-gorla/devicebridge/internal/opauth
+  github.com/surya-gorla/devicebridge/internal/demodevice
+  github.com/surya-gorla/devicebridge/internal/demoowner
+  github.com/surya-gorla/devicebridge/cmd/demo-client
+  github.com/surya-gorla/devicebridge/cmd/demo-device
+  github.com/surya-gorla/devicebridge/cmd/demo-owner
+  github.com/surya-gorla/devicebridge/cmd/device-agent
+  github.com/surya-gorla/devicebridge/cmd/device-simulator
+  github.com/surya-gorla/devicebridge/internal/keycustody
+  github.com/surya-gorla/devicebridge/cmd/devicectl
+  github.com/surya-gorla/devicebridge/internal/gateway
+  github.com/surya-gorla/devicebridge/cmd/gateway-go
+  github.com/surya-gorla/devicebridge/cmd/mcp-local-go
+  github.com/surya-gorla/devicebridge/internal/pairing
+  github.com/surya-gorla/devicebridge/cmd/pairing-lab
+  github.com/surya-gorla/devicebridge/internal/oauthmeta
+  github.com/surya-gorla/devicebridge/internal/opcontract
+  github.com/surya-gorla/devicebridge/internal/operationlog
+  github.com/surya-gorla/devicebridge/internal/pairedlink
+  github.com/surya-gorla/devicebridge/internal/resourceauth
+  github.com/surya-gorla/devicebridge/internal/devicemcp
+  github.com/surya-gorla/devicebridge/experiments/identity/oidc-provider/bridgeprobe
+  github.com/surya-gorla/devicebridge/internal/oauthmcp
+Govulncheck scanned the following 14 modules and the go1.27.4 standard library:
+  github.com/surya-gorla/devicebridge
+  github.com/MicahParks/jwkset@v0.11.4
+  github.com/coder/websocket@v1.8.15
+  github.com/golang-jwt/jwt/v5@v5.3.1
+  github.com/google/jsonschema-go@v0.4.3
+  github.com/modelcontextprotocol/go-sdk@v1.8.0
+  github.com/segmentio/asm@v1.1.3
+  github.com/segmentio/encoding@v0.5.4
+  github.com/yosida95/uritemplate/v3@v3.0.2
+  go.etcd.io/bbolt@v1.5.0
+  golang.org/x/oauth2@v0.35.0
+  golang.org/x/sync@v0.20.0
+  golang.org/x/sys@v0.45.0
+  golang.org/x/time@v0.15.0
+
+No vulnerabilities found.

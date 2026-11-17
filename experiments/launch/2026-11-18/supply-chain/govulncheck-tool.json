@@ -1,0 +1,47 @@
+{
+  "version": "v1.10.0",
+  "source_commit": "ef4cb2f7cae47fe3e21fc596455f694951867b29",
+  "source_url": "https://go.googlesource.com/vuln/+/ef4cb2f7cae47fe3e21fc596455f694951867b29",
+  "module_sum": "h1:W/Im35AGknunDiqBysVe9VoMfaeTJE7lptrD+1s//aE=",
+  "go_mod_sum": "h1:kNpckBWtSQiR+USd0ZgdhJCCWf/ZXOl1+n3Wybcj8eE=",
+  "go_version": "go1.27.4",
+  "license": "BSD-3-Clause",
+  "license_sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+  "binary_sha256": "18828af7bb0ca2534bd88184d16c998df0981f0e3942483b6394169ee47d4068",
+  "telemetry_mode": "off",
+  "project_source_modified": false,
+  "module_proxy_url": "https://proxy.golang.org/golang.org/x/vuln/@latest",
+  "module_proxy_release_time": "2026-11-17T20:25:28Z",
+  "download_checksum_database": "sum.golang.org",
+  "module_download_verification": true,
+  "source_minimum_go": "1.26.0",
+  "tool_host": {
+    "os": "linux",
+    "arch": "amd64"
+  },
+  "license_file": "govulncheck-LICENSE.txt",
+  "included_in_customer_bundle": false,
+  "build_dependencies": [
+    {
+      "module": "golang.org/x/mod",
+      "version": "v0.43.0",
+      "sum": "h1:MFuq5J6s35W9D3IjkwyWc9vHh0nENOrt5K8Iof4ofmg="
+    },
+    {
+      "module": "golang.org/x/sync",
+      "version": "v0.25.0",
+      "sum": "h1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs="
+    },
+    {
+      "module": "golang.org/x/telemetry",
+      "version": "v0.0.0-20261116191925-e77a43154acb",
+      "sum": "h1:juaHO1dWannznOvpnfdTIjkqPDBsG9OcdkOBTBlcUCA="
+    },
+    {
+      "module": "golang.org/x/tools",
+      "version": "v0.53.0",
+      "sum": "h1:T3bIVp3zjHG9/aEiFk6BXxFh5/Vcbk7JA5hRq1cG8IU="
+    }
+  ],
+  "tool_build_cgo_enabled": true
+}

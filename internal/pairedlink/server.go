@@ -1,6 +1,7 @@
 // Package pairedlink is an isolated, loopback-only demonstration of binding
 // a registered device's Ed25519 possession proof to the SAME WebSocket.
-// No machine/file operations are exposed by this handler.
+// Read-only fixture operations are relayed only behind independent account,
+// device and one-use owner permission checks.
 //
 // Enrollment is performed separately by the pairing state machine. Neither
 // an AI-client OAuth token nor an old shared device development token is
@@ -56,6 +57,9 @@ type Server struct {
 	// Set only at construction, before any client connects; internal tests
 	// may shorten this to prove heartbeat liveness without a 60-second sleep.
 	idleTimeout time.Duration
+	// Nonempty only for the explicitly configured TLS fixture constructor.
+	// The authority is immutable and never supplied by a device/token.
+	tlsAuthority string
 }
 
 func NewServer(coordinator *pairing.Coordinator) (*Server, error) {
@@ -106,14 +110,14 @@ func (s *Server) disconnect(id string, session *activeSession) {
 	s.mu.Unlock()
 }
 func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
-	// This is NOT a public API. The trust contract explicitly requires
-	// loopback Host and same-origin (or native clients without Origin).
-	if !loopbackHost(r.Host) || !loopbackHost(r.RemoteAddr) ||
-		(r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "http://"+r.Host) {
+	// This remains a loopback fixture even when TLS is explicitly enabled.
+	if !s.allowedTransport(r) {
 		http.Error(w, "loopback-only device lab", http.StatusForbidden)
 		return
 	}
-	if r.URL.Path != "/paired/connect" || r.URL.RawQuery != "" {
+	if r.URL.Path != "/paired/connect" || r.URL.RawQuery != "" || r.URL.ForceQuery ||
+		r.URL.RawPath != "" || r.URL.Fragment != "" || r.URL.RawFragment != "" ||
+		r.URL.Scheme != "" || r.URL.Host != "" || r.URL.Opaque != "" {
 		http.NotFound(w, r)
 		return
 	}

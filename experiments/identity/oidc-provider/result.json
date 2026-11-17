@@ -1,0 +1,126 @@
+{
+  "provider": "oidc-provider@9.15.0",
+  "client": "openid-client@6.9.0",
+  "checked_at": "2026-11-17T21:48:22.237Z",
+  "node": "v24.22.1",
+  "identity_transport": "loopback HTTPS with verified temporary CA",
+  "device_transport": "loopback WSS with verified temporary CA and enrolled-key proof",
+  "login": "provider built-in development interaction; disposable fixture account, no real identity assurance",
+  "cases": {
+    "provider_discovery_tls": {
+      "passed": true
+    },
+    "wrong_state_rejected_by_maintained_client": {
+      "passed": true,
+      "error": "OAUTH_INVALID_RESPONSE"
+    },
+    "authorization_code_s256_resource_and_consent": {
+      "passed": true
+    },
+    "consumed_authorization_code_replay": {
+      "passed": true,
+      "error": "invalid_grant"
+    },
+    "declined_consent_issues_no_code": {
+      "passed": true
+    },
+    "wrong_pkce_verifier": {
+      "passed": true,
+      "error": "invalid_grant"
+    },
+    "wrong_client_for_authorization_code": {
+      "passed": true,
+      "error": "invalid_grant"
+    },
+    "changed_resource_at_token_exchange": {
+      "passed": true,
+      "error": "invalid_target"
+    },
+    "changed_redirect_at_token_exchange": {
+      "passed": true,
+      "error": "invalid_grant"
+    },
+    "unregistered_redirect_rejected_without_redirect": {
+      "passed": true
+    },
+    "unconfigured_resource_rejected": {
+      "passed": true
+    },
+    "opaque_live_introspection_with_configured_human_tenant_claims": {
+      "passed": true,
+      "fields": [
+        "active",
+        "aud",
+        "client_id",
+        "exp",
+        "iat",
+        "iss",
+        "nbf",
+        "principal_type",
+        "scope",
+        "sub",
+        "tenant_id",
+        "token_type"
+      ],
+      "jti_present": false
+    },
+    "unauthorized_introspection_client_gets_inactive": {
+      "passed": true
+    },
+    "wrong_resource_client_secret": {
+      "passed": true,
+      "error": "OAUTH_WWW_AUTHENTICATE_CHALLENGE"
+    },
+    "maintained_provider_issues_rfc9068_shaped_jwt": {
+      "passed": true,
+      "header_fields": [
+        "alg",
+        "kid",
+        "typ"
+      ],
+      "claim_fields": [
+        "aud",
+        "client_id",
+        "exp",
+        "iat",
+        "iss",
+        "jti",
+        "nbf",
+        "principal_type",
+        "scope",
+        "sub",
+        "tenant_id"
+      ]
+    },
+    "jwt_introspection_is_explicitly_unsupported": {
+      "passed": true,
+      "error": "unsupported_token_type"
+    },
+    "jwt_revocation_is_explicitly_unsupported": {
+      "passed": true,
+      "error": "unsupported_token_type"
+    },
+    "existing_go_jwt_verifier_accepts_signature_but_live_jwt_mode_denies": {
+      "passed": true
+    },
+    "opaque_provider_to_guard_mcp_enrolled_fixture_read": {
+      "passed": true
+    },
+    "actual_provider_wrong_resource_denied_by_bridge": {
+      "passed": true
+    },
+    "opaque_token_revocation_changes_live_introspection": {
+      "passed": true
+    },
+    "revoked_provider_token_denied_before_device_permission": {
+      "passed": true
+    },
+    "go_race_probe_exited_cleanly_after_cleanup": {
+      "passed": true,
+      "exit_code": 0
+    }
+  },
+  "bridge": "opaque live provider → shared HTTPS guard → official MCP → verified WSS → enrolled disposable fixture",
+  "go": "go1.27.4",
+  "result": "pass"
+}
