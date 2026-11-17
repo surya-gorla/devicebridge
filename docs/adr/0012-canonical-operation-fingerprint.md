@@ -99,8 +99,32 @@ coverage is 96.6% for `opcontract` and 93.0% for `oauthmeta`. This isolated resu
 using an independent Python SHA-256 framing implementation; negative cases
 are exercised in Go.
 
-**Not yet demonstrated:** full repository Go 1.25+, native Windows Go/Rust
-builds, integrated MCP/ledger state machine, signed grant verification, real
-IdP/client interoperability, cross-device recovery and production billing.
-The branch must remain DRAFT until Go 1.25+ race/vet and security review pass
-in a trusted non-Mac build environment. Do not expose or bill customer data.
+### Full repository validation on approved Windows-hosted Linux (2026-11-17)
+
+Using an official Go **1.25.14 Linux/amd64 Docker image** on the owner's
+approved Windows computer, with no container internet access, read-only source,
+limited CPU/memory and unmodified Windows security settings:
+
+- `go test -race -count=1 ./...`: **PASS** on clean `development` and on
+  a disposable worktree combining the exact five draft branches (#33, #35,
+  this #38, #41 and #45).
+- `go vet ./...`: **PASS** on clean `development` and on the same combined
+  draft worktree.
+- `go test -race -count=10 ./internal/pairedlink ./internal/pairing ./internal/opauth ./internal/resourceauth ./internal/oauthmeta ./internal/opcontract`:
+  **PASS** on the combined worktree, including the full opcontract golden and
+  negative vector tests. A formatting-only refinement to #33/#41 was later
+  matched byte-for-byte against the Linux gofmt output; no opcontract source
+  changed.
+- Go format check: no opcontract formatting violations.
+- The independent Python test suite on the combined tree, including shared
+  fingerprint cross-language vectors, previously passed **28/28** tests.
+
+The Go 1.25+/race/vet and isolated code-review entry gates for this reference
+package are therefore satisfied. This evidence **does not** exercise a
+production IdP, remote file operation, job ledger integration, third-party
+MCP client, signed-grant issuer, or payment processing.
+
+**Not yet demonstrated:** the integrated MCP/ledger state machine, real
+IdP/client interoperability, cross-device recovery, production billing and
+persistent operation reconciliation. This package remains a helper only:
+**do not expose, execute or bill customer data** based on its fingerprint alone.
