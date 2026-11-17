@@ -2,7 +2,7 @@
 
 **Verified date:** 2026-11-17. **Status:** isolated upstream tests + source review, **NOT** full security certification or production readiness.
 **Development base:** 82e97088334cda77a80a24fc157dc95625e0d3a1.
-**Machine:** owner-approved Windows 11 Home ("Surya"), Docker Desktop WSL 2 Linux containers. Owner's Mac not used.
+**Machine:** owner-approved Windows 11 Home, Docker Desktop WSL 2 Linux containers. Owner's Mac not used.
 
 This file strengthens the previous source inventory at docs/competitive/oss-competitor-reuse-inventory-2026-11-17.md. Reuse decisions MUST be backed by executed evidence where reasonably possible, instead of equating public GitHub code, README claims, tests passing, popularity, or permissive licenses with production suitability.
 
@@ -19,7 +19,7 @@ All competitor checkouts were cloned separately, shallow and pinned, into a disp
 **DesktopCommanderMCP selected scripts (all exit 0):**
 - test/test-remote-device-auth-poll.js — terminal login rejection, retryable failures.
 - test/test-remote-backend-trust.js — saved session/backend origin binding.
-- test/test-mqtt-input-validation.js — malformed/foreign/replayed broker messages denied.
+- test/test-mqtt-input-validation.js — malformed, foreign-device and retained MQTT messages rejected.
 - test/test-remote-transport.js — dual delivery, call claiming, result order, presence.
 - test/test-remote-channel-reconnect.js — half-open link and retry with jitter.
 - test/test-remote-device-readiness.js — local child process readiness, failed startup and recovery.
