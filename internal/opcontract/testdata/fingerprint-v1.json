@@ -1,0 +1,324 @@
+[
+  {
+    "name": "valid read",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "notes/info.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "7d530ae2d32a264db7eb469e5fc368ab56ba269f105578a510ef68a68daf7e1d",
+    "denied": false
+  },
+  {
+    "name": "valid list",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "list",
+      "Path": "notes/info.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "20c093baf44de31f13690804cf56ea191977f515048cf957a4fafdb2bdf0f2e0",
+    "denied": false
+  },
+  {
+    "name": "changed tenant",
+    "request": {
+      "Tenant": "tenant-2",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "notes/info.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "ea140b65ba1beea3abcc9e6fbf87fb29b423504e0d7e7dcb0c586a9ab7f9fd27",
+    "denied": false
+  },
+  {
+    "name": "changed owner",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "owner-2",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "notes/info.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "15bc27b41c780a658848eeab5deb17ad41fb17d505b09aeb8149a820bb547cfe",
+    "denied": false
+  },
+  {
+    "name": "changed path",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "notes/other.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "418c0913aa05765bbde8ee8f026856e383c520ad77932d138a2f5a3c73e73913",
+    "denied": false
+  },
+  {
+    "name": "changed device",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_fedcba9876543210fedcba9876543210",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "notes/info.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "ee4652155775d4ff93d33d39874264f82b692bf700061d44d1aa90e8f0509056",
+    "denied": false
+  },
+  {
+    "name": "changed workspace",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_other",
+      "Operation": "read",
+      "Path": "notes/info.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "10f0d7dc1c0703cb237648e0d60c9053d60c864ced5e75038f3c13a8d1f8dd41",
+    "denied": false
+  },
+  {
+    "name": "changed approval",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "notes/info.txt",
+      "Approval": "eyJhbGciOiJFZERTQSJ9.eyJqdGkiOiJuZXcifQ.bmV3c2ln"
+    },
+    "fingerprint": "e52e1772984bb643f3b8bb987c2f7dd4818d0f5991de0a3d494fe48f158df4d7",
+    "denied": false
+  },
+  {
+    "name": "missing approval",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "notes/info.txt",
+      "Approval": ""
+    },
+    "fingerprint": "",
+    "denied": true
+  },
+  {
+    "name": "absolute path",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "/etc/passwd",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "",
+    "denied": true
+  },
+  {
+    "name": "parent traversal",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "../secrets.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "",
+    "denied": true
+  },
+  {
+    "name": "noncanonical path",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "a/../secrets.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "",
+    "denied": true
+  },
+  {
+    "name": "windows separator",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "a\\secrets.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "",
+    "denied": true
+  },
+  {
+    "name": "windows volume",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "C:/windows",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "",
+    "denied": true
+  },
+  {
+    "name": "read dot",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": ".",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "",
+    "denied": true
+  },
+  {
+    "name": "unknown tool",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "shell",
+      "Path": "notes/info.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "",
+    "denied": true
+  },
+  {
+    "name": "wrong device syntax",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_shared",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "notes/info.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "",
+    "denied": true
+  },
+  {
+    "name": "missing tenant",
+    "request": {
+      "Tenant": "",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "notes/info.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "",
+    "denied": true
+  },
+  {
+    "name": "control path",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "a\nnotes",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "",
+    "denied": true
+  },
+  {
+    "name": "JWT header injection",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "notes/info.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl\r\nInjected:yes"
+    },
+    "fingerprint": "",
+    "denied": true
+  },
+  {
+    "name": "approval malformed",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "notes/info.txt",
+      "Approval": "eyJhbGciOiJFZERTQSJ9.bad"
+    },
+    "fingerprint": "",
+    "denied": true
+  },
+  {
+    "name": "approval too long",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "u_123",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "notes/info.txt",
+      "Approval": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "fingerprint": "",
+    "denied": true
+  },
+  {
+    "name": "invalid owner",
+    "request": {
+      "Tenant": "tenant-1",
+      "Owner": "Other-tenant",
+      "Device": "dev_0123456789abcdef0123456789abcdef",
+      "Workspace": "ws_demoscope",
+      "Operation": "read",
+      "Path": "notes/info.txt",
+      "Approval": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRldmljZWJyaWRnZSJ9.eyJqdGkiOiJhYmNkZWYifQ.c2lnbmF0dXJl"
+    },
+    "fingerprint": "",
+    "denied": true
+  }
+]
