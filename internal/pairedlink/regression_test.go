@@ -212,7 +212,7 @@ func TestDeviceListingOrManagementCannotGrantFileWorkspace(t *testing.T) {
 }
 
 // A short-lived, legitimately authenticated principal must not authorize a
-// dispatch after waiting behind the per-device write mutex. A device's
+// dispatch after waiting behind the per-device writer. A device's
 // connection proof is not blanket authorization to bypass user-token expiry.
 func TestExpiredOwnerCannotDispatchAfterDeviceWriterQueue(t *testing.T) {
 	var nanos atomic.Int64
@@ -238,13 +238,15 @@ func TestExpiredOwnerCannotDispatchAfterDeviceWriterQueue(t *testing.T) {
 		t.Fatal("registered device was not connected")
 	}
 
-	// Block the transmission mutex so the MCP request has already passed
+	// Block the writer so the MCP request has already passed
 	// its first token check but cannot yet be sent to the device.
-	session.writeMu.Lock()
+	if err := session.writeMu.Acquire(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
 	locked := true
 	defer func() {
 		if locked {
-			session.writeMu.Unlock()
+			session.writeMu.Release(1)
 		}
 	}()
 
@@ -259,7 +261,7 @@ func TestExpiredOwnerCannotDispatchAfterDeviceWriterQueue(t *testing.T) {
 		return len(session.pending) == 1
 	})
 	nanos.Store(time.Now().Add(2 * time.Hour).UnixNano())
-	session.writeMu.Unlock()
+	session.writeMu.Release(1)
 	locked = false
 
 	select {

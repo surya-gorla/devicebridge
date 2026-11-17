@@ -135,21 +135,27 @@ func (b *AuthorizedWorkspace) operation(ctx context.Context, op, filePath, grant
 	// for session readiness or the device's serialized writer. The earlier
 	// check is insufficient: re-authorize under writeMu immediately before
 	// sending any computer request, not merely when the MCP call begins.
-	session.writeMu.Lock()
+	if err := session.writeMu.Acquire(workCtx, 1); err != nil {
+		return empty, err
+	}
 	current, checkErr := b.server.coordinator.DeviceForWorkspaceRead(b.principal, b.deviceID)
 	if checkErr != nil || current.ID != record.ID || current.Owner != record.Owner {
-		session.writeMu.Unlock()
+		session.writeMu.Release(1)
 		return empty, ErrOwnerDenied
 	}
 	if active, checkErr := b.server.coordinator.IsDeviceActive(b.deviceID); checkErr != nil || !active {
-		session.writeMu.Unlock()
+		session.writeMu.Release(1)
 		return empty, ErrOwnerDenied
+	}
+	if err := workCtx.Err(); err != nil {
+		session.writeMu.Release(1)
+		return empty, err
 	}
 	err = wsjson.Write(workCtx, session.conn, demorpc.Message{
 		Type: "request", DeviceID: b.deviceID, ID: requestID,
 		Operation: op, Path: filePath, Approval: grant,
 	})
-	session.writeMu.Unlock()
+	session.writeMu.Release(1)
 	if err != nil {
 		return empty, ErrOffline
 	}
