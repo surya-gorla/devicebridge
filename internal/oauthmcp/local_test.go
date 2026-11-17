@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -15,21 +16,20 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/surya-gorla/devicebridge/internal/oauthmeta"
-	"github.com/surya-gorla/devicebridge/internal/pairing"
 	"github.com/surya-gorla/devicebridge/internal/resourceauth"
 )
 
 const (
 	syntheticIssuer   = "https://identity.example.test"
-	syntheticResource = "https://mcp.example.test/mcp"
 	syntheticKID      = "test-rs256-issuer"
 )
 
 type syntheticFixture struct {
-	server  *httptest.Server
-	key     *rsa.PrivateKey
-	now     time.Time
-	handler http.Handler
+	server   *httptest.Server
+	key      *rsa.PrivateKey
+	now      time.Time
+	resource string
+	handler  http.Handler
 }
 
 func newSyntheticFixture(t *testing.T) *syntheticFixture {
@@ -39,35 +39,33 @@ func newSyntheticFixture(t *testing.T) *syntheticFixture {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC()
-	validator, err := resourceauth.NewVerifier(resourceauth.Config{
-		Issuer: syntheticIssuer, Audience: syntheticResource,
+	// StartTLS uses a real ephemeral loopback TLS listener. The temporary
+	// resource identifier must match the actual Host and audience that
+	// resourceauth.HTTPGuard checks on every request.
+	server := httptest.NewUnstartedServer(nil)
+	t.Cleanup(server.Close)
+	resource := "https://" + server.Listener.Addr().String() + "/mcp"
+	guard, err := resourceauth.NewHTTPGuard(resourceauth.HTTPGuardConfig{
+		ResourceID: resource, Issuer: syntheticIssuer,
 		Keys: map[string]*rsa.PublicKey{syntheticKID: &key.PublicKey},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	metadata, err := oauthmeta.New(oauthmeta.Config{
-		ResourceID: syntheticResource, AuthorizationServer: syntheticIssuer,
 		Scopes: []string{"devices:list"}, StepUpScopes: []string{"files:read"},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler, err := NewLocalHandler(validator, pairing.TokenRequirements{
-		Issuer: syntheticIssuer, Audience: syntheticResource,
-	}, metadata)
+	handler, err := NewLocalHandler(guard)
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := httptest.NewServer(handler)
-	t.Cleanup(server.Close)
-	return &syntheticFixture{server: server, key: key, now: now, handler: handler}
+	server.Config.Handler = handler
+	server.StartTLS()
+	return &syntheticFixture{server: server, key: key, now: now, resource: resource, handler: handler}
 }
 
 func (f *syntheticFixture) sign(t *testing.T, mutations map[string]any) string {
 	t.Helper()
 	claims := jwt.MapClaims{
-		"iss": syntheticIssuer, "aud": syntheticResource,
+		"iss": syntheticIssuer, "aud": f.resource,
 		"exp":            f.now.Add(20 * time.Minute).Unix(),
 		"iat":            f.now.Add(-time.Minute).Unix(),
 		"nbf":            f.now.Add(-time.Minute).Unix(),
@@ -115,7 +113,8 @@ func (f *syntheticFixture) send(t *testing.T, path, method, token string, change
 	if changes != nil {
 		changes(req)
 	}
-	client := &http.Client{Timeout: 4 * time.Second}
+	client := f.server.Client()
+	client.Timeout = 4 * time.Second
 	resp, err := client.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -142,7 +141,7 @@ func TestProtectedResourceDiscoveryDoesNotAdvertiseStepUpAsDefault(t *testing.T)
 	if err := json.Unmarshal(body, &metadata); err != nil {
 		t.Fatal(err)
 	}
-	if metadata.Resource != syntheticResource || len(metadata.Servers) != 1 ||
+	if metadata.Resource != f.resource || len(metadata.Servers) != 1 ||
 		metadata.Servers[0] != syntheticIssuer ||
 		len(metadata.ScopesSupported) != 1 || metadata.ScopesSupported[0] != "devices:list" {
 		t.Fatal("invalid or overprivileged OAuth discovery document")
@@ -157,14 +156,13 @@ func TestProtectedResourceDiscoveryDoesNotAdvertiseStepUpAsDefault(t *testing.T)
 
 func TestUnauthenticatedAndInsufficientlyScopedMCPRequestsChallenge(t *testing.T) {
 	f := newSyntheticFixture(t)
-	wanted := `Bearer resource_metadata="https://mcp.example.test/.well-known/oauth-protected-resource/mcp", scope="devices:list"`
+	wanted := "Bearer resource_metadata=" + strconv.Quote(f.server.URL+oauthmeta.WellKnownPath+"/mcp") + ", scope=\"devices:list\""
 	tests := []struct {
 		name  string
 		token string
 		edit  func(*http.Request)
 	}{
 		{"missing bearer", "", nil},
-		{"valid file-only bearer cannot list devices", f.sign(t, map[string]any{"scope": "files:read"}), nil},
 		{"unrecognized scope", f.sign(t, map[string]any{"scope": "file:delete"}), nil},
 		{"expired JWT", f.sign(t, map[string]any{"exp": f.now.Add(-time.Minute).Unix()}), nil},
 		{"wrong issuer", f.sign(t, map[string]any{"iss": "https://attacker.example.test"}), nil},
@@ -179,9 +177,19 @@ func TestUnauthenticatedAndInsufficientlyScopedMCPRequestsChallenge(t *testing.T
 			code, headers, body := f.send(t, "/mcp", http.MethodPost, tc.token, tc.edit)
 			if code != http.StatusUnauthorized || headers.Get("WWW-Authenticate") != wanted ||
 				headers.Get("Cache-Control") != "no-store" || len(body) != 0 {
-				t.Fatalf("request not rejected with exact discoverable OAuth challenge: HTTP %d", code)
+				t.Fatalf("invalid token not rejected with scoped 401 challenge: HTTP %d", code)
 			}
 		})
+	}
+	// A valid access token without the required operation scope is a 403
+	// insufficient_scope, not a 401 invalid/absent authentication claim.
+	code, headers, body := f.send(t, "/mcp", http.MethodPost,
+		f.sign(t, map[string]any{"scope": "files:read"}), nil)
+	expected := "Bearer error=\"insufficient_scope\", resource_metadata=" +
+		strconv.Quote(f.server.URL+oauthmeta.WellKnownPath+"/mcp") + ", scope=\"devices:list\""
+	if code != http.StatusForbidden || headers.Get("WWW-Authenticate") != expected ||
+		headers.Get("Cache-Control") != "no-store" || len(body) != 0 {
+		t.Fatalf("valid insufficiently scoped token should receive 403: HTTP %d", code)
 	}
 }
 
@@ -244,7 +252,7 @@ func TestSignedAccountTokenWorksWithOfficialModernMCPClient(t *testing.T) {
 	session, err := client.Connect(ctx, &mcp.StreamableClientTransport{
 		Endpoint: f.server.URL + "/mcp", DisableStandaloneSSE: true,
 		HTTPClient: &http.Client{Transport: syntheticBearerTransport{
-			token: token, base: http.DefaultTransport,
+			token: token, base: f.server.Client().Transport,
 		}},
 	}, nil)
 	if err != nil {
@@ -282,45 +290,46 @@ func TestSignedAccountTokenWorksWithOfficialModernMCPClient(t *testing.T) {
 }
 
 func TestLocalOAuthConstructorFailsClosed(t *testing.T) {
-	f := newSyntheticFixture(t)
-	verifier, err := resourceauth.NewVerifier(resourceauth.Config{
-		Issuer: syntheticIssuer, Audience: syntheticResource,
-		Keys: map[string]*rsa.PublicKey{syntheticKID: &f.key.PublicKey},
+	if handler, err := NewLocalHandler(nil); err == nil || handler != nil {
+		t.Fatal("missing trusted HTTP guard accepted")
+	}
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A resource whose discovery only permits file reading must not
+	// accidentally publish the status tool that requires devices:list.
+	guard, err := resourceauth.NewHTTPGuard(resourceauth.HTTPGuardConfig{
+		ResourceID: "https://127.0.0.1:4444/mcp", Issuer: syntheticIssuer,
+		Keys: map[string]*rsa.PublicKey{syntheticKID: &key.PublicKey},
+		Scopes: []string{"files:read"},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	requirements := pairing.TokenRequirements{
-		Issuer: syntheticIssuer, Audience: syntheticResource,
+	if handler, err := NewLocalHandler(guard); err == nil || handler != nil {
+		t.Fatal("handler accepted guard missing required status scope")
 	}
-	metadata := func(resource, issuer string, scopes []string) *oauthmeta.Endpoint {
-		t.Helper()
-		e, err := oauthmeta.New(oauthmeta.Config{
-			ResourceID: resource, AuthorizationServer: issuer, Scopes: scopes,
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return e
+	// A guard binding the wrong path is not permitted to authorize /mcp.
+	wrongPath, err := resourceauth.NewHTTPGuard(resourceauth.HTTPGuardConfig{
+		ResourceID: "https://127.0.0.1:4444/other", Issuer: syntheticIssuer,
+		Keys: map[string]*rsa.PublicKey{syntheticKID: &key.PublicKey},
+		Scopes: []string{"devices:list"},
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, tc := range []struct {
-		name     string
-		verifier pairing.TokenVerifier
-		req      pairing.TokenRequirements
-		meta     *oauthmeta.Endpoint
-	}{
-		{"no verifier", nil, requirements, metadata(syntheticResource, syntheticIssuer, []string{"devices:list"})},
-		{"no requirements", verifier, pairing.TokenRequirements{}, metadata(syntheticResource, syntheticIssuer, []string{"devices:list"})},
-		{"no metadata", verifier, requirements, nil},
-		{"wrong advertised issuer", verifier, requirements, metadata(syntheticResource, "https://wrong-idp.example.test", []string{"devices:list"})},
-		{"wrong advertised resource", verifier, requirements, metadata("https://other.example.test/mcp", syntheticIssuer, []string{"devices:list"})},
-		{"no required challenge scope", verifier, requirements, metadata(syntheticResource, syntheticIssuer, []string{"files:read"})},
-		{"wrong MCP endpoint path", verifier, pairing.TokenRequirements{Issuer: syntheticIssuer, Audience: "https://mcp.example.test/other"}, metadata("https://mcp.example.test/other", syntheticIssuer, []string{"devices:list"})},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			if handler, err := NewLocalHandler(tc.verifier, tc.req, tc.meta); err == nil || handler != nil {
-				t.Fatal("unsafe or incomplete local OAuth resource-server configuration accepted")
-			}
-		})
+	handler, err := NewLocalHandler(wrongPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "https://127.0.0.1:4444/mcp",
+		strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`))
+	req.RemoteAddr = "127.0.0.1:12345"
+	req.Header.Set("Authorization", "Bearer synthetic-not-real")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("misbound resource route returned %d, want 404", rec.Code)
 	}
 }
