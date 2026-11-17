@@ -22,6 +22,7 @@ import (
 	"github.com/surya-gorla/devicebridge/internal/agent"
 	"github.com/surya-gorla/devicebridge/internal/demorpc"
 	"github.com/surya-gorla/devicebridge/internal/pairing"
+	"golang.org/x/sync/semaphore"
 )
 
 const (
@@ -45,7 +46,7 @@ type activeSession struct {
 	done    chan struct{}
 	mu      sync.Mutex
 	pending map[string]chan demorpc.Message
-	writeMu sync.Mutex
+	writeMu *semaphore.Weighted
 }
 type Server struct {
 	coordinator *pairing.Coordinator
@@ -180,6 +181,7 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	session := &activeSession{
 		conn: conn, device: device, ready: make(chan struct{}),
 		done: make(chan struct{}), pending: make(map[string]chan demorpc.Message),
+		writeMu: semaphore.NewWeighted(1),
 	}
 	s.mu.Lock()
 	if len(s.active) >= MaxActiveSessions || s.active[id] != nil {
@@ -270,11 +272,13 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 			}
 			session.mu.Unlock()
 		case "ping":
-			session.writeMu.Lock()
+			if err := session.writeMu.Acquire(liveCtx, 1); err != nil {
+				return
+			}
 			writeCtx, writeCancel := context.WithTimeout(liveCtx, HandshakeTimeout)
 			err = wsjson.Write(writeCtx, conn, demorpc.Message{Type: "pong", DeviceID: id})
 			writeCancel()
-			session.writeMu.Unlock()
+			session.writeMu.Release(1)
 			if err != nil {
 				return
 			}

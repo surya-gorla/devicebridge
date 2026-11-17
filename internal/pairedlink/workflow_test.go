@@ -247,9 +247,11 @@ func TestSyntheticHeartbeatRejectsMalformedPong(t *testing.T) {
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 			defer cancel()
-			session.writeMu.Lock()
+			if err := session.writeMu.Acquire(ctx, 1); err != nil {
+				t.Fatal(err)
+			}
 			err := wsjson.Write(ctx, session.conn, frame)
-			session.writeMu.Unlock()
+			session.writeMu.Release(1)
 			if err != nil {
 				t.Fatalf("failed to inject synthetic malformed pong: %v", err)
 			}
