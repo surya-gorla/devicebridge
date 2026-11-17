@@ -155,5 +155,7 @@
     "Python test inputs and provider experiment files are unchanged from f7824ba to the final code commit; Go and Windows vet and pairedlink Windows test compilation were rerun after the legacy transport correction.",
     "Windows compile-only outputs are not native passes. No Mac, Rust execution, public deployment, high-load traffic or customer workload was used.",
     "The maintained-provider flow and durable-outcome tests are separate evidence: the 23-case provider helper does not configure OperationStore."
-  ]
+  ],
+  "published_equivalent_source_commit": "cfe257da471136b29a2dce10ee5d05f5d79b4f3c",
+  "input_object_mapping": "release-candidate.json"
 }

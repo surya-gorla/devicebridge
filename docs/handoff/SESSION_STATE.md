@@ -10,14 +10,13 @@ Near-term income must come from DeviceBridge. A reusable DeviceBridge-specific s
 
 ## Published repository snapshot and persistence
 
-The following is the **recorded 18 November publication snapshot**, not a promise that a remote branch or PR will never advance. Use the [final validation record](../release/VALIDATION_2026-11-18.md) and linked GitHub records for subsequent head/tree and review results. A candidate document or passing component does not imply that its whole branch is merged or released.
-
-| Record | Published observation / interpretation |
+| Item | Verified snapshot |
 | --- | --- |
-| `development` | Recorded head `1f75d2d`, tree `a02b606`. [Source snapshot](https://github.com/surya-gorla/devicebridge/tree/1f75d2d). |
-| Focused merged work | [#52](https://github.com/surya-gorla/devicebridge/pull/52), [#53](https://github.com/surya-gorla/devicebridge/pull/53), [#55](https://github.com/surya-gorla/devicebridge/pull/55) and [#57](https://github.com/surya-gorla/devicebridge/pull/57) are merged in the recorded snapshot. The old handoff's claim that #52/#53 were unmerged drafts is obsolete. |
-| Windows protected-key review | [#56](https://github.com/surya-gorla/devicebridge/pull/56) is recorded as a draft. Portable/cross-compile evidence does not satisfy native Windows acceptance. |
-| Provider, owner CLI, transport and release integration | [#58](https://github.com/surya-gorla/devicebridge/pull/58) is the publication/review record. Its final published head and verification state belong in [VALIDATION_2026-11-18.md](../release/VALIDATION_2026-11-18.md); do not infer them from a transient “pending” label in a handoff. |
+| Current development | `7ac4162c10e2437f12b811835cd4b5ffeef26531`, tree `6e1c8d71454d5e97a0d7545f0bc29fd7c72926e2`. |
+| Merged focused work | [#52](https://github.com/surya-gorla/devicebridge/pull/52) cancellation, [#53](https://github.com/surya-gorla/devicebridge/pull/53) FIFO handling, [#55](https://github.com/surya-gorla/devicebridge/pull/55) live storage loss, [#57](https://github.com/surya-gorla/devicebridge/pull/57) durable outcomes, [#58](https://github.com/surya-gorla/devicebridge/pull/58) live provider verification, [#59](https://github.com/surya-gorla/devicebridge/pull/59) authenticated MCP, and [#60](https://github.com/surya-gorla/devicebridge/pull/60) legacy redirect/default-client closure. |
+| Private candidate source | Published `cfe257da471136b29a2dce10ee5d05f5d79b4f3c`, exact tree `3d38d319d0409c668a6ff8fae5e56e7d5ec663bd`, in [draft PR #61](https://github.com/surya-gorla/devicebridge/pull/61). The supported Go 1.27.4 Windows bundle was built twice from this reachable pin with identical bytes. Later evidence-only commits do not change the bundle's source. |
+| Windows protected-key review | [#56](https://github.com/surya-gorla/devicebridge/pull/56) remains draft. Portable/cross-compile evidence does not satisfy native Windows acceptance. |
+| Commercial closure | [Issue #62](https://github.com/surya-gorla/devicebridge/issues/62) records the concrete native, distribution, identity, runtime and buyer/economics gates. [Final validation](../release/VALIDATION_2026-11-18.md) records commands, hashes and their practical limits. |
 
 The TLS component was committed as `bc9b80a` and integrated as `f7824ba`; it is described in [ADR-0019](../adr/0019-loopback-enrolled-device-tls.md). The earlier two-binary private artifact was built from `25d360c` on Go 1.25.14. Its hashes remain historical evidence for that exact source/toolchain; the supported Go 1.27.4 run and any later candidate pins must be read from the final validation record, not substituted into that old result.
 

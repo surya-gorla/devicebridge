@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "recorded_local_date": "2026-11-18",
+  "timezone": "Asia/Kolkata",
+  "published_source_commit": "cfe257da471136b29a2dce10ee5d05f5d79b4f3c",
+  "published_source_tree": "3d38d319d0409c668a6ff8fae5e56e7d5ec663bd",
+  "tested_local_code_commit": "18bc2496abea46788e606806ad3f343ecbf216e8",
+  "verified_input_objects": [
+    {
+      "path": "go.mod",
+      "type": "blob",
+      "git_object_sha": "82c32c9590d113d2222bb7e7fd92c03acdc25cba"
+    },
+    {
+      "path": "go.sum",
+      "type": "blob",
+      "git_object_sha": "7145985826130de0bac86bf050d1bcff2af03fce"
+    },
+    {
+      "path": "cmd",
+      "type": "tree",
+      "git_object_sha": "da1c84de5b3c5affc760bfc44f59b750ad52016e"
+    },
+    {
+      "path": "internal",
+      "type": "tree",
+      "git_object_sha": "510c7383034c7113b4fd0b04fb291d35bdd82ba8"
+    },
+    {
+      "path": "experiments/identity/oidc-provider",
+      "type": "tree",
+      "git_object_sha": "7cbe7c87d4a3a80f5ca47949840ddeb75f4dd713"
+    },
+    {
+      "path": "finance",
+      "type": "tree",
+      "git_object_sha": "433a8ffe868e90e4cb00907cea0e2ae943c07304"
+    },
+    {
+      "path": "tests/conformance",
+      "type": "tree",
+      "git_object_sha": "2c72513bc62a7dc7fbbc80696e5a0813ae218acd"
+    },
+    {
+      "path": "scripts/handoff",
+      "type": "tree",
+      "git_object_sha": "2943a29cecbadac0585eec7515ae064f1e6c96f2"
+    },
+    {
+      "path": "scripts/release",
+      "type": "tree",
+      "git_object_sha": "214bb9b1bfebe14dcf54c23145186d947d5a8438"
+    }
+  ],
+  "source_and_test_inputs_identical": true,
+  "source_pr": "https://github.com/surya-gorla/devicebridge/pull/61",
+  "development_commit": "7ac4162c10e2437f12b811835cd4b5ffeef26531",
+  "development_tree": "6e1c8d71454d5e97a0d7545f0bc29fd7c72926e2",
+  "release_blocker": "https://github.com/surya-gorla/devicebridge/issues/62",
+  "builds": {
+    "source_commit": "cfe257da471136b29a2dce10ee5d05f5d79b4f3c",
+    "native_windows_execution": false,
+    "customer_release_authorized": false,
+    "runs": [
+      {
+        "name": "devicebridge-private-windows-amd64-2026-11-18-cfe257da",
+        "command": "python scripts/release/candidate.py build --repo . --revision cfe257da471136b29a2dce10ee5d05f5d79b4f3c --config scripts/release/candidate.json --output <new-output-directory> --go <verified-go1.27.4>",
+        "started_utc": "2026-11-17T22:06:07.022350+00:00",
+        "seconds": 25.984,
+        "exit_code": 0,
+        "archive_sha256": "3d00cf6e7fee0c1693e9ca45709dc492ca45e56520411c4af9d699527dd89e24",
+        "customer_release_authorized": false,
+        "manifest_sha256": "4ca79d1cd1f02b301bce3bad7464d747aa295a0b3f8781738898159f4b3268cb",
+        "source_commit": "cfe257da471136b29a2dce10ee5d05f5d79b4f3c",
+        "archive_bytes": 16699135
+      },
+      {
+        "name": "reproducibility-check-cfe257da",
+        "command": "python scripts/release/candidate.py build --repo . --revision cfe257da471136b29a2dce10ee5d05f5d79b4f3c --config scripts/release/candidate.json --output <new-output-directory> --go <verified-go1.27.4>",
+        "started_utc": "2026-11-17T22:06:33.006842+00:00",
+        "seconds": 1.697,
+        "exit_code": 0,
+        "archive_sha256": "3d00cf6e7fee0c1693e9ca45709dc492ca45e56520411c4af9d699527dd89e24",
+        "customer_release_authorized": false,
+        "manifest_sha256": "4ca79d1cd1f02b301bce3bad7464d747aa295a0b3f8781738898159f4b3268cb",
+        "source_commit": "cfe257da471136b29a2dce10ee5d05f5d79b4f3c",
+        "archive_bytes": 16699135
+      }
+    ],
+    "byte_identical_zip": true,
+    "same_manifest": true
+  },
+  "artifact": {
+    "filename": "devicebridge-private-windows-amd64-2026-11-18-cfe257da.zip",
+    "bytes": 16699135,
+    "sha256": "3d00cf6e7fee0c1693e9ca45709dc492ca45e56520411c4af9d699527dd89e24",
+    "manifest_sha256": "4ca79d1cd1f02b301bce3bad7464d747aa295a0b3f8781738898159f4b3268cb",
+    "version": "0.0.1",
+    "sequence": 1,
+    "target": {
+      "arch": "amd64",
+      "cgo": false,
+      "go_version": "go1.27.4",
+      "os": "windows"
+    },
+    "files": 23,
+    "binaries": [
+      {
+        "bytes": 4264960,
+        "path": "bin/device-agent.exe",
+        "sha256": "0cf3b4b9f17d3f09260665067b17f41434efbba7b4b6d361b20501bcd4ce6932"
+      },
+      {
+        "bytes": 12387328,
+        "path": "bin/devicectl.exe",
+        "sha256": "7abdbb1e17d988c8aa4991229961fec1713b989a96a4912f3811243ab48acd5b"
+      }
+    ],
+    "linked_external_modules": 12,
+    "notice_files": 16
+  },
+  "final_integrity_command": "python scripts/release/candidate.py verify --bundle <candidate> --manifest-sha256 4ca79d1cd1f02b301bce3bad7464d747aa295a0b3f8781738898159f4b3268cb",
+  "final_integrity_exit_code": 0,
+  "final_integrity_result": {
+    "customer_release_authorized": false,
+    "files_verified": 23,
+    "manifest_sha256": "4ca79d1cd1f02b301bce3bad7464d747aa295a0b3f8781738898159f4b3268cb"
+  },
+  "unsigned": true,
+  "native_windows_tests_executed": false,
+  "native_authenticode_verifier_executed": false,
+  "production_remote_runtime_included": false,
+  "customer_release_authorized": false
+}

@@ -8,7 +8,7 @@ The bounded offline scan completed with **no module, package or symbol findings*
 
 The live [official download feed](https://go.dev/dl/?mode=json) was checked on 17 November at approximately 21:45 UTC, already 18 November in Asia/Kolkata. It listed Go **1.27.4** and **1.26.11** as stable releases. The [official release policy/history](https://go.dev/doc/devel/release) supports each major until two newer majors exist: Go 1.27.0 was released on 19 August 2026, so Go 1.25 is outside that window. Go 1.27.4 was released on 10 November 2026.
 
-Use Go **1.27.4** for the next candidate build and final verification. The module's `go 1.25.0` language minimum is separate from its build-toolchain pin. Earlier Go 1.25.14 tests and unsigned artifact hashes remain historical evidence for their original source/toolchain. Changing compiler versions requires fresh artifact hashes and reproducibility measurements; it does not satisfy signing or native acceptance.
+The final candidate build and verification use Go **1.27.4**. The module's `go 1.25.0` language minimum is separate from its build-toolchain pin. Earlier Go 1.25.14 tests and unsigned artifact hashes remain historical evidence for their original source/toolchain. Changing compiler versions requires fresh artifact hashes and reproducibility measurements; it does not satisfy signing or native acceptance.
 
 | Official Linux toolchain observation | Value |
 | --- | --- |
@@ -53,7 +53,7 @@ The database ZIP hash is a **measured retrieval digest**, not a separately publi
 
 ## Exact source, execution and interpretation
 
-The analysis used an extracted `git archive` of the exact commit; it did not read a moving working tree. Cached Go module contents passed `go mod verify`. The source archive and the complete local database were checked before and after analysis and remained unchanged.
+The analysis used an extracted `git archive` of the exact commit; it did not read a moving working tree. The [final validation record](VALIDATION_2026-11-18.md) maps that frozen local code to reachable published source `cfe257da471136b29a2dce10ee5d05f5d79b4f3c` with identical analyzed code/dependency inputs. Later documentation changes mean a complete archive of the published commit has a different tar digest; the recorded tar digest identifies the original extraction, not that later archive. Cached Go module contents passed `go mod verify`. The source archive and the complete local database were checked before and after analysis and remained unchanged.
 
 | Execution boundary | Recorded value |
 | --- | --- |
