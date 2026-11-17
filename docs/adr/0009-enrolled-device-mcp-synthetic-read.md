@@ -91,7 +91,7 @@ signature, and only routes approved, bounded requests.
 - Device-list-only, device-management-only or missing files:read
   principals denied before the broker can construct a file workspace
 - Expired owner during queue wait or delayed device reply denied by
-  new regression tests (pending full Go 1.25+ execution)
+  executed Linux Go 1.25.14 race-enabled negative tests (2026-11-17)
 - Missing or reused grant and unknown shell tool rejected
 - External symlink, absolute paths, file escape and missing file denied
 - Revocation disconnects and subsequent MCP operation fails
@@ -118,3 +118,30 @@ separate physical computers, or in production OAuth/Agent37.
 6. No durable operation queue, exactly-once billing or multi-device tests.
 
 Production access to real computers remains blocked.
+
+
+## Windows-hosted Linux regression verification — 2026-11-17
+
+This branch's latest code, including gofmt-formatted negative tests, was
+merged into a **throwaway local Git worktree** based on the current approved
+`development` head (already containing the canonical fingerprint and
+heartbeat improvements). Tested using the official Go **1.25.14 Linux/amd64**
+Docker image with **no network**, CPU/memory/process limits, and a read-only
+source mount on the owner's authorized Windows computer:
+
+- `go test -race -count=10 ./internal/pairedlink ./internal/pairing`: **PASS**
+- `go test -race -count=1 ./...`: **PASS**
+- `go vet ./...`: **PASS**
+- gofmt check on all changed Go implementation/test files: **clean**.
+
+The tests exercise file-only versus device-list and manage scopes; exact
+tenant/owner/device binding; identity-token expiry while queued for dispatch
+and while awaiting a delayed reply; and independently signed, one-use
+on-device approvals. The permission checks fail closed; no genuine customer
+files or devices were accessed.
+
+These results allow merging **this local-only synthetic security improvement**
+but do not make it a production OAuth server, public relay, or safe external
+computer connection. Real IdP credentials/rotation/revocation, client
+interoperability, device onboarding, deployed WSS and operator consent remain
+separate release-blocking work.
