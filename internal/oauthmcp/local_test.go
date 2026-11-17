@@ -195,6 +195,14 @@ func TestSyntheticMCPOnlyAllowsLocalPeersAndOrigins(t *testing.T) {
 		{"spoofed host", func(r *http.Request) { r.Host = "evil.example.test:1234" }},
 		{"evil origin", func(r *http.Request) { r.Header.Set("Origin", "http://evil.example.test") }},
 		{"wrong origin port", func(r *http.Request) { r.Header.Set("Origin", "http://127.0.0.1:65000") }},
+		{"duplicate origins", func(r *http.Request) {
+			r.Header.Add("Origin", f.server.URL)
+			r.Header.Add("Origin", "http://evil.example.test")
+		}},
+		{"repeated valid origin", func(r *http.Request) {
+			r.Header.Add("Origin", f.server.URL)
+			r.Header.Add("Origin", f.server.URL)
+		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			code, _, _ := f.send(t, "/mcp", http.MethodPost, token, tc.edit)
@@ -263,26 +271,56 @@ func TestSignedAccountTokenWorksWithOfficialModernMCPClient(t *testing.T) {
 	if len(tools.Tools) != 1 {
 		t.Fatal("a computer tool was unexpectedly published")
 	}
+	for _, forbidden := range []string{"read_text_file", "list_directory", "run_shell"} {
+		result, err := session.CallTool(ctx, &mcp.CallToolParams{
+			Name: forbidden, Arguments: map[string]any{"path": "synthetic.txt"},
+		})
+		if err == nil && result != nil && !result.IsError {
+			t.Fatalf("signed status token unexpectedly executed unavailable tool %q", forbidden)
+		}
+	}
 }
 
 func TestLocalOAuthConstructorFailsClosed(t *testing.T) {
-	e, err := oauthmeta.New(oauthmeta.Config{
-		ResourceID: syntheticResource, AuthorizationServer: syntheticIssuer,
-		Scopes: []string{"devices:list"},
+	f := newSyntheticFixture(t)
+	verifier, err := resourceauth.NewVerifier(resourceauth.Config{
+		Issuer: syntheticIssuer, Audience: syntheticResource,
+		Keys: map[string]*rsa.PublicKey{syntheticKID: &f.key.PublicKey},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, cfg := range []struct {
-		verifier pairing.TokenVerifier
-		req      pairing.TokenRequirements
-		meta     *oauthmeta.Endpoint
-	}{
-		{nil, pairing.TokenRequirements{Issuer: syntheticIssuer, Audience: syntheticResource}, e},
-		{nil, pairing.TokenRequirements{}, nil},
-	} {
-		if handler, err := NewLocalHandler(cfg.verifier, cfg.req, cfg.meta); err == nil || handler != nil {
-			t.Fatal("untrusted or missing local identity configuration accepted")
+	requirements := pairing.TokenRequirements{
+		Issuer: syntheticIssuer, Audience: syntheticResource,
+	}
+	metadata := func(resource, issuer string, scopes []string) *oauthmeta.Endpoint {
+		t.Helper()
+		e, err := oauthmeta.New(oauthmeta.Config{
+			ResourceID: resource, AuthorizationServer: issuer, Scopes: scopes,
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
+		return e
+	}
+	for _, tc := range []struct {
+		name string
+		verifier pairing.TokenVerifier
+		req pairing.TokenRequirements
+		meta *oauthmeta.Endpoint
+	}{
+		{"no verifier", nil, requirements, metadata(syntheticResource, syntheticIssuer, []string{"devices:list"})},
+		{"no requirements", verifier, pairing.TokenRequirements{}, metadata(syntheticResource, syntheticIssuer, []string{"devices:list"})},
+		{"no metadata", verifier, requirements, nil},
+		{"wrong advertised issuer", verifier, requirements, metadata(syntheticResource, "https://wrong-idp.example.test", []string{"devices:list"})},
+		{"wrong advertised resource", verifier, requirements, metadata("https://other.example.test/mcp", syntheticIssuer, []string{"devices:list"})},
+		{"no required challenge scope", verifier, requirements, metadata(syntheticResource, syntheticIssuer, []string{"files:read"})},
+		{"wrong MCP endpoint path", verifier, pairing.TokenRequirements{Issuer: syntheticIssuer, Audience: "https://mcp.example.test/other"}, metadata("https://mcp.example.test/other", syntheticIssuer, []string{"devices:list"})},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if handler, err := NewLocalHandler(tc.verifier, tc.req, tc.meta); err == nil || handler != nil {
+				t.Fatal("unsafe or incomplete local OAuth resource-server configuration accepted")
+			}
+		})
 	}
 }
