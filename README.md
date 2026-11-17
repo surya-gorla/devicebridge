@@ -4,6 +4,10 @@ Security-first, experimental AI-to-computer access through MCP. A Go baseline
 and parallel Rust implementation share conformance tests and benchmark
 contracts in one monorepo.
 
+## Current decision and handoff
+
+See the [current handoff](docs/handoff/SESSION_STATE.md), [founder intent](docs/product/FOUNDER_INTENT.md), and [first-payment evidence and founder actions](docs/commercial/FIRST_PAYMENT.md). The initial sellable scope, price and permanent architecture remain open. Read-only work below is a milestone; graphical control belongs after the initial release. This review branch records proposals and evidence, not paid availability or permission expansion.
+
 ## First verified local MCP workflow
 
 The new `cmd/mcp-local-go` uses the **official Go MCP SDK v1.8.0** to

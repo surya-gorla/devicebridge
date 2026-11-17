@@ -1,79 +1,65 @@
-# DeviceBridge — full work-session handoff (Mac to Windows)
+# DeviceBridge — current handoff
 
-**Recorded:** 2026-11-14.
-**Repository:** private `surya-gorla/devicebridge`.
-**Working branch:** `development`; `main` remains a release-only branch.
-**Source revision before handoff evidence capture:** `3c191e4cd0589512195323b4880945e6021f5821`.
-**Mac code at capture:** clean and synchronized with `origin/development`;
-`git log --branches --not --remotes` showed no unpushed local-only commits.
+**Updated:** 18 November 2026 (Asia/Kolkata). **Status:** verified research and draft fixes; no customer-ready remote product or revenue claim.
 
-## What was implemented and verified
+## Start here
 
-| Area | Tracked work | Verified outcome | NOT verified |
-|---|---|---|---|
-| MCP transport | PR #11 | Go/Rust agree on 39 targeted legacy-MCP validation/security cases | Full 2026-07-28 modern MCP |
-| Resource runner | PR #12 | Reproducible Linux ARM64 capped 256/512MiB profiles, 0 errors in initial tests | Long soak/production peak capacity |
-| High-rate loader | PR #13 | 20,000/20,000 synthetic `tools/list` operations at requested 2,000 RPS for each capped language run | Customer machine requests |
-| Financial model | PR #14 | Seven tests, explicit unknown network and production-rated RPS inputs; $2 top-ups are scenarios | Actual profitability/merchant pricing |
-| Go broker | PR #15 | Synthetic WebSocket 100 active / 500 idle, bounded protocol, local-only | Production device pairing or execution |
-| Rust broker | PR #16 | Go simulator interoperates with Rust; 500 idle sockets under identical hard caps | Production connection density on Agent37 |
-| Security | PR #19 | OAuth/user/device trust separation decision and threat model recorded | Implemented OAuth or security certification |
+Read [founder intent](../product/FOUNDER_INTENT.md), the root `AGENTS.md` on the live `development` branch, and [the founder action packet](../commercial/FIRST_PAYMENT.md). Near-term income must come from DeviceBridge. Read-only tests are milestones; initial paid scope, architecture and pricing are unconfirmed. Broad host access is a product option to assess, not permission to enable it. GUI is after the initial release. The Mac remains forbidden.
 
-Earlier Go agent, Rust gateway, initial benchmark research, issue tracking
-and archived reports are already retained in the same Git history.
+**Best current commercial hypothesis:** one useful repeatable workflow, on one consenting machine, with accurate execution/result records, setup and recovery instructions, and bounded support. It is **NOT READY** and not validated demand. Generic cheap access faces 10,000-free-call competitors and native-platform substitutes. Three actual workflow conversations are the highest-value missing commercial action; code work cannot supply buyer replies.
 
-**Selected measured facts:** Docker Desktop Linux ARM64 0.5 vCPU/256MiB
-static MCP test: both languages completed 20,000/20,000 requests within
-approximately ten seconds at 2,000 requested RPS; no reported errors,
-drops or OOM. Synthetic WebSocket broker tests: each Go/Rust broker held
-500 *idle* simulated sessions under 1 vCPU/512MiB for 15 seconds with no
-reported failures or OOM. These are **one-run local screening numbers**,
-not sustained Agent37 throughput. The detailed reports and raw evidence
-are in `benchmarks/reports/` and `benchmarks/evidence/`.
+This session contacted **0** customers, received **0** replies and verified **0** payments. No invoice, payment, deployment, paid infrastructure or personal-device access occurred. Legal seller, payment recipient, taxes and founder payout route are **UNKNOWN**. A first-payment forecast within 30 days is not justified by current evidence.
 
-## Missing from Git before this migration
+## Exact repository state
 
-Exactly **72 files** under the previously ignored
-`benchmarks/reports/raw/` and **41 relevant temporary text files**
-under `/tmp/devicebridge-*` and `/tmp/db-*`. They are now copied,
-sanitized, checksummed and preserved under:
-`benchmarks/evidence/mac-2026-11-14/`.
+At verification, `development` is `432d1abd98d3b0781602dcb5d4535048f5dca97c`; `main` is `7964fe041da3add616138ef42e13c88fb47b3be7`. Both remain unchanged. #48 and #51 are merged. No PR was open when this session began.
 
-This includes successful and failed benchmark runs, negative test output,
-resource samples, build logs, experimental Dockerfile configurations,
-synthetic fixture and toolchain-install diagnostics. Original source files
-remain unmodified on the Mac. Mac-only compiled binaries and downloaded
-compiler caches are intentionally excluded because they are rebuildable.
+| Work | Durable branch / commit | Review status |
+| --- | --- | --- |
+| Queued-cancellation fix | `fix/pairedlink-cancelled-writer` / `064b70e138aa4631e2f8ecded69f7c8ded7de275` | [PR #52](https://github.com/surya-gorla/devicebridge/pull/52), DRAFT, not merged |
+| Linux FIFO rejection | `fix/linux-workspace-fifo` / `d3566d89523ca3b5562964bd1eb0a4f91d87eadb` | [PR #53](https://github.com/surya-gorla/devicebridge/pull/53), DRAFT, not merged |
+| Intent, commercial packet, current competition/platform evidence and reproducible session record | `docs/first-payment-evidence-2026-11-18` | This review branch; proposed decisions, not approved product changes |
 
-Read the evidence folder README and
-`docs/handoff/WINDOWS_MIGRATION.md` before moving machines.
+The two code worktrees were synchronized to their exact GitHub commits and are clean. A disposable combined worktree contains both patches for integration testing, not a release branch. External competitor checkouts/compiler caches are disposable and are not vendored. No real credentials or personal computer paths were committed.
 
-## Security and product state
+## What is actually implemented
 
-- Experimental only; no paid/cloud Agent37 deployment performed.
-- MCP endpoints and device brokers bind to localhost.
-- Brokers share an ephemeral *synthetic test* credential; not usable as
-  a production authorization system.
-- Actual connected user-computer operation, OAuth, signed pairing,
-  revocation, quota settlement and durable idempotent jobs are not built.
-- Do not expose this code publicly as an unrestricted remote computer tool.
-- Do not claim verified ChatGPT/Claude plugin marketplace acceptance.
-- Do not choose Go vs Rust based only on sampled idle-socket memory.
-- The finance model includes a hypothesized 4,000-free-operations plan
-  and a $2/10k top-up; those are **not** published prices or audited profit.
+- Official Go MCP SDK local file workflow with a developer token, scoped to a chosen test workspace.
+- Enrolled-device key proof, durable revocation and separate one-use owner-signed permission checks in local/synthetic integrations.
+- A full official-MCP-to-enrolled-synthetic-device read in disposable fixtures, using a fake account-verifier seam.
+- A separate single HTTP JWT guard and modern MCP status handshake over loopback TLS using synthetic signed tokens. It is not the real OAuth-to-file-operation path.
+- Python/SQLite reference credit reservations, dispatch/unknown/settlement rules and canonical operation fingerprints, not integrated billing or durable device jobs.
+- Legacy Go/Rust synthetic gateway/broker assets and historical performance reports. Their microbenchmarks do not decide the final language or hosting fleet.
 
-## Next engineering handoff
+[Architecture and permission alternatives](../architecture/README.md) make the remaining choices explicit. No arbitrary shell or GUI capability was enabled in this session.
 
-1. [Issue #17](https://github.com/surya-gorla/devicebridge/issues/17):
-   modern MCP SDK-based protocol and real AI-client interoperability.
-2. [Issue #18](https://github.com/surya-gorla/devicebridge/issues/18):
-   resource-server OAuth, device identity and separation of trust.
-3. [Issue #2](https://github.com/surya-gorla/devicebridge/issues/2):
-   secure pairing and local permission enforcement.
-4. [Issue #8](https://github.com/surya-gorla/devicebridge/issues/8):
-   Agent37 Linux/amd64 load and memory qualification (requires provider
-   authorization and an explicit spending ceiling).
+## What changed and what passed
 
-The next host is Windows. Rebuild Go/Rust there, run integrity and tests,
-then use WSL2 + Docker for Linux resource comparison. Historical Mac
-ARM64 results are preserved as data, not a performance-equivalence claim.
+Two missing negative cases were reproduced before fixes. PR #52 makes waiting for a device writer cancellable while preserving expiry/revocation checks. PR #53 rejects direct/symlinked Linux FIFOs without waiting for a writer, preserving `os.Root` containment. They do not solve durable job outcomes or prove production readiness.
+
+Fresh baseline and combined-candidate Go race suites passed: **18 tested packages**, with nine more packages containing no tests. Vet and module verification passed. **48 Python tests** passed. The historical evidence archive verified **113 artifacts / 80,883 bytes**. Windows agent tests **cross-compiled only**; Rust and native Windows tests were not run this session. All detailed commands, failed probes, manifests and limits are in [the verification report](../../benchmarks/reports/verification-2026-11-18.md).
+
+The portable WinReach probe reproduced two source behaviors with a mocked child transport: per-call output bound lost, and a fragmented exit-7 marker reported as zero. No PowerShell/Windows product was run. Existing Nov17 Desktop Commander/DeskMCP tests were not rebranded as new executions. [Current reuse decisions](../competitive/DECISION_REVIEW_2026-11-18.md).
+
+## Decisions, disagreements and corrections
+
+- **KEEP** tested existing assets provisionally; no equivalent-workload case for a Rust/Go rewrite or new broker.
+- **ADAPT** selected competitor readiness/reconnect and failure-state tests. **REJECT** importing WinReach's parser unchanged or assuming public client code includes a proprietary hosted broker.
+- **DEFER** general subscription launch, deposits, GUI implementation and provider deployment.
+- Corrected Desktop Commander logging criticism: console payloads and sanitized persisted remote logs are separate paths.
+- Rejected the stronger hypothesis that every cancelled queued request disconnects the socket. Only the demonstrated queue/error behavior is claimed.
+- Corrected financial reporting: an unspent reserve limits cash; it is not automatically an expense. Cross-client support is optional when a buyer values it.
+
+## Exact next actions
+
+1. Review the focused draft PRs against their recorded test evidence. Merge only through the project's review workflow; a merge would accept component fixes, not launch a product. The branches touch distinct implementation paths and were tested together.
+2. Founder: seek three current workflow conversations using the individualized drafts and discovery script. Record actual responses, existing substitutes, budget/authority and the acceptance task. No interview grants device access.
+3. If a meaningful unmet task emerges, compare it fairly against current native/third-party alternatives. Choose the smallest DeviceBridge capability that changes that buyer's result, and document any necessary permission-policy change for review.
+4. Close the applicable real-identity, signed Windows delivery, key custody/revocation, durable outcome, diagnostic/support and client interoperability gates for that task. Use the authorized Windows device only when native behavior needs testing; do not weaken protection.
+5. Before invoicing, resolve the legal seller, recipient, tax/terms and valid compensation route. Follow the seven-day sequence and day-30 continue/narrow/change/defer/stop criteria in the commercial packet. No future actions were scheduled or executed.
+
+The current human bottleneck is buyer evidence. The separate technical bottleneck is real safe delivery. Further generic benchmarking or speculative architecture expansion would not presently resolve either.
+
+## Historical record
+
+The prior Mac-to-Windows handoff remains available in [the baseline version of this file](https://github.com/surya-gorla/devicebridge/blob/432d1abd98d3b0781602dcb5d4535048f5dca97c/docs/handoff/SESSION_STATE.md). Historical raw evidence remains under `benchmarks/evidence/mac-2026-11-14/`; this session verified its stored hashes without accessing the Mac. Older issues/benchmark documents with Mac instructions, fixed free-tier assumptions or missing-primitives statements must be read with their date and the current founder intent.

@@ -1,0 +1,32 @@
+{
+  "upstream": "GhouI/winreach-mcp",
+  "upstreamCommit": "304a8adca23d32f2878f796def9996eb7cb55ac4",
+  "environment": {
+    "node": "v24.22.1",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "verifiedSourceSha256": {
+    "src/powershell/session.ts": "90f8135727b26a48231b0c99ba3b509fd1ccf37e2f5c92950965ba51f68ad2f7",
+    "src/powershell/shell.ts": "db5e9692c54b8ac88c9b123b9103d38f1dd48c2936e80961150317a2a3f96a71",
+    "src/powershell/output.ts": "1e7033a110ed6f176fb99134c0185e958717205ac0df0dfff50412700ae7964d",
+    "src/powershell/types.ts": "18608a2c72f00ece852d46f6ae8b1128c20cf507be4293125a650a3cbac589df",
+    "LICENSE": "25bed21743e0ae2854b9d16164ee19f97db019d3076f6d1daf126e56fa9ff281"
+  },
+  "scope": "Pinned upstream source after TypeScript erasure; mocked child transport; no PowerShell, Windows, HTTP endpoint or customer-device execution.",
+  "behavioralAssertionsPassed": 4,
+  "controlCompleteMarkerExit": 7,
+  "findings": [
+    {
+      "case": "per-call-output-cap",
+      "requestedMaxOutputBytes": 4,
+      "returnedBytes": 10,
+      "truncated": false
+    },
+    {
+      "case": "fragmented-exit-marker",
+      "syntheticExit": 7,
+      "reportedExit": 0
+    }
+  ]
+}

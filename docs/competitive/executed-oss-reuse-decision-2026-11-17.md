@@ -6,6 +6,12 @@
 
 This file strengthens the previous source inventory at docs/competitive/oss-competitor-reuse-inventory-2026-11-17.md. Reuse decisions MUST be backed by executed evidence where reasonably possible, instead of equating public GitHub code, README claims, tests passing, popularity, or permissive licenses with production suitability.
 
+## Subsequent qualification — 18 November 2026
+
+The [current source review](DECISION_REVIEW_2026-11-18.md) confirmed the same Desktop Commander and DeskMCP pins. It found that Desktop Commander's raw console output and persisted remote diagnostics are separate: `device.ts` prints arguments/results, but `diagnostics/device-log.ts` strips them before persistence. The console behavior remains relevant; this report must not be read as proof that raw payloads enter every persisted diagnostic log. The current review also adds an executed WinReach parser probe.
+
+Broad host access and initial sellable scope remain open product choices. Historical early-stage restrictions are not permanent founder requirements; [founder intent](../product/FOUNDER_INTENT.md) records the distinction. This clarification does not change `AGENTS.md` enforcement.
+
 ## What actually ran
 
 All competitor checkouts were cloned separately, shallow and pinned, into a disposable TEMP directory; DeviceBridge's existing dirty local feature branch was not touched. We did not install competitor agents or run remote-control executables on Windows. Dependency downloads were permitted only in restricted setup containers; the source build/tests below ran without container network access and with CPU/RAM/process/capability limits. No real personal files, proprietary endpoints, customer credentials or macOS machine were used.
@@ -45,7 +51,7 @@ All competitor checkouts were cloned separately, shallow and pinned, into a disp
 
 **Verified source:** src/remote-device/remote-channel.ts near line 1398 returns true (allow execution) if recording a tool-call claim in its remote database fails; the source documents the behavior as preserving legacy execution. src/remote-device/device.ts near line 749 logs the serialized tool arguments and metadata. The local in-process recently-seen IDs help suppress two deliveries in one process but are not a durable one-use execution boundary across storage loss or process restart.
 
-These are source-level behaviors, **not** an asserted exploit of Desktop Commander's service. They are nonetheless incompatible with DeviceBridge's existing requirements: no sensitive file paths/tool arguments in logs, no execution when durable authorization state is unavailable, and no arbitrary remote shell in the first release. Do not copy these behaviors or call them secure simply because upstream tests pass.
+These are source-level behaviors, **not** an asserted exploit of Desktop Commander's service. They are nonetheless incompatible with DeviceBridge's existing requirements: no sensitive file paths/tool arguments in logs, no execution when durable authorization state is unavailable, and no arbitrary remote shell in early milestones under current repository rules. Do not copy these behaviors or call them secure simply because upstream tests pass.
 
 **Worth adapting into Go tests/design:** "online" requires local tool executor ready, not merely socket connected; local child crash detection; bounded exponential+jitter reconnect; half-open connection recovery; broker/backend origin pinning; safe logout vs saved-session races; source and structured telemetry scrubbing.
 
