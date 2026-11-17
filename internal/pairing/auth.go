@@ -58,6 +58,14 @@ func (p VerifiedOwner) permitted(scope string, now time.Time) bool {
 	}
 }
 
+// AllowsScope checks one explicitly verified and still-live OAuth scope.
+// This only authenticates an account permission. A file operation must also
+// verify exact enrolled device ownership and a separately signed one-use
+// on-device approval; it never authorizes computer access by itself.
+func (p VerifiedOwner) AllowsScope(scope string, now time.Time) bool {
+	return p.permitted(scope, now)
+}
+
 func (p VerifiedOwner) Owner() Owner {
 	if !p.valid {
 		return Owner{}
