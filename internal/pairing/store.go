@@ -6,10 +6,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"time"
 
 	bolt "go.etcd.io/bbolt"
@@ -31,9 +31,116 @@ var (
 // Owner argument to come from a separately authenticated resource server.
 // Do NOT expose these methods directly via unauthenticated HTTP routes.
 type Coordinator struct {
-	db  *bolt.DB
+	db  *coordinatorDB
 	now func() time.Time
 }
+
+// coordinatorDB keeps an open descriptor from outliving its trusted pathname.
+// Every existing enrollment/revocation call passes through View or Update. A
+// detected storage failure is sticky; restoring a pathname cannot repair this
+// live handle or silently resume device authorization.
+type coordinatorDB struct {
+	mu        sync.Mutex
+	db        *bolt.DB
+	filename  string
+	file      os.FileInfo
+	directory os.FileInfo
+	fileSize  int64
+	failed    bool
+}
+
+func privateStateMode(info os.FileInfo) bool {
+	return runtime.GOOS == "windows" || info.Mode().Perm()&0077 == 0
+}
+
+// Root.Lstat immediately captures a stable identity on Windows, where ordinary
+// os.Lstat defers it until SameFile and can conflict with a live database handle.
+func statePathInfo(name string) (os.FileInfo, error) {
+	parent, base := filepath.Dir(name), filepath.Base(name)
+	if parent == name {
+		base = "."
+	}
+	root, err := os.OpenRoot(parent)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	return root.Lstat(base)
+}
+
+func (s *coordinatorDB) sameFile() bool {
+	directory, err := statePathInfo(filepath.Dir(s.filename))
+	if err != nil || !directory.IsDir() || !privateStateMode(directory) || !os.SameFile(directory, s.directory) {
+		return false
+	}
+	file, err := statePathInfo(s.filename)
+	if err != nil || !file.Mode().IsRegular() || !privateStateMode(file) ||
+		file.Size() < 4096 || file.Size() < s.fileSize || !os.SameFile(file, s.file) {
+		return false
+	}
+	// bbolt never shrinks its live file. Refuse an already-observed truncation
+	// before accessing mapped pages. Concurrent privileged file mutation and
+	// restoration of older valid backups remain outside this guarantee.
+	s.fileSize = file.Size()
+	return true
+}
+
+func (s *coordinatorDB) transaction(write bool, action func(*bolt.Tx) error) error {
+	if s == nil {
+		return ErrStorage
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.failed || s.db == nil || !s.sameFile() {
+		s.failed = true
+		return ErrStorage
+	}
+	checked := func(tx *bolt.Tx) error {
+		if err := checkSchema(tx); err != nil {
+			return err
+		}
+		return action(tx)
+	}
+	var err error
+	if write {
+		err = s.db.Update(checked)
+	} else {
+		err = s.db.View(checked)
+	}
+	if !s.sameFile() {
+		s.failed = true
+		return ErrStorage
+	}
+	switch {
+	case err == nil, errors.Is(err, ErrDenied), errors.Is(err, ErrPending), errors.Is(err, ErrExpired),
+		errors.Is(err, ErrRateLimited), errors.Is(err, ErrConflict), errors.Is(err, ErrRevoked):
+		return err
+	default:
+		s.failed = true
+		return ErrStorage
+	}
+}
+
+func (s *coordinatorDB) View(action func(*bolt.Tx) error) error   { return s.transaction(false, action) }
+func (s *coordinatorDB) Update(action func(*bolt.Tx) error) error { return s.transaction(true, action) }
+func (s *coordinatorDB) Close() error {
+	if s == nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.failed = true
+	if s.db == nil {
+		return nil
+	}
+	err := s.db.Close()
+	s.db = nil
+	if err != nil {
+		return ErrStorage
+	}
+	return nil
+}
+
 type pending struct {
 	Name        string `json:"name"`
 	PublicKey   []byte `json:"public_key"`
@@ -67,25 +174,27 @@ func openCoordinator(filename string, clock func() time.Time, initialize bool) (
 		return nil, ErrStorage
 	}
 	dir := filepath.Dir(filename)
-	fi, err := os.Stat(dir)
+	fi, err := statePathInfo(dir)
 	if err != nil || !fi.IsDir() {
 		return nil, ErrStorage
 	}
-	if runtime.GOOS != "windows" && fi.Mode().Perm()&0077 != 0 {
+	if !privateStateMode(fi) {
 		return nil, errors.New("pairing state directory must be private")
 	}
 	if clock == nil {
 		clock = time.Now
 	}
 	existing := false
-	if fi, err := os.Lstat(filename); err == nil {
-		if !fi.Mode().IsRegular() || fi.Mode()&os.ModeSymlink != 0 {
+	var existingFile os.FileInfo
+	if fi, err := statePathInfo(filename); err == nil {
+		if !fi.Mode().IsRegular() || fi.Mode()&os.ModeSymlink != 0 || fi.Size() < 4096 {
 			return nil, ErrStorage
 		}
-		if runtime.GOOS != "windows" && fi.Mode().Perm()&0077 != 0 {
+		if !privateStateMode(fi) {
 			return nil, errors.New("pairing state file must be private")
 		}
 		existing = true
+		existingFile = fi
 	} else if !os.IsNotExist(err) {
 		return nil, ErrStorage
 	}
@@ -96,22 +205,41 @@ func openCoordinator(filename string, clock func() time.Time, initialize bool) (
 		return nil, ErrStorage
 	}
 	options := &bolt.Options{Timeout: 400 * time.Millisecond, NoSync: false, NoFreelistSync: false, NoGrowSync: false}
-	if !initialize {
-		// Important: no O_CREATE on ordinary startup.
-		options.OpenFile = func(filename string, _ int, mode os.FileMode) (*os.File, error) {
-			root, err := os.OpenRoot(dir)
-			if err != nil {
-				return nil, err
-			}
-			defer root.Close()
-			return root.OpenFile(filepath.Base(filename), os.O_RDWR, mode)
+	guard := &coordinatorDB{filename: filename, directory: fi}
+	options.OpenFile = func(_ string, _ int, _ os.FileMode) (*os.File, error) {
+		root, err := os.OpenRoot(dir)
+		if err != nil {
+			return nil, err
 		}
+		defer root.Close()
+		rootInfo, err := root.Stat(".")
+		if err != nil || !os.SameFile(rootInfo, guard.directory) {
+			return nil, ErrStorage
+		}
+		flags := os.O_RDWR
+		if initialize {
+			flags |= os.O_CREATE | os.O_EXCL
+		}
+		// Existing-only runtime never invokes bbolt's default O_CREATE path.
+		file, err := root.OpenFile("pairing.db", flags, 0600)
+		if err != nil {
+			return nil, err
+		}
+		info, err := file.Stat()
+		if err != nil || !info.Mode().IsRegular() || !privateStateMode(info) ||
+			(!initialize && (info.Size() < 4096 || info.Size() < existingFile.Size() || !os.SameFile(info, existingFile))) {
+			file.Close()
+			return nil, ErrStorage
+		}
+		guard.file = info
+		guard.fileSize = info.Size()
+		return file, nil
 	}
 	db, err := bolt.Open(filename, 0600, options)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrStorage, err)
+		return nil, ErrStorage
 	}
-	c := &Coordinator{db: db, now: clock}
+	guard.db = db
 	if initialize {
 		err = db.Update(func(tx *bolt.Tx) error {
 			meta, e := tx.CreateBucket(metaBucket)
@@ -133,9 +261,13 @@ func openCoordinator(filename string, clock func() time.Time, initialize bool) (
 	}
 	if err != nil {
 		db.Close()
-		return nil, fmt.Errorf("%w: %v", ErrStorage, err)
+		return nil, ErrStorage
 	}
-	return c, nil
+	if err := guard.View(func(tx *bolt.Tx) error { return checkSchema(tx) }); err != nil {
+		db.Close()
+		return nil, ErrStorage
+	}
+	return &Coordinator{db: guard, now: clock}, nil
 }
 func checkSchema(tx *bolt.Tx) error {
 	meta := tx.Bucket(metaBucket)
