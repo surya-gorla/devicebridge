@@ -20,7 +20,7 @@ import (
 )
 
 type fakeOwnerAuth struct {
-	owner pairing.Owner
+	owner  pairing.Owner
 	scopes []string // nil uses the full synthetic-fixture scope set
 }
 
