@@ -7,8 +7,9 @@ import (
 )
 
 // TokenVerifier is the ONLY source of authenticated account identity for
-// external callers. A production adapter must validate the IdP's signature,
-// issuer, audience, token lifetime and account status before returning claims.
+// external callers. An adapter must authenticate the IdP's assertion (signed
+// JWT or authenticated HTTPS introspection), issuer, audience, token lifetime
+// and account status before returning claims.
 // Never derive VerifiedOwner from a device payload or user-supplied tenant.
 type TokenVerifier interface {
 	VerifyAccessToken(context.Context, string) (AccessClaims, error)
@@ -20,6 +21,8 @@ type AccessClaims struct {
 	ExpiresAt time.Time
 	NotBefore time.Time
 	Scopes    []string
+	TokenID   string
+	ClientID  string
 }
 type TokenRequirements struct {
 	Issuer   string
@@ -62,6 +65,28 @@ func (p VerifiedOwner) permitted(scope string, now time.Time) bool {
 // The opaque principal cannot be forged from a request body or tool arguments.
 func (p VerifiedOwner) HasScope(scope string, now time.Time) bool {
 	return p.permitted(scope, now)
+}
+
+// RestrictScopes can only remove authority from an already verified principal.
+func (p VerifiedOwner) RestrictScopes(scopes ...string) VerifiedOwner {
+	var list, read, manage bool
+	for _, scope := range scopes {
+		switch scope {
+		case "devices:list":
+			list = true
+		case "files:read":
+			read = true
+		case "devices:manage":
+			manage = true
+		}
+	}
+	p.canList = p.canList && list
+	p.canRead = p.canRead && read
+	p.canManage = p.canManage && manage
+	if !p.canList && !p.canRead && !p.canManage {
+		return VerifiedOwner{}
+	}
+	return p
 }
 
 func (p VerifiedOwner) Owner() Owner {

@@ -1,7 +1,8 @@
-// Package resourceauth verifies pinned RS256 OAuth JWT access tokens.
+// Package resourceauth verifies explicitly configured OAuth access tokens.
 //
-// This package is a local security primitive, NOT a production authorization
-// server, IdP integration, dynamic JWKS downloader or account login flow.
+// Verifier checks pinned RS256 JWTs. RemoteVerifier adds bounded HTTPS key
+// refresh and live introspection, or a separately configured opaque profile.
+// Neither verifier is an authorization server or an account login flow.
 // Trust anchors must be configured by the resource server operator.
 package resourceauth
 
@@ -233,6 +234,8 @@ func (v *Verifier) VerifyAccessToken(ctx context.Context, raw string) (pairing.A
 		ExpiresAt: claims.ExpiresAt.Time,
 		NotBefore: claims.NotBefore.Time,
 		Scopes:    scopes,
+		TokenID:   claims.ID,
+		ClientID:  claims.ClientID,
 	}, nil
 }
 
