@@ -45,24 +45,27 @@ HTTPGuard has an independent package-level negative and concurrency suite.
 
 ## Actually executed evidence
 
-On approved Windows-hosted Docker/Linux using Go 1.25.14, network-disabled
-container, read-only source and dependency cache, bounded CPU/memory/processes,
-and no Windows security bypass:
+On the approved Windows-hosted Docker/Linux Go 1.25.14 environment,
+without container network access and with read-only source and module cache,
+bounded CPU/memory/processes and no Windows security bypass:
 
-- An isolated worktree merged current `development` (including reviewed
-  PR #51's HTTPGuard) with the updated MCP source. The original feature
-  branch had conflicts in shared `oauthmeta` and `pairing` helpers.
-  The merged guard's reviewed `WriteInsufficientScope` and `HasScope`
-  implementations were retained; obsolete duplicated getters/functions
-  in the draft were not reintroduced.
-- `go test -race -count=1 -v ./internal/oauthmcp`: **PASS**, including
-  genuine TLS official-client handshake, authorization failures and
-  forbidden-computer-tool cases.
-- `gofmt` was executed in the throwaway worktree and the two final
-  Go source blob identities were matched byte-for-byte in the GitHub
-  feature branch. A full post-reconciliation security suite is required
-  before merging the reviewed PR to `development`.
+- A disposable Git worktree merged the current development branch,
+  including the reviewed OAuth HTTPGuard in PR #51, with the latest
+  official MCP status-only integration. Earlier merge conflicts in the
+  shared oauthmeta and pairing helpers were resolved by retaining the
+  already-reviewed single guard and HasScope implementation; no second
+  bearer-token parser was introduced.
+- go test -race -count=5 ./internal/oauthmcp ./internal/resourceauth
+  ./internal/oauthmeta ./internal/pairing: PASS.
+- go test -race -count=1 ./...: PASS for every Go package.
+- go vet ./...: PASS.
+- gofmt -l internal/oauthmcp/*.go: clean.
 
+The official MCP SDK client's synthetic signed-token TLS handshake,
+RFC 9728 discovery, 401 and 403 scope challenges, wrong Host/Origin and
+duplicate headers, and refusal to run unavailable file/shell tools
+were executed as tests. These are real tests of this LOCAL fixture,
+not a real ChatGPT account or a remotely accessed user computer.
 ## Security limits and production blockers
 
 **None of this constitutes customer authorization.** It is still synthetic,
