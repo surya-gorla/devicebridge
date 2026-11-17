@@ -18,10 +18,11 @@ import (
 )
 
 var (
-	ErrOffline     = errors.New("enrolled synthetic device is offline")
-	ErrOwnerDenied = errors.New("authenticated account cannot access this device")
-	ErrCapacity    = errors.New("synthetic device operation limit reached")
-	ErrBadResult   = errors.New("invalid bounded synthetic device response")
+	ErrOffline        = errors.New("enrolled synthetic device is offline")
+	ErrOwnerDenied    = errors.New("authenticated account cannot access this device")
+	ErrCapacity       = errors.New("synthetic device operation limit reached")
+	ErrBadResult      = errors.New("invalid bounded synthetic device response")
+	ErrDeviceRejected = errors.New("on-device permission or workspace check denied the operation")
 )
 
 const (
@@ -80,6 +81,18 @@ func newOperationID() (string, error) {
 }
 
 func (b *AuthorizedWorkspace) operation(ctx context.Context, op, filePath, grant string) (demorpc.Message, error) {
+	return b.operationWithAttempt(ctx, op, filePath, grant, nil)
+}
+
+// operationAttempt is owned by one Execute call. Its marker must commit before
+// the WebSocket write; a marked request is conservatively possibly dispatched.
+type operationAttempt struct {
+	id             string
+	beforeDispatch func() error
+	dispatched     bool
+}
+
+func (b *AuthorizedWorkspace) operationWithAttempt(ctx context.Context, op, filePath, grant string, attempt *operationAttempt) (demorpc.Message, error) {
 	var empty demorpc.Message
 	if !validRequest(op, filePath, grant) {
 		return empty, ErrOwnerDenied
@@ -107,13 +120,18 @@ func (b *AuthorizedWorkspace) operation(ctx context.Context, op, filePath, grant
 	case <-ctx.Done():
 		return empty, ctx.Err()
 	}
-	requestID, err := newOperationID()
-	if err != nil {
-		return empty, err
+	var requestID string
+	if attempt != nil {
+		requestID = attempt.id
+	} else {
+		requestID, err = newOperationID()
+		if err != nil {
+			return empty, err
+		}
 	}
 	reply := make(chan demorpc.Message, 1)
 	session.mu.Lock()
-	if len(session.pending) >= maxInflightPerDevice {
+	if len(session.pending) >= maxInflightPerDevice || session.pending[requestID] != nil {
 		session.mu.Unlock()
 		return empty, ErrCapacity
 	}
@@ -151,6 +169,28 @@ func (b *AuthorizedWorkspace) operation(ctx context.Context, op, filePath, grant
 		session.writeMu.Release(1)
 		return empty, err
 	}
+	if attempt != nil {
+		if err := attempt.beforeDispatch(); err != nil {
+			session.writeMu.Release(1)
+			return empty, err
+		}
+		attempt.dispatched = true
+		// A durable commit may itself wait for storage. Keep original-token
+		// expiry, revocation and cancellation effective after that wait too.
+		current, checkErr := b.server.coordinator.DeviceForWorkspaceRead(b.principal, b.deviceID)
+		if checkErr != nil || current.ID != record.ID || current.Owner != record.Owner {
+			session.writeMu.Release(1)
+			return empty, ErrOwnerDenied
+		}
+		if active, checkErr := b.server.coordinator.IsDeviceActive(b.deviceID); checkErr != nil || !active {
+			session.writeMu.Release(1)
+			return empty, ErrOwnerDenied
+		}
+		if err := workCtx.Err(); err != nil {
+			session.writeMu.Release(1)
+			return empty, err
+		}
+	}
 	err = wsjson.Write(workCtx, session.conn, demorpc.Message{
 		Type: "request", DeviceID: b.deviceID, ID: requestID,
 		Operation: op, Path: filePath, Approval: grant,
@@ -173,7 +213,7 @@ func (b *AuthorizedWorkspace) operation(ctx context.Context, op, filePath, grant
 		}
 		if result.Error != "" {
 			// Do not expose arbitrary device-provided exception contents.
-			return empty, errors.New("on-device permission or workspace check denied the operation")
+			return empty, ErrDeviceRejected
 		}
 		// Never return a device result after the original verified account
 		// principal expires or loses device membership. This cannot undo a
