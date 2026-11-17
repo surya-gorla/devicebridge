@@ -47,14 +47,6 @@ func isLoopbackHost(hostport string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-// NewLocalHandler combines the already reviewed JWT verifier interface,
-// RFC 9728 discovery helper and official modern Go MCP SDK in a narrow
-// test-only proof. The caller MUST use an approved local-only HTTP listener.
-//
-// Every MCP HTTP request must have a valid user-bound access token with
-// devices:list scope; the SDK tool rechecks the original principal lifetime.
-// No device is enrolled by this handler. It must never be mounted publicly
-// or mistaken for user-attended device consent or a production OAuth flow.
 // NewLocalHandler attaches the official MCP SDK to the one reviewed
 // resourceauth.HTTPGuard. It neither issues tokens nor exposes device tools.
 // A caller must mount it only on an actual loopback listener: a reverse proxy
