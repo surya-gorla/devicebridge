@@ -20,8 +20,8 @@ import (
 )
 
 const (
-	syntheticIssuer   = "https://identity.example.test"
-	syntheticKID      = "test-rs256-issuer"
+	syntheticIssuer = "https://identity.example.test"
+	syntheticKID    = "test-rs256-issuer"
 )
 
 type syntheticFixture struct {
@@ -47,7 +47,7 @@ func newSyntheticFixture(t *testing.T) *syntheticFixture {
 	resource := "https://" + server.Listener.Addr().String() + "/mcp"
 	guard, err := resourceauth.NewHTTPGuard(resourceauth.HTTPGuardConfig{
 		ResourceID: resource, Issuer: syntheticIssuer,
-		Keys: map[string]*rsa.PublicKey{syntheticKID: &key.PublicKey},
+		Keys:   map[string]*rsa.PublicKey{syntheticKID: &key.PublicKey},
 		Scopes: []string{"devices:list"}, StepUpScopes: []string{"files:read"},
 	})
 	if err != nil {
@@ -301,7 +301,7 @@ func TestLocalOAuthConstructorFailsClosed(t *testing.T) {
 	// accidentally publish the status tool that requires devices:list.
 	guard, err := resourceauth.NewHTTPGuard(resourceauth.HTTPGuardConfig{
 		ResourceID: "https://127.0.0.1:4444/mcp", Issuer: syntheticIssuer,
-		Keys: map[string]*rsa.PublicKey{syntheticKID: &key.PublicKey},
+		Keys:   map[string]*rsa.PublicKey{syntheticKID: &key.PublicKey},
 		Scopes: []string{"files:read"},
 	})
 	if err != nil {
@@ -313,7 +313,7 @@ func TestLocalOAuthConstructorFailsClosed(t *testing.T) {
 	// A guard binding the wrong path is not permitted to authorize /mcp.
 	wrongPath, err := resourceauth.NewHTTPGuard(resourceauth.HTTPGuardConfig{
 		ResourceID: "https://127.0.0.1:4444/other", Issuer: syntheticIssuer,
-		Keys: map[string]*rsa.PublicKey{syntheticKID: &key.PublicKey},
+		Keys:   map[string]*rsa.PublicKey{syntheticKID: &key.PublicKey},
 		Scopes: []string{"devices:list"},
 	})
 	if err != nil {
