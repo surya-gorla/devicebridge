@@ -88,8 +88,15 @@ func NewLocalHandler(
 	metadata *oauthmeta.Endpoint,
 ) (http.Handler, error) {
 	if verifier == nil || metadata == nil ||
-		requirements.Issuer == "" || requirements.Audience == "" {
-		return nil, errors.New("pinned issuer, verifier, audience and resource metadata required")
+		requirements.Issuer == "" || requirements.Audience == "" ||
+		requirements.Issuer != metadata.AuthorizationServer() ||
+		requirements.Audience != metadata.ResourceID() ||
+		!metadata.CanChallenge(localStatusScope) {
+		return nil, errors.New("verifier, discoverable scope and exact pinned issuer/resource binding required")
+	}
+	resourceURL, err := url.Parse(metadata.ResourceID())
+	if err != nil || resourceURL.Path != "/mcp" {
+		return nil, errors.New("synthetic MCP resource must bind to exact /mcp path")
 	}
 
 	server := mcp.NewServer(&mcp.Implementation{
@@ -129,8 +136,9 @@ func NewLocalHandler(
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		// Host alone is spoofable when the listener is public. Require an
-		// actual loopback peer as well, and never add a production cmd for
-		// this synthetic-only handler.
+		// actual loopback peer as well. A public reverse proxy may convert
+		// remote clients into loopback peers, so this is NOT deployment
+		// security: never publish this synthetic-only handler.
 		if !isLoopbackSocket(r.RemoteAddr) || !isLoopbackHost(r.Host) || !validOrigin(r) {
 			http.Error(w, "local loopback peer and origin required", http.StatusForbidden)
 			return
