@@ -143,6 +143,22 @@ func (e *Endpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// WriteInsufficientScope returns RFC 6750's 403 response for a valid token
+// lacking a separately required scope. This does not determine access.
+func (e *Endpoint) WriteInsufficientScope(w http.ResponseWriter, scope string) error {
+	if e == nil {
+		return errors.New("missing OAuth metadata endpoint")
+	}
+	if _, ok := e.scopes[scope]; !ok {
+		return errors.New("OAuth challenge scope is not configured")
+	}
+	w.Header().Set("WWW-Authenticate", fmt.Sprintf("Bearer error=%q, resource_metadata=%q, scope=%q", "insufficient_scope", e.metadataURL, scope))
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(http.StatusForbidden)
+	return nil
+}
+
 // WriteUnauthorized writes a discoverable RFC 9728 Bearer challenge only for
 // a configured scope. It never determines whether a caller is authorized.
 // The caller must first fail token/permission verification independently.

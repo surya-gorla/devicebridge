@@ -58,6 +58,12 @@ func (p VerifiedOwner) permitted(scope string, now time.Time) bool {
 	}
 }
 
+// HasScope rechecks the signed principal's lifetime, not merely its original login.
+// The opaque principal cannot be forged from a request body or tool arguments.
+func (p VerifiedOwner) HasScope(scope string, now time.Time) bool {
+	return p.permitted(scope, now)
+}
+
 func (p VerifiedOwner) Owner() Owner {
 	if !p.valid {
 		return Owner{}
