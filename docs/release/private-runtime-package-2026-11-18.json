@@ -1,0 +1,95 @@
+{
+  "candidate_config": {
+    "binaries": [
+      "device-agent.exe",
+      "devicectl.exe",
+      "devicebridge.exe"
+    ],
+    "go_version": "go1.27.4",
+    "sequence": 3,
+    "target": "windows/amd64",
+    "version": "0.0.3"
+  },
+  "ci": {
+    "contents_permission": "read",
+    "dispatched": false,
+    "fetch_or_upload": false,
+    "job_timeout_minutes": 15,
+    "path": ".github/workflows/private-release-check.yml",
+    "runner": "preapproved self-hosted Windows/X64 prerequisite; not provisioned",
+    "status": "prepared_not_executed",
+    "third_party_actions": [],
+    "trigger": "workflow_dispatch_only",
+    "yaml_and_embedded_python_syntax_checked": true
+  },
+  "customer_release_authorized": false,
+  "date": "2026-11-18",
+  "input_sha256": {
+    ".github/workflows/private-release-check.yml": "4137d1c5ad169e8a3163bb241f8f77546c2c4fdea95e7d735e7707dd412d8152",
+    "scripts/release/Start-PrivateRuntime.ps1": "2c4c4c4292a1b7dfadff581e04212cbad326d203b996747e37c8f7dffedce404",
+    "scripts/release/Verify-WindowsCandidate.ps1": "22128774fd00f852449ec8bcb430d2bc510735e88479c4debbe3a9ebcde8bbac",
+    "scripts/release/WindowsCandidate.Common.ps1": "9e466f76c056176b5c14a74ee060097234fe232c815daad5211c9a5c6672434c",
+    "scripts/release/candidate.json": "03fa3d50cc9e3544fdfefaa8d92c049d7b47405d3ace8487e3e1a14bbf6c070a",
+    "scripts/release/candidate.py": "a8e3857283f51abbf7f3f725b52e5da30e1e9a54297b57f4047766d799792fae",
+    "scripts/release/check_private_release.py": "dce4adc8b2a1fb825d34826d88a1dc2e9d41416f5ed043baef8cc99faf6e8aea",
+    "scripts/release/test_candidate.py": "a6c0400571cff20ca5b6c2268bad9bdcc4dbb92748ea3aa6452ee4b78b267b31"
+  },
+  "kind": "private-runtime-release-preparation",
+  "native": {
+    "executed": false,
+    "foreground_runtime_accepted": false,
+    "new_source_transfer": "blocked by automatic approval review; not retried",
+    "signed_positive_path": false
+  },
+  "regression": {
+    "baseline": {
+      "failed": 1,
+      "seconds": 0.046,
+      "tests": 1
+    },
+    "case": "ambient GIT_DIR/GIT_WORK_TREE selected another clean worktree for dirty tested source",
+    "corrected": {
+      "passed": 1,
+      "seconds": 0.047,
+      "tests": 1
+    }
+  },
+  "schema": 1,
+  "scope": "release tooling only; no final integrated binary build or native execution attributed here",
+  "source_reviews": {
+    "launcher": "closed; no remaining material objection; source only",
+    "provenance": "closed; no remaining material objection; source only"
+  },
+  "source_snapshot_controls": [
+    "exact Git tree inventory and per-file Git blob digest",
+    "ignored input exclusion",
+    "assume-unchanged and skip-worktree edits excluded",
+    "export rewriting and omission denied",
+    "all Windows case-colliding path prefixes denied",
+    "bootstrap source-byte matching, with Python CRLF normalization only",
+    "direct Python source loading without ignored bytecode",
+    "ambient Git routing and replacements disabled"
+  ],
+  "validation": {
+    "command": "python -W error::ResourceWarning -m unittest discover -s scripts/release -p 'test_*.py' -v",
+    "discovered": 36,
+    "exit_code": 0,
+    "fixture_boundaries": [
+      "Real Git/filesystem packaging and source-snapshot checks; synthetic compiler output for packaging fixtures.",
+      "Native selector and compiler replies are mocked only for negative CI receipt tests.",
+      "No candidate PE, Windows sharing/alias API or valid-signature path executed."
+    ],
+    "passed": 32,
+    "platform": "linux",
+    "python_version": "3.12.14",
+    "seconds": 1.932,
+    "skipped": 4,
+    "skipped_native_cases": [
+      "test_native_config_short_alias_cannot_enter_app",
+      "test_native_custody_prevents_replacement_and_keeps_unconfirmed_lock",
+      "test_native_launcher_does_not_reset_state_or_run_unpinned_candidate",
+      "test_native_launcher_signed_default_and_explicit_unsigned_check"
+    ]
+  },
+  "worktree_base": "e9408cc27b2d070a8cd0f86b1b0a5451d8d4902b"
+}

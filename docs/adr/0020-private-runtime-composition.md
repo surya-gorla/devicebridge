@@ -26,6 +26,8 @@ Configuration is bounded, strict JSON. Duplicate keys, case variants, unknown fi
 
 `init` is a separate, exclusive provisioning operation. It creates a new private directory, initializes enrollment and outcome stores, closes them successfully, and writes the configuration-binding marker last. Ordinary `serve` only opens existing state. Partial, missing, corrupt, replaced or differently bound state is an error, never an instruction to reset it. Observed marker failure latches the running service closed; restoring the marker does not revive that process. The first terminal state error remains observable from `Wait`.
 
+The composed runtime also hardcodes private custody for all three authority databases. [ADR-0021](0021-private-authority-database-custody.md) supplies the separate leaf-creation and live-transaction contract through existing bbolt and native keycustody APIs. An explicit protected parent without inheritable ACEs does not establish a child file's DACL. The strict profile supplies the descriptor at creation, retains the live DB/parent handles, and latches observed ownership, DACL or hard-link changes. Existing history is never recreated or permission-repaired by startup. Legacy lab defaults remain explicitly unqualified for this native leaf-privacy guarantee.
+
 ### Account-bound enrollment
 
 Management routes use `HTTPGuard.ProtectRoute`, which applies the same token, issuer, audience, expiry, scope, host and origin policy as MCP. `devices:manage` is required. Tenant and owner come from the verified principal, never a body field.

@@ -1,12 +1,18 @@
 # Private Windows candidate preparation
 
 **Status: preparation tooling, not a customer installer or an authorized release.**
-The commands below create and verify private artifacts, copy them into an
-explicit temporary app directory, and preserve a bounded version history. They
-do not run the packaged programs, enroll a device, create a service, change a
+The build, verify and stage commands below create private artifacts, copy them
+into an explicit temporary app directory, and preserve bounded version history.
+They do not run the packaged programs, enroll a device, create a service, change a
 firewall or security policy, request administrator rights, sign software, or
 publish a release. Every machine-readable success keeps
 `customer_release_authorized: false`.
+
+The separate [foreground runtime workflow](PRIVATE_RUNTIME_PACKAGE_2026-11-18.md)
+adds a third binary and a fixed launcher for an already initialized private
+runtime. Its signed default, explicit unsigned private-test mode and current
+native acceptance limits are described there. It does not turn the earlier
+synthetic staging smoke into an ordinary installer.
 
 ## Existing entrypoints and reuse decision
 
@@ -19,8 +25,9 @@ updater daemon, broker, package manager or signing implementation is added.
 
 | Entrypoint | Candidate decision |
 | --- | --- |
-| `cmd/device-agent` | Include: explicit local workspace read/list preview. It has no production enrollment or background service. |
+| `cmd/device-agent` | Include: explicit local read/list preview plus separately configured private foreground device execution and disposable-workspace preparation. No background service is installed. |
 | `cmd/devicectl` | Include when its implementation is present in the pinned commit: local protected-key init/public/doctor and explicit fixture approval. Packaging fails if the command is absent. |
+| `cmd/devicebridge` | Include: private configuration import, explicit initial state creation, and configured foreground HTTPS/MCP/WSS serving. The launcher exposes only `serve --config`; configuration and authorization history remain outside the replaceable app. |
 | `cmd/mcp-local-go` | Exclude by default: local development MCP server. |
 | `cmd/gateway-go`, `cmd/broker-go` | Exclude by default: synthetic/loopback server paths. |
 | Demo, simulator, pairing-lab and benchmark commands | Exclude by default: disposable test tools, fake account seams or load tooling. |
@@ -54,7 +61,8 @@ Sources: [release policy/history](https://go.dev/doc/devel/release),
 [official download metadata](https://go.dev/dl/?mode=json).
 
 The source comes from `git archive` of an exact resolved commit, limited to
-`go.mod`, `go.sum`, `cmd` and `internal`. Ordinary source edits and untracked
+`go.mod`, `go.sum`, `cmd`, `internal` and, for a runtime bundle, the four declared
+release-tool files. Ordinary source edits and untracked
 source files are not inputs. The command pins `core.autocrlf=false` and
 `core.eol=lf` so host checkout defaults do not change archive line endings.
 Explicit Git archive attributes, including committed attributes and local
@@ -93,6 +101,10 @@ integrity sums, and the exact module license/notice texts found in their pinned
 module directories. Go's own license is included. Missing notices or replaced
 modules deny packaging. The inventory describes linked Go modules for the
 selected target; it is not a complete legal review or a signed SBOM.
+Runtime bundles also contain the matching launcher, shared custody/signature
+helper, strict verifier and portable manifest tool under `tools/release/`.
+Those tools are manifest artifacts, not an independently trusted bootstrap:
+verify them using a separately trusted tool copy before invoking bundled code.
 
 The repository had no root DeviceBridge LICENSE/NOTICE when this workflow was
 prepared. Private candidate notices do not decide the product's distribution
@@ -157,7 +169,7 @@ use a different hash algorithm; do not substitute it for the specified pin.
 Certificate rotation needs a deliberate allowlist change through the trusted
 review channel. No unknown-signer fallback or absent-signature exception exists.
 
-## Native tests and the current Windows blocker
+## Native tests and historical Windows evidence
 
 For the clean matching source checkout, the native script can additionally run
 the existing Go tests and vet:
@@ -176,12 +188,14 @@ environment settings afterward. A Windows policy denial stops the command.
 There is no execution-policy bypass, Defender change, admin request or compiler
 substitution.
 
-In the current session, a normal native Go test attempt by the integration work
-was blocked by Windows Application Control at the installed `compile.exe`;
-no package test ran. This release work ran on isolated Linux and had no
-PowerShell runtime. Its PowerShell verifier therefore remains **unexecuted**.
-Crossbuild success, portable model tests and the provided script do not satisfy
-native Windows signing, DPAPI/ACL or restart/update acceptance.
+The initial preparation attempt recorded below was blocked by Windows
+Application Control at `compile.exe`; no package test ran in that attempt.
+Later source pins have separate successful native receipts, including the
+two-binary cross-host build and temporary update smoke. They do not validate a
+new source pin or the shared helper/foreground launcher introduced afterward.
+New-source native transfer is currently blocked by automatic approval review;
+the [runtime packaging record](PRIVATE_RUNTIME_PACKAGE_2026-11-18.md) explicitly
+marks its native checks unexecuted. No policy or trust change is attempted.
 
 ## Temporary staging, upgrade and rollback
 
@@ -271,7 +285,7 @@ builds produced identical unsigned ZIP bytes:
 | `verify --customer-release` | Exit 1, private candidate has no release authorization |
 | Native Authenticode / native Windows tests | Not passed; see blocker above |
 
-### Default two-binary integrated candidate
+### Historical two-binary integrated candidate
 
 The default manifest was subsequently built twice from integrated source
 `25d360c947534f5ec426819cbafdd2cb9b910db7`, with the same local Go version,
