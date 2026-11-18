@@ -17,6 +17,7 @@ import (
 	"github.com/surya-gorla/devicebridge/internal/keycustody"
 	"github.com/surya-gorla/devicebridge/internal/opauth"
 	"github.com/surya-gorla/devicebridge/internal/pairedlink"
+	"github.com/surya-gorla/devicebridge/internal/statefile"
 )
 
 var ErrDevice = errors.New("private device configuration, identity or permission state unavailable")
@@ -152,7 +153,7 @@ func InitializeDeviceState(cfg DeviceConfig) error {
 	}
 	defer guard.Close()
 	public, _ := pinnedPublic(cfg.OwnerPublicKey)
-	store, err := opauth.OpenBoltReplayStore(filepath.Join(cfg.PermissionDirectory, "permissions.db"), public, cfg.identity())
+	store, err := opauth.OpenBoltReplayStore(filepath.Join(cfg.PermissionDirectory, "permissions.db"), public, cfg.identity(), statefile.Options{RequirePrivateCustody: true})
 	if err != nil {
 		return ErrDevice
 	}
@@ -200,7 +201,7 @@ func RunDevice(ctx context.Context, cfg DeviceConfig) error {
 	}
 	defer key.Close()
 	public, _ := pinnedPublic(cfg.OwnerPublicKey)
-	store, err := opauth.OpenExistingBoltReplayStore(filepath.Join(cfg.PermissionDirectory, "permissions.db"), public, cfg.identity())
+	store, err := opauth.OpenExistingBoltReplayStore(filepath.Join(cfg.PermissionDirectory, "permissions.db"), public, cfg.identity(), statefile.Options{RequirePrivateCustody: true})
 	if err != nil {
 		return ErrDevice
 	}

@@ -6,6 +6,7 @@ import (
 
 	"github.com/surya-gorla/devicebridge/internal/operationlog"
 	"github.com/surya-gorla/devicebridge/internal/pairing"
+	"github.com/surya-gorla/devicebridge/internal/statefile"
 )
 
 type stateMarker struct {
@@ -26,14 +27,14 @@ func InitializeState(cfg Config) error {
 		return ErrState
 	}
 	defer guard.Close()
-	coordinator, err := pairing.InitializeCoordinator(filepath.Join(cfg.StateDirectory, "pairing.db"), nil)
+	coordinator, err := pairing.InitializeCoordinator(filepath.Join(cfg.StateDirectory, "pairing.db"), nil, statefile.Options{RequirePrivateCustody: true})
 	if err != nil {
 		return ErrState
 	}
 	if coordinator.Close() != nil {
 		return ErrState
 	}
-	journal, err := operationlog.Initialize(filepath.Join(cfg.StateDirectory, "operations.db"), cfg.Name, cfg.MaxOperations)
+	journal, err := operationlog.Initialize(filepath.Join(cfg.StateDirectory, "operations.db"), cfg.Name, cfg.MaxOperations, statefile.Options{RequirePrivateCustody: true})
 	if err != nil {
 		return ErrState
 	}
