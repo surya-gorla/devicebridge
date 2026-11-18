@@ -15,6 +15,9 @@ spec.loader.exec_module(c)
 smoke_spec = importlib.util.spec_from_file_location('smoke_private_update', Path(__file__).with_name('smoke_private_update.py'))
 smoke = importlib.util.module_from_spec(smoke_spec)
 smoke_spec.loader.exec_module(smoke)
+check_spec = importlib.util.spec_from_file_location('check_private_release', Path(__file__).with_name('check_private_release.py'))
+check = importlib.util.module_from_spec(check_spec)
+check_spec.loader.exec_module(check)
 
 
 def pe():
@@ -30,12 +33,17 @@ class CandidateTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
 
-    def bundle(self, name='candidate', version='1.0.0', sequence=1):
+    def bundle(self, name='candidate', version='1.0.0', sequence=1, runtime=False):
         root = self.root / name; root.mkdir()
         config = {'schema': 1, 'version': version, 'sequence': sequence,
                   'go_version': 'go1.25.14', 'goarch': 'amd64',
                   'binaries': [{'name': 'device-agent.exe', 'package': './cmd/device-agent'}]}
         c.put(root, 'bin/device-agent.exe', pe())
+        if runtime:
+            config['binaries'].append({'name': 'devicebridge.exe', 'package': './cmd/devicebridge'})
+            c.put(root, 'bin/devicebridge.exe', pe())
+            for name in c.RUNTIME_TOOLS:
+                c.put(root, 'tools/release/' + name, b'Synthetic packaging fixture; never executed.\n')
         c.put(root, 'metadata/build-config.json', c.canonical(config))
         c.put(root, 'metadata/dependencies.json', b'[]\n')
         c.put(root, 'metadata/go.mod', b'module synthetic\n')
@@ -101,6 +109,230 @@ class CandidateTests(unittest.TestCase):
         self.assertEqual(c.stage(first, pin1, app, pin1)['duplicate'], True)
         with self.assertRaisesRegex(c.CandidateError, 'downgrade'): c.stage(second, pin2, app, pin1)
 
+    def test_active_runtime_requires_exact_pin_and_does_not_change_state(self):
+        app = self.app(); bundle, pin = self.bundle(runtime=True)
+        c.stage(bundle, pin, app)
+        before = (app / 'state.json').read_bytes()
+        active = c.active_private(app, pin)
+        self.assertEqual(active['executable'], 'bin/devicebridge.exe')
+        self.assertEqual(active['active'], pin)
+        self.assertEqual(active['arch'], 'amd64')
+        self.assertFalse(active['executed']); self.assertFalse(active['customer_release_authorized'])
+        with self.assertRaisesRegex(c.CandidateError, 'expectation'): c.active_private(app, 'f' * 64)
+        self.assertEqual((app / 'state.json').read_bytes(), before)
+        self.assertFalse((app / '.candidate-lock').exists())
+        # Read-only active checks also work while the native launcher holds the
+        # shared update lock; the mutating stage path still refuses that lock.
+        with c.app_lock(app):
+            self.assertEqual(c.active_private(app, pin), active)
+            with self.assertRaises(FileExistsError): c.stage(bundle, pin, app, pin)
+
+    def test_active_runtime_rejects_missing_binary_or_wrong_package(self):
+        app = self.app(); bundle, pin = self.bundle()
+        c.stage(bundle, pin, app)
+        with self.assertRaisesRegex(c.CandidateError, 'foreground runtime'): c.active_private(app, pin)
+        other, _ = self.bundle('misnamed-runtime', '1.1.0', 2, runtime=True)
+        config = c.decode((other / 'metadata/build-config.json').read_bytes())
+        config['binaries'][-1]['package'] = './cmd/broker-go'
+        (other / 'metadata/build-config.json').write_bytes(c.canonical(config))
+        (other / 'manifest.json').unlink(); (other / 'CHECKSUMS.sha256').unlink()
+        other_pin = c.seal(other, config, 'a' * 40)
+        c.stage(other, other_pin, app, pin)
+        with self.assertRaisesRegex(c.CandidateError, 'foreground runtime'): c.active_private(app, other_pin)
+
+    def test_active_runtime_missing_corrupt_or_tampered_state_stays_denied(self):
+        app = self.app(); bundle, pin = self.bundle(runtime=True)
+        c.stage(bundle, pin, app)
+        state_file = app / 'state.json'; original = state_file.read_bytes()
+        state_file.unlink()
+        with self.assertRaises(OSError): c.active_private(app, pin)
+        self.assertFalse(state_file.exists())
+        for body in [b'{}\n', c.canonical(dict(c.decode(original), max_sequence=0)),
+                     c.canonical(dict(c.decode(original), max_version='0.0.0'))]:
+            state_file.write_bytes(body)
+            with self.assertRaises(c.CandidateError): c.active_private(app, pin)
+            self.assertEqual(state_file.read_bytes(), body)
+        state_file.write_bytes(original)
+        active_binary = app / 'versions' / pin / 'bin/devicebridge.exe'
+        active_binary.write_bytes(active_binary.read_bytes() + b'changed')
+        with self.assertRaisesRegex(c.CandidateError, 'digest or size'): c.active_private(app, pin)
+        self.assertEqual(state_file.read_bytes(), original)
+
+    def test_active_runtime_cli_returns_only_metadata_and_generic_failure(self):
+        app = self.app(); bundle, pin = self.bundle(runtime=True)
+        c.stage(bundle, pin, app)
+        command = [sys.executable, '-I', str(Path(c.__file__)), 'active-private', '--app-root', str(app), '--manifest-sha256']
+        success = subprocess.run(command + [pin], capture_output=True, timeout=10, check=False)
+        self.assertEqual(success.returncode, 0); self.assertEqual(success.stderr, b'')
+        self.assertEqual(json.loads(success.stdout)['active'], pin)
+        failure = subprocess.run(command + ['f' * 64], capture_output=True, timeout=10, check=False)
+        self.assertEqual(failure.returncode, 1); self.assertEqual(failure.stdout, b'')
+        self.assertNotIn(str(self.root).encode(), success.stdout + failure.stderr)
+
+    def test_default_config_packages_three_reviewed_entrypoints(self):
+        config = c.config_check(c.decode(Path(c.__file__).with_name('candidate.json').read_bytes()))
+        self.assertEqual(config['binaries'], [
+            {'name': 'device-agent.exe', 'package': './cmd/device-agent'},
+            {'name': 'devicectl.exe', 'package': './cmd/devicectl'},
+            {'name': 'devicebridge.exe', 'package': './cmd/devicebridge'}])
+
+    @unittest.skipIf(sys.platform == 'win32', 'portable platform-denial control only; native checks run separately')
+    def test_local_ci_entrypoint_rejects_non_windows_before_side_effects(self):
+        output = self.root / 'must-not-be-created'
+        result = subprocess.run([sys.executable, '-I', check.__file__, '--repo', str(self.root),
+            '--revision', 'a' * 40, '--output', str(output), '--go', 'must-not-run'],
+            capture_output=True, timeout=10, check=False)
+        self.assertEqual(result.returncode, 1); self.assertEqual(result.stderr, b'')
+        body = json.loads(result.stdout)
+        self.assertFalse(body['passed']); self.assertFalse(body['customer_release_authorized'])
+        self.assertNotIn(str(self.root).encode(), result.stdout); self.assertFalse(output.exists())
+
+    def test_runtime_bundle_cannot_omit_its_shared_verification_tools(self):
+        bundle, _ = self.bundle(runtime=True)
+        config = c.decode((bundle / 'metadata/build-config.json').read_bytes())
+        (bundle / 'tools/release/WindowsCandidate.Common.ps1').unlink()
+        (bundle / 'manifest.json').unlink(); (bundle / 'CHECKSUMS.sha256').unlink()
+        pin = c.seal(bundle, config, 'a' * 40)
+        with self.assertRaisesRegex(c.CandidateError, 'provenance or license notices missing'): c.verify(bundle, pin)
+
+    def native_launcher(self, app, pin, config, *options):
+        powershell = shutil.which('powershell')
+        self.assertIsNotNone(powershell, 'native acceptance requires an already-approved Windows PowerShell')
+        result = subprocess.run([powershell, '-NoProfile', '-NonInteractive', '-File',
+            str(Path(c.__file__).with_name('Start-PrivateRuntime.ps1')), '-AppRoot', str(app),
+            '-ManifestSHA256', pin, '-Config', str(config), '-CheckOnly', *options],
+            capture_output=True, timeout=45, check=False)
+        self.assertEqual(result.stderr, b'', 'native launcher emitted unexpected diagnostics')
+        return result.returncode, json.loads(result.stdout)
+
+    @unittest.skipUnless(sys.platform == 'win32', 'requires native Windows; no execution or signature claim on this host')
+    def test_native_launcher_signed_default_and_explicit_unsigned_check(self):
+        # Minimal PE headers are packaging fixtures, never executable programs.
+        # CheckOnly must not report native runtime or protected-state acceptance.
+        app = self.app(); bundle, pin = self.bundle(runtime=True)
+        c.stage(bundle, pin, app)
+        config = self.root / 'existing-private-config.json'; config.write_bytes(b'{}\n')
+        state = (app / 'state.json').read_bytes()
+        for options, category in [((), 'launch_policy'), (('-AllowedSignerSHA256', '0' * 64), 'signature')]:
+            code, result = self.native_launcher(app, pin, config, *options)
+            self.assertEqual(code, 1); self.assertFalse(result['passed'])
+            self.assertEqual(result['error'], category + '_failed_or_blocked')
+            self.assertFalse(result['candidate_process_started']); self.assertFalse(result['signature_verified'])
+            self.assertFalse((app / '.candidate-lock').exists())
+        code, result = self.native_launcher(app, pin, config, '-AllowUnsignedPrivateTest')
+        self.assertEqual(code, 0); self.assertTrue(result['passed']); self.assertTrue(result['check_only'])
+        self.assertTrue(result['unsigned_private_test']); self.assertFalse(result['signature_verified'])
+        self.assertFalse(result['candidate_process_started']); self.assertFalse(result['customer_release_authorized'])
+        self.assertEqual((app / 'state.json').read_bytes(), state)
+        self.assertFalse((app / '.candidate-lock').exists())
+
+    @unittest.skipUnless(sys.platform == 'win32', 'requires native Windows handle sharing and deletion semantics')
+    def test_native_custody_prevents_replacement_and_keeps_unconfirmed_lock(self):
+        app = self.app(); bundle, pin = self.bundle(runtime=True)
+        c.stage(bundle, pin, app)
+        state = (app / 'state.json').read_bytes()
+        tool_copy = self.root / 'trusted-bootstrap'; tool_copy.mkdir()
+        for name in ['WindowsCandidate.Common.ps1', 'candidate.py']:
+            shutil.copyfile(Path(c.__file__).with_name(name), tool_copy / name)
+        script = self.root / 'native-custody-test.ps1'
+        script.write_text(r'''
+param([string]$Common, [string]$App, [string]$Bundle, [string]$ManifestSHA256)
+$ErrorActionPreference = 'Stop'
+. $Common
+function Expect-Denied([scriptblock]$Action) {
+    $denied = $false
+    try { & $Action } catch { $denied = $true }
+    if (-not $denied) { throw 'native custody unexpectedly allowed mutation' }
+}
+$custody = New-CandidateCustody
+$lock = $null
+try {
+    Expect-Denied { [IO.File]::WriteAllBytes($custody.Verifier, [byte[]](1, 2, 3)) }
+    Expect-Denied { [IO.Directory]::Move((Split-Path $Common), (Split-Path $Common) + '-renamed') }
+    $manifest = Get-PinnedCandidate $custody $Bundle $ManifestSHA256
+    $binary = Join-Path $Bundle 'bin/devicebridge.exe'
+    Expect-Denied { [IO.File]::WriteAllBytes($binary, [byte[]](1, 2, 3)) }
+    Expect-Denied { [IO.File]::Move($binary, $binary + '.renamed') }
+    Expect-Denied { [IO.File]::Delete((Join-Path $Bundle 'manifest.json')) }
+    Expect-Denied { [IO.Directory]::Move($Bundle, $Bundle + '-renamed') }
+    Assert-CandidateIntegrity $custody $Bundle $ManifestSHA256
+    Hold-CandidateDirectoryChain $custody $App
+    $insideConfig = Join-Path $App 'inside-config.json'
+    $outsideConfig = Join-Path (Split-Path $App) 'outside-config.json'
+    [IO.File]::WriteAllText($insideConfig, '{}')
+    [IO.File]::WriteAllText($outsideConfig, '{}')
+    Hold-CandidateFile $custody $insideConfig
+    Hold-CandidateFile $custody $outsideConfig
+    Expect-Denied { Assert-ConfigOutsideCandidateApp $custody $App $insideConfig }
+    Assert-ConfigOutsideCandidateApp $custody $App $outsideConfig
+    $lockPath = Join-Path $App '.candidate-lock'
+    $lock = [DeviceBridgeCandidateFilePinV2]::CreateAppLock($lockPath)
+    Expect-Denied { [IO.File]::Delete($lockPath) }
+    Expect-Denied { Invoke-CandidateCheck $custody @('stage-private', '--bundle', $Bundle,
+        '--manifest-sha256', $ManifestSHA256, '--app-root', $App, '--expected-current', $ManifestSHA256) }
+    # An unconfirmed termination closes a handle without marking it complete.
+    # The empty lock must remain and exclude the next launch/stage attempt.
+    $lock.Dispose(); $lock = $null
+    if (-not [IO.File]::Exists($lockPath)) { throw 'unconfirmed lock disappeared' }
+    Expect-Denied { [DeviceBridgeCandidateFilePinV2]::CreateAppLock($lockPath) }
+    # Only this no-child test removes its own deliberately retained lock.
+    [IO.File]::Delete($lockPath)
+    $lock = [DeviceBridgeCandidateFilePinV2]::CreateAppLock($lockPath)
+    [DeviceBridgeCandidateFilePinV2]::CompleteAppLock($lock)
+    $lock.Dispose(); $lock = $null
+    if ([IO.File]::Exists($lockPath)) { throw 'confirmed lock was not removed' }
+} finally {
+    if ($null -ne $lock) { $lock.Dispose() }
+    Close-CandidateCustody $custody
+}
+'NATIVE_CUSTODY_CHECKS_PASSED'
+''', encoding='utf-8')
+        powershell = shutil.which('powershell')
+        self.assertIsNotNone(powershell, 'already-approved Windows PowerShell is required')
+        result = subprocess.run([powershell, '-NoProfile', '-NonInteractive', '-File', str(script),
+            '-Common', str(tool_copy / 'WindowsCandidate.Common.ps1'), '-App', str(app),
+            '-Bundle', str(bundle), '-ManifestSHA256', pin], capture_output=True, timeout=45, check=False)
+        self.assertEqual(result.returncode, 0, 'native custody checks failed or were blocked')
+        self.assertEqual(result.stderr, b'')
+        self.assertEqual(result.stdout.strip(), b'NATIVE_CUSTODY_CHECKS_PASSED')
+        self.assertEqual((app / 'state.json').read_bytes(), state)
+        self.assertFalse((app / '.candidate-lock').exists())
+
+    @unittest.skipUnless(sys.platform == 'win32', 'requires native Windows launcher; never repairs lost state')
+    def test_native_launcher_does_not_reset_state_or_run_unpinned_candidate(self):
+        app = self.app(); bundle, pin = self.bundle(runtime=True)
+        c.stage(bundle, pin, app)
+        config = self.root / 'existing-private-config.json'; config.write_bytes(b'{}\n')
+        for chosen_pin, chosen_config in [(pin, app / 'config.json'), ('f' * 64, config)]:
+            code, result = self.native_launcher(app, chosen_pin, chosen_config, '-AllowUnsignedPrivateTest')
+            self.assertEqual(code, 1); self.assertFalse(result['candidate_process_started'])
+            self.assertFalse((app / '.candidate-lock').exists())
+        code, result = self.native_launcher(Path(self.root.anchor), pin, config, '-AllowUnsignedPrivateTest')
+        self.assertEqual(code, 1); self.assertEqual(result['error'], 'launch_policy_failed_or_blocked')
+        (app / 'state.json').unlink()
+        code, result = self.native_launcher(app, pin, config, '-AllowUnsignedPrivateTest')
+        self.assertEqual(code, 1); self.assertFalse(result['candidate_process_started'])
+        self.assertFalse((app / 'state.json').exists()); self.assertFalse((app / '.candidate-lock').exists())
+
+    @unittest.skipUnless(sys.platform == 'win32', 'requires an actual Windows short-name alias; no policy changes')
+    def test_native_config_short_alias_cannot_enter_app(self):
+        import ctypes
+        from ctypes import wintypes
+        app = self.app(); bundle, pin = self.bundle(runtime=True)
+        c.stage(bundle, pin, app)
+        config = app / 'inside-config.json'; config.write_bytes(b'{}\n')
+        get_short = ctypes.WinDLL('kernel32', use_last_error=True).GetShortPathNameW
+        get_short.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+        get_short.restype = wintypes.DWORD
+        buffer = ctypes.create_unicode_buffer(32768)
+        count = get_short(str(app), buffer, len(buffer))
+        self.assertTrue(0 < count < len(buffer), 'native short-name query failed or was blocked')
+        if buffer.value.casefold() == str(app).casefold():
+            self.skipTest('this filesystem exposes no distinct short-name alias; no filesystem policy changed')
+        code, result = self.native_launcher(app, pin, Path(buffer.value) / config.name, '-AllowUnsignedPrivateTest')
+        self.assertEqual(code, 1); self.assertEqual(result['error'], 'app_custody_failed_or_blocked')
+        self.assertFalse(result['candidate_process_started']); self.assertFalse((app / '.candidate-lock').exists())
+
     def test_rollback_cannot_authorize_unknown_old_bundle(self):
         app = self.app()
         newer, newer_pin = self.bundle('newer', '2.0.0', 5)
@@ -150,6 +382,29 @@ class CandidateTests(unittest.TestCase):
             if sys.platform != 'win32':
                 with self.assertRaisesRegex(smoke.c.CandidateError, 'native Windows'):
                     smoke.run(first, pin1, second, pin2, allow_unsigned_private_test=True, require_native_windows=True)
+
+    def test_private_smoke_keeps_fixed_combined_input_boundary(self):
+        first, pin1 = self.bundle('one')
+        second, pin2 = self.bundle('two', '1.1.0', 2)
+        # Isolate only the byte-budget decision. Actual manifest verification
+        # and owned staging/recovery have separate real-file coverage.
+        class StagingReached(Exception):
+            pass
+        for total, accepted in [((64 << 20) + 1, True), (96 << 20, True), ((96 << 20) + 1, False)]:
+            manifests = [c.verify(first, pin1), c.verify(second, pin2)]
+            manifests[0]['files'] = [{'bytes': 32 << 20}]
+            manifests[1]['files'] = [{'bytes': total - (32 << 20)}]
+            with self.subTest(total=total), \
+                    mock.patch.object(smoke.c, 'verify', side_effect=manifests), \
+                    mock.patch.object(smoke.tempfile, 'TemporaryDirectory', side_effect=StagingReached) as staging:
+                if accepted:
+                    with self.assertRaises(StagingReached):
+                        smoke.run(first, pin1, second, pin2, allow_unsigned_private_test=True)
+                    staging.assert_called_once()
+                else:
+                    with self.assertRaisesRegex(smoke.c.CandidateError, 'input byte budget exceeded'):
+                        smoke.run(first, pin1, second, pin2, allow_unsigned_private_test=True)
+                    staging.assert_not_called()
 
     def test_private_smoke_failed_cli_omits_paths_and_fixture_contents(self):
         first, pin1 = self.bundle('one')
@@ -336,6 +591,134 @@ class BuildReproducibilityTests(unittest.TestCase):
                 self.assertEqual(c.digest((native / name).read_bytes()), c.digest((simulated / name).read_bytes()))
         with self.subTest(artifact='candidate.zip'):
             self.assertEqual(native_result['archive_sha256'], simulated_result['archive_sha256'])
+
+    def test_runtime_bundle_tools_come_from_pinned_commit_not_working_tree(self):
+        config = c.decode(self.config.read_bytes())
+        config['binaries'].append({'name': 'devicebridge.exe', 'package': './cmd/devicebridge'})
+        self.config.write_bytes(c.canonical(config))
+        for name in c.RUNTIME_TOOLS:
+            source = 'scripts/release/' + name
+            self.sources[source] = Path(c.__file__).with_name(name).read_bytes()
+            c.put(self.repo, source, self.sources[source])
+        c.put(self.repo, 'cmd/devicebridge/main.go', b'package main\nfunc main() {}\n')
+        self.git('add', '.')
+        self.git('-c', 'user.name=Release fixture', '-c', 'user.email=fixture@example.invalid',
+                 '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Synthetic runtime packaging input')
+        self.commit = self.git('rev-parse', 'HEAD').decode().strip()
+        # The uncommitted helper must not enter the manifest or staged app.
+        (self.repo / 'scripts/release/WindowsCandidate.Common.ps1').write_bytes(b'UNTRUSTED WORKING TREE CHANGE\n')
+        output, result = self.build('runtime-tools')
+        c.verify(output, result['manifest_sha256'])
+        for name in c.RUNTIME_TOOLS:
+            self.assertEqual((output / 'tools/release' / name).read_bytes(), self.sources['scripts/release/' + name])
+
+    def test_local_ci_source_gate_rejects_wrong_or_dirty_commit(self):
+        self.assertEqual(check.verified_source(self.repo, self.commit), self.repo)
+        with self.assertRaisesRegex(check.c.CandidateError, 'explicit pin'):
+            check.verified_source(self.repo, 'f' * 40)
+        (self.repo / 'go.mod').write_bytes(self.sources['go.mod'] + b'// changed\n')
+        with self.assertRaisesRegex(check.c.CandidateError, 'clean'):
+            check.verified_source(self.repo, self.commit)
+
+    def test_local_ci_source_gate_ignores_ambient_git_worktree(self):
+        shadow = self.root / 'other-clean-worktree'
+        self.git('worktree', 'add', '--detach', str(shadow), self.commit)
+        git_dir = self.git('-C', str(shadow), 'rev-parse', '--absolute-git-dir').decode().strip()
+        (self.repo / 'go.mod').write_bytes(self.sources['go.mod'] + b'// changed real source\n')
+        # Both worktrees share the exact commit; ambient Git variables must not
+        # make the clean one vouch for the dirty directory used by Go/Python.
+        with mock.patch.dict(os.environ, {'GIT_DIR': git_dir, 'GIT_WORK_TREE': str(shadow)}):
+            with self.assertRaisesRegex(check.c.CandidateError, 'clean'):
+                check.verified_source(self.repo, self.commit)
+
+    def test_local_ci_cannot_use_an_outside_tool_copy_to_vouch_for_source(self):
+        output = self.root / 'must-not-be-created'
+        # Only the platform selector is substituted: this exercises real Git
+        # provenance checks and must stop before any Go or native command.
+        with mock.patch.object(check.sys, 'platform', 'win32'):
+            with self.assertRaisesRegex(check.c.CandidateError, 'bootstrap tools differ'):
+                check.run(self.repo, self.commit, output, 'must-not-run')
+        self.assertFalse(output.exists())
+
+    def test_native_test_snapshot_excludes_hidden_edits_and_ignored_inputs(self):
+        (self.repo / '.git/info/exclude').write_text('ignored-test.go\n')
+        (self.repo / 'ignored-test.go').write_text('package injected\n')
+        for flag in ['--assume-unchanged', '--skip-worktree']:
+            with self.subTest(flag=flag):
+                self.git('update-index', flag, 'go.mod')
+                (self.repo / 'go.mod').write_bytes(b'module hidden-change\n')
+                # Ordinary clean status alone accepts deliberately hidden inputs.
+                self.assertEqual(check.verified_source(self.repo, self.commit), self.repo)
+                snapshot = self.root / ('verified-snapshot-' + flag[2:])
+                result = c.source_snapshot(self.repo, self.commit, snapshot)
+                self.assertTrue(result['git_blob_bytes_verified'])
+                self.assertEqual((snapshot / 'go.mod').read_bytes(), self.sources['go.mod'])
+                self.assertFalse((snapshot / 'ignored-test.go').exists())
+                self.assertFalse((snapshot / '.git').exists())
+                self.git('update-index', '--no-assume-unchanged', '--no-skip-worktree', 'go.mod')
+                (self.repo / 'go.mod').write_bytes(self.sources['go.mod'])
+
+    def test_native_test_snapshot_rejects_archive_transform_or_omission(self):
+        for attribute in ['go.mod text eol=crlf\n', 'go.mod export-ignore\n']:
+            with self.subTest(attribute=attribute):
+                (self.repo / '.git/info/attributes').write_text(attribute)
+                snapshot = self.root / 'denied-snapshot'
+                with self.assertRaisesRegex(c.CandidateError, 'pinned Git blob'):
+                    c.source_snapshot(self.repo, self.commit, snapshot)
+                self.assertFalse(snapshot.exists())
+
+    def test_native_test_snapshot_rejects_windows_case_alias_prefixes(self):
+        # Construct real Git trees without trying to create colliding Windows
+        # paths. Only checkout-status preflight is replaced for these detached
+        # fixture commits; inventory/archive/object reads remain real Git.
+        blob = self.git('hash-object', '-w', 'go.mod').decode().strip()
+        for index, names in enumerate([['X.go', 'x.go'], ['A/x.go', 'a/y.go'], ['X', 'x/y.go']]):
+            env = dict(self.git_env, GIT_INDEX_FILE=str(self.root / ('index-' + str(index))))
+            def object_git(*args):
+                return subprocess.run(['git', '-c', 'core.ignorecase=false', *args], cwd=self.repo,
+                    env=env, capture_output=True, timeout=10, check=True).stdout.decode().strip()
+            object_git('read-tree', '--empty')
+            for name in names: object_git('update-index', '--add', '--cacheinfo', '100644', blob, name)
+            tree = object_git('write-tree')
+            commit = object_git('-c', 'user.name=Release fixture', '-c', 'user.email=fixture@example.invalid',
+                '-c', 'commit.gpgsign=false', 'commit-tree', tree, '-m', 'Synthetic Windows case collision')
+            output = self.root / ('case-snapshot-' + str(index))
+            with self.subTest(names=names), mock.patch.object(c, 'verified_source', return_value=self.repo):
+                with self.assertRaisesRegex(c.CandidateError, 'Windows case aliases'):
+                    c.source_snapshot(self.repo, commit, output)
+            self.assertFalse(output.exists())
+
+    def test_local_ci_failure_receipt_keeps_phase_exit_or_timeout_without_logs(self):
+        for name in ['candidate.py', 'check_private_release.py']:
+            c.put(self.repo, 'scripts/release/' + name, Path(c.__file__).with_name(name).read_bytes())
+        c.put(self.repo, 'scripts/release/candidate.json', self.config.read_bytes())
+        self.git('add', '.')
+        self.git('-c', 'user.name=Release fixture', '-c', 'user.email=fixture@example.invalid',
+                 '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Synthetic native-check metadata fixture')
+        self.commit = self.git('rev-parse', 'HEAD').decode().strip()
+        real_run = subprocess.run
+        for timeout in [False, True]:
+            def guarded_run(args, **kwargs):
+                if args[0] != 'synthetic-go': return real_run(args, **kwargs)
+                if args[1] == 'env':
+                    return subprocess.CompletedProcess(args, 0, json.dumps({'GOVERSION': 'go1.27.4',
+                        'GOHOSTOS': 'windows', 'GOHOSTARCH': 'amd64'}).encode(), b'')
+                if args[1:3] == ['mod', 'verify']: return subprocess.CompletedProcess(args, 0, b'', b'')
+                self.assertEqual(args[1], 'test')
+                if timeout: raise subprocess.TimeoutExpired(args, 1, output=b'PRIVATE_DIAGNOSTIC')
+                return subprocess.CompletedProcess(args, 7, b'PRIVATE_DIAGNOSTIC', b'PRIVATE_DIAGNOSTIC')
+            output = self.root / ('timeout-output' if timeout else 'failed-output')
+            # Native selection and compiler responses are deliberate negative
+            # fixtures. No Windows command, Go test, candidate or network runs.
+            with mock.patch.object(check.sys, 'platform', 'win32'), mock.patch.object(subprocess, 'run', side_effect=guarded_run):
+                with self.assertRaises(check.CheckFailure) as caught:
+                    check.run(self.repo, self.commit, output, 'synthetic-go')
+            result = caught.exception.result
+            self.assertFalse(result['passed']); self.assertEqual(result['failed_phase'], 'native-go-tests')
+            self.assertEqual(result['checks'][-1]['status'], 'timeout' if timeout else 'failed')
+            if not timeout: self.assertEqual(result['checks'][-1]['exit_code'], 7)
+            self.assertNotIn('PRIVATE_DIAGNOSTIC', json.dumps(result))
+            self.assertEqual(c.decode((output / 'CHECK-RESULT.json').read_bytes()), result)
 
 
 if __name__ == '__main__':

@@ -30,6 +30,7 @@ HEX = re.compile(r"[a-f0-9]{64}\Z")
 VERSION = re.compile(r"(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\Z")
 SEGMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,100}\Z")
 RESERVED = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
+RUNTIME_TOOLS = ("candidate.py", "WindowsCandidate.Common.ps1", "Verify-WindowsCandidate.ps1", "Start-PrivateRuntime.ps1")
 
 
 class CandidateError(Exception):
@@ -144,6 +145,86 @@ def command(args, cwd, env=None):
     return result.stdout
 
 
+def verified_source(repo, revision):
+    """Check checkout identity/ordinary status; this is not byte equivalence."""
+    require(isinstance(revision, str) and re.fullmatch(r"[a-f0-9]{40}", revision), "exact source commit required")
+    repo = safe_root(repo)
+    git_env = {name: value for name, value in os.environ.items() if not name.upper().startswith("GIT_")}
+    git_env.update({"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_NO_REPLACE_OBJECTS": "1"})
+    git = ["git", "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false"]
+    head = command([*git, "rev-parse", "--verify", "HEAD^{commit}"], repo, git_env).decode().strip()
+    require(head == revision, "source checkout differs from explicit pin")
+    require(not command([*git, "status", "--porcelain"], repo, git_env).strip(), "source checkout must be clean")
+    return repo
+
+
+def source_snapshot(repo, revision, output):
+    """Extract only the pinned Git blobs for tests, rejecting archive rewriting.
+
+    Working-tree index flags and ignored files cannot enter this fresh snapshot.
+    No source is fetched. Local/committed export attributes that transform or
+    omit a blob cause denial rather than a claim of exact executed source.
+    """
+    repo = verified_source(repo, revision)
+    output = Path(os.path.abspath(output))
+    temporary = Path(tempfile.gettempdir()).resolve()
+    require(output != temporary and output.is_relative_to(temporary) and not output.exists(), "source snapshot requires a new OS temporary directory")
+    safe_root(output.parent)
+    env = {name: value for name, value in os.environ.items() if not name.upper().startswith("GIT_")}
+    env.update({"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_NO_REPLACE_OBJECTS": "1"})
+
+    def source_name(name):
+        require(isinstance(name, str) and 0 < len(name) <= 1024 and "\\" not in name, "unsafe source path")
+        parts = PurePosixPath(name).parts
+        require(parts and "/".join(parts) == name, "noncanonical source path")
+        for part in parts:
+            require(part not in {".", ".."} and part.lower() != ".git" and
+                    re.fullmatch(r"[A-Za-z0-9_.-]{1,101}", part) and not part.endswith(".") and
+                    part.split(".")[0].lower() not in RESERVED, "unsafe source path")
+        return name
+
+    tree = command(["git", "rev-parse", revision + "^{tree}"], repo, env).decode().strip()
+    require(re.fullmatch(r"[a-f0-9]{40}", tree), "invalid source tree")
+    expected = {}
+    prefixes = {}
+    for entry in command(["git", "ls-tree", "-rz", "--full-tree", revision], repo, env).split(b"\0"):
+        if not entry: continue
+        info, raw_name = entry.split(b"\t", 1)
+        mode, kind, blob = info.decode().split()
+        name = source_name(raw_name.decode("utf-8"))
+        require(mode in {"100644", "100755"} and kind == "blob" and re.fullmatch(r"[a-f0-9]{40}", blob), "source link or special entry denied")
+        parts = name.split("/")
+        for length in range(1, len(parts) + 1):
+            prefix = "/".join(parts[:length]); folded = prefix.lower()
+            require(folded not in prefixes or prefixes[folded] == prefix, "source tree contains Windows case aliases")
+            prefixes[folded] = prefix
+        require(len(prefixes) <= 20000, "source path inventory exceeds bound")
+        expected[name] = blob
+    require(expected and len(expected) <= 10000, "source inventory exceeds bound")
+    archive = command(["git", "-c", "core.autocrlf=false", "-c", "core.eol=lf", "archive", "--format=tar", revision], repo, env)
+    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+        seen = set(); total = 0
+        for member in tar.getmembers():
+            name = source_name(member.name.rstrip("/"))
+            require(member.isdir() or member.isfile(), "source archive contains a link or special file")
+            if member.isdir():
+                require(prefixes.get(name.lower()) == name, "source archive directory differs from pinned path inventory")
+                continue
+            require(name in expected and name not in seen, "source archive inventory differs from pinned tree")
+            total += member.size
+            require(member.size <= MAX_FILE and total <= MAX_TOTAL, "source snapshot exceeds bound")
+            with tar.extractfile(member) as stream:
+                body = stream.read()
+            blob = hashlib.sha1(b"blob " + str(len(body)).encode() + b"\0" + body).hexdigest()
+            require(blob == expected[name], "source archive bytes differ from pinned Git blob")
+            seen.add(name)
+        require(seen == set(expected), "source archive omitted a pinned Git blob")
+        output.mkdir(mode=0o700)
+        tar.extractall(output, filter="data")
+    return {"source_commit": revision, "source_tree": tree, "source_files": len(expected),
+            "git_blob_bytes_verified": True, "customer_release_authorized": False}
+
+
 def json_stream(data):
     decoder = json.JSONDecoder(object_pairs_hook=unique_object)
     text = data.decode()
@@ -205,9 +286,13 @@ def build(repo, revision, config_path, output, go):
     require(command([go, "env", "GOVERSION"], repo, env).decode().strip() == config["go_version"], "local Go version differs from pin")
     with tempfile.TemporaryDirectory(prefix="devicebridge-candidate-source-") as temporary:
         source = Path(temporary) / "source"; source.mkdir()
+        runtime = any(item["name"] == "devicebridge.exe" for item in config["binaries"])
+        archive_paths = ["go.mod", "go.sum", "cmd", "internal"]
+        if runtime:
+            archive_paths.extend("scripts/release/" + name for name in RUNTIME_TOOLS)
         # Do not inherit checkout line endings from the host's Git defaults.
         archive = command(["git", "-c", "core.autocrlf=false", "-c", "core.eol=lf", "archive", "--format=tar",
-                           commit, "go.mod", "go.sum", "cmd", "internal"], repo)
+                           commit, *archive_paths], repo)
         with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
             total = 0
             for member in tar.getmembers():
@@ -243,6 +328,9 @@ def build(repo, revision, config_path, output, go):
         put(staged, "metadata/build-config.json", canonical(config))
         put(staged, "metadata/go.mod", (source / "go.mod").read_bytes())
         put(staged, "metadata/go.sum", (source / "go.sum").read_bytes())
+        if runtime:
+            for name in RUNTIME_TOOLS:
+                put(staged, "tools/release/" + name, read_file(source, "scripts/release/" + name, 256 << 10))
         put(staged, "PRIVATE-CANDIDATE.txt", b"Private preparation only. No customer release authorization.\nNo native acceptance, signing, install service, or DeviceBridge distribution license is asserted.\n")
         manifest_sha = seal(staged, config, commit)
         verify(staged, manifest_sha)
@@ -300,6 +388,8 @@ def verify(bundle, expected, customer_release=False, *, _reseal_binaries=False):
     require(actual == seen | {"manifest.json", "checksums.sha256"}, "unexpected or absent bundle file")
     require(read_file(bundle, "CHECKSUMS.sha256", 32768) == checksums(data, files), "checksum index differs")
     required = {"metadata/build-config.json", "metadata/dependencies.json", "metadata/go.mod", "metadata/go.sum", "notices/go-license", "private-candidate.txt"}
+    if "bin/devicebridge.exe" in binaries:
+        required.update("tools/release/" + name.lower() for name in RUNTIME_TOOLS)
     require(required <= seen, "build provenance or license notices missing")
     build_config = config_check(decode(read_file(bundle, "metadata/build-config.json", 32768)))
     require(build_config["version"] == manifest["version"] and build_config["sequence"] == manifest["sequence"] and
@@ -390,18 +480,45 @@ def app_lock(root):
         lock.unlink()
 
 
+def private_state(root):
+    """Read existing staging authority. Never initialize or recover it."""
+    require(decode(read_file(root, "PRIVATE-APP.json", 1024)) == {"schema": 1, "kind": "private-candidate-stage"}, "not an initialized private app")
+    state = decode(read_file(root, "state.json", 16384))
+    require(isinstance(state, dict) and set(state) == {"schema", "active", "max_sequence", "max_version", "known"} and state["schema"] == 1, "private app state invalid")
+    known = state["known"]
+    require(isinstance(known, list) and len(known) <= 8 and all(isinstance(x, str) and HEX.fullmatch(x) for x in known) and len(set(known)) == len(known), "private history invalid")
+    require(type(state["max_sequence"]) is int and 0 <= state["max_sequence"] <= 2147483647, "private high-water invalid")
+    version(state["max_version"])
+    require((state["active"] is None and not known and state["max_sequence"] == 0) or state["active"] in known, "private active state invalid")
+    return state
+
+
+def active_private(root, expected):
+    """Inspect the exact active runtime; no execution, locking, or state repair.
+
+    The native foreground launcher separately holds the app lock and native
+    custody handles across this check, signature verification and process life.
+    This portable read alone is not an execution authorization or TOCTOU guard.
+    """
+    require(isinstance(expected, str) and HEX.fullmatch(expected), "trusted active manifest SHA256 required")
+    root = private_app(root)
+    state = private_state(root)
+    require(state["active"] == expected, "active revision differs from explicit expectation")
+    manifest = verify(root / "versions" / expected, expected)
+    require(manifest["sequence"] <= state["max_sequence"] and version(manifest["version"]) <= version(state["max_version"]), "private high-water differs from active release")
+    config = decode(read_file(root / "versions" / expected, "metadata/build-config.json", 32768))
+    require({"name": "devicebridge.exe", "package": "./cmd/devicebridge"} in config["binaries"], "active release has no reviewed foreground runtime")
+    return {"active": expected, "source_commit": manifest["source_commit"], "version": manifest["version"],
+            "sequence": manifest["sequence"], "arch": manifest["target"]["arch"], "executable": "bin/devicebridge.exe",
+            "executed": False, "customer_release_authorized": False}
+
+
 def stage(bundle, expected, root, expected_current=None, authorize_rollback_to=None):
     manifest = verify(bundle, expected)
     root = private_app(root)
     with app_lock(root):
-        require(decode(read_file(root, "PRIVATE-APP.json", 1024)) == {"schema": 1, "kind": "private-candidate-stage"}, "not an initialized private app")
-        state = decode(read_file(root, "state.json", 16384))
-        require(isinstance(state, dict) and set(state) == {"schema", "active", "max_sequence", "max_version", "known"} and state["schema"] == 1, "private app state invalid")
+        state = private_state(root)
         known = state["known"]
-        require(isinstance(known, list) and len(known) <= 8 and len(set(known)) == len(known) and all(isinstance(x, str) and HEX.fullmatch(x) for x in known), "private history invalid")
-        require(type(state["max_sequence"]) is int and 0 <= state["max_sequence"] <= 2147483647, "private high-water invalid")
-        version(state["max_version"])
-        require((state["active"] is None and not known and state["max_sequence"] == 0) or state["active"] in known, "private active state invalid")
         require(expected_current == state["active"], "active revision differs from explicit expectation")
         if state["active"]:
             current = verify(root / "versions" / state["active"], state["active"])
@@ -439,10 +556,17 @@ def main():
     verify_args = commands.add_parser("verify")
     verify_args.add_argument("--bundle", required=True); verify_args.add_argument("--manifest-sha256", required=True)
     verify_args.add_argument("--customer-release", action="store_true")
+    source_args = commands.add_parser("verify-source")
+    source_args.add_argument("--repo", required=True); source_args.add_argument("--revision", required=True)
+    snapshot_args = commands.add_parser("source-snapshot")
+    for name in ("repo", "revision", "output"):
+        snapshot_args.add_argument("--" + name, required=True)
     reseal_args = commands.add_parser("reseal-private")
     for name in ("bundle", "original-manifest-sha256", "output"):
         reseal_args.add_argument("--" + name, required=True)
     init_args = commands.add_parser("init-private-app"); init_args.add_argument("--app-root", required=True)
+    active_args = commands.add_parser("active-private")
+    active_args.add_argument("--app-root", required=True); active_args.add_argument("--manifest-sha256", required=True)
     stage_args = commands.add_parser("stage-private")
     for name in ("bundle", "manifest-sha256", "app-root"):
         stage_args.add_argument("--" + name, required=True)
@@ -453,8 +577,13 @@ def main():
         elif args.action == "verify":
             value = verify(args.bundle, args.manifest_sha256, args.customer_release)
             result = {"manifest_sha256": args.manifest_sha256, "files_verified": len(value["files"]), "customer_release_authorized": False}
+        elif args.action == "verify-source":
+            verified_source(args.repo, args.revision)
+            result = {"source_commit": args.revision, "source_clean": True, "customer_release_authorized": False}
+        elif args.action == "source-snapshot": result = source_snapshot(args.repo, args.revision, args.output)
         elif args.action == "reseal-private": result = reseal_private(args.bundle, args.original_manifest_sha256, args.output)
         elif args.action == "init-private-app": initialize_app(args.app_root); result = {"private_app_initialized": True}
+        elif args.action == "active-private": result = active_private(args.app_root, args.manifest_sha256)
         else: result = stage(args.bundle, args.manifest_sha256, args.app_root, args.expected_current, args.authorize_rollback_to)
         print(json.dumps(result, sort_keys=True)); return 0
     except (CandidateError, OSError, KeyError, TypeError, ValueError, subprocess.SubprocessError, tarfile.TarError) as exc:

@@ -1,0 +1,248 @@
+{
+  "actual_smoke": {
+    "candidate_executables_run": false,
+    "check_count": 14,
+    "checks": [
+      "initial-file-stage",
+      "duplicate-stage-preserves-state",
+      "wrong-current-denied",
+      "tampered-update-denied",
+      "customer-release-remains-denied",
+      "upgrade-preserves-synthetic-state",
+      "unauthorized-rollback-denied",
+      "exact-rollback-retains-high-water-and-synthetic-state",
+      "unknown-rollback-denied",
+      "missing-state-denied",
+      "corrupt-state-denied",
+      "owned-child-recovery-during-copy",
+      "owned-child-recovery-before-pointer",
+      "owned-child-recovery-after-pointer"
+    ],
+    "customer_release_authorized": false,
+    "exit_code": 0,
+    "host_os": "Linux",
+    "initial_manifest_sha256": "5f25382161eb49618bb639c3747d2a4ef6c826cec9413353396378446def6f4f",
+    "initial_source_commit": "617fb7590860be58b5379ae099a33609830655b0",
+    "initial_version": "0.0.3",
+    "kind": "private-file-stage-recovery-smoke",
+    "native_signature_denial_checked": false,
+    "native_windows": false,
+    "packager_sha256": "a8e3857283f51abbf7f3f725b52e5da30e1e9a54297b57f4047766d799792fae",
+    "passed": true,
+    "python_version": "3.12.14",
+    "schema": 1,
+    "seconds": 7.298,
+    "signed_installation_accepted": false,
+    "smoke_script_sha256": "eb7779e6ae49fbb3386bdf81de5370ad9a4cd6cc63b7077c5c781a790196ac33",
+    "stderr_empty": true,
+    "synthetic_state_only": true,
+    "target_arch": "amd64",
+    "update_manifest_sha256": "cf805fe007562206f239c1f3bd42af9cc79f4ad0a75bc4d531b71c4a99d93541",
+    "update_source_commit": "617fb7590860be58b5379ae099a33609830655b0",
+    "update_version": "0.0.4",
+    "wall_seconds": 7.667
+  },
+  "artifact_comparison": {
+    "binaries": [
+      {
+        "bytes": 14175232,
+        "path": "bin/device-agent.exe",
+        "sha256": "36a0e5d984a13a57d46db1c220a819f9e8d1bc623a7827500e7066276268615d"
+      },
+      {
+        "bytes": 14436864,
+        "path": "bin/devicectl.exe",
+        "sha256": "a94019a9aff5913326e7ddb2f81b2fd51d7bab45e67c45253187ed1bb7a8643d"
+      },
+      {
+        "bytes": 16427008,
+        "path": "bin/devicebridge.exe",
+        "sha256": "fa230e820c716f397584c244b43b9bfd91a9a8dda5ba33bfa4cc47dd712c5c0f"
+      }
+    ],
+    "changed_manifest_artifacts": [
+      "metadata/build-config.json"
+    ],
+    "declared_file_count": 29,
+    "first_zip_bytes": 45156139,
+    "first_zip_sha256": "b51dcdd6d1f798cc5ee8ccc960f1d81c7ca03fa2ff888728c7e978f652f2bf5b",
+    "initial_input_bytes": 45145039,
+    "tools": {
+      "Start-PrivateRuntime.ps1": "2c4c4c4292a1b7dfadff581e04212cbad326d203b996747e37c8f7dffedce404",
+      "Verify-WindowsCandidate.ps1": "22128774fd00f852449ec8bcb430d2bc510735e88479c4debbe3a9ebcde8bbac",
+      "WindowsCandidate.Common.ps1": "9e466f76c056176b5c14a74ee060097234fe232c815daad5211c9a5c6672434c",
+      "candidate.py": "a8e3857283f51abbf7f3f725b52e5da30e1e9a54297b57f4047766d799792fae"
+    },
+    "update_input_bytes": 45145039,
+    "update_zip_bytes": 45156139,
+    "update_zip_sha256": "3fdf208ec3efba382a95f41f38db546e610383dbdb9b5004c3ea37d2901fb825"
+  },
+  "baseline": {
+    "before_staging": true,
+    "byte_limit_mocked": false,
+    "candidate_executables_run": false,
+    "combined_manifest_input_bytes": 90290078,
+    "customer_release_authorized": false,
+    "expected_denial": "smoke input byte budget exceeded",
+    "manifest_integrity_checked_for_both": true,
+    "old_limit_bytes": 67108864,
+    "reproduced": true,
+    "seconds": 0.208,
+    "smoke_script_sha256": "0246520ae30610bd5e58497b37fbc436b121fb6709e902bac130581995e289cb",
+    "temporary_directory_calls": 0
+  },
+  "baseline_control": "Call real smoke.run on both pinned actual bundles at the old cap with TemporaryDirectory replaced by an assertion sentinel; cap and verification are unmocked. Observed CandidateError input byte budget exceeded with zero staging calls.",
+  "build": {
+    "archive_sha256": "3fdf208ec3efba382a95f41f38db546e610383dbdb9b5004c3ea37d2901fb825",
+    "customer_release_authorized": false,
+    "exit_code": 0,
+    "manifest_sha256": "cf805fe007562206f239c1f3bd42af9cc79f4ad0a75bc4d531b71c4a99d93541",
+    "seconds": 3.515,
+    "source_commit": "617fb7590860be58b5379ae099a33609830655b0",
+    "stderr_empty": true
+  },
+  "candidate_executables_run": false,
+  "commands": {
+    "build": [
+      "python",
+      "<SOURCE_REPO>/scripts/release/candidate.py",
+      "build",
+      "--repo",
+      "<SOURCE_REPO>",
+      "--revision",
+      "617fb7590860be58b5379ae099a33609830655b0",
+      "--config",
+      "<SYNTHETIC_CONFIG>",
+      "--output",
+      "<NEW_UPDATE_BUNDLE>",
+      "--go",
+      "<VERIFIED_GO_1_27_4>"
+    ],
+    "focused_tests": [
+      "python",
+      "-W",
+      "error::ResourceWarning",
+      "-m",
+      "unittest",
+      "-v",
+      "test_candidate.CandidateTests.test_private_smoke_keeps_fixed_combined_input_boundary",
+      "test_candidate.CandidateTests.test_private_smoke_exercises_owned_crashes_and_keeps_release_denied",
+      "test_candidate.CandidateTests.test_private_smoke_rejects_missing_ack_pin_or_newer_version_before_staging",
+      "test_candidate.CandidateTests.test_private_smoke_failed_cli_omits_paths_and_fixture_contents",
+      "test_candidate.CandidateTests.test_private_smoke_recovery_refuses_unowned_or_unconfirmed_interruption"
+    ],
+    "focused_tests_working_directory": "scripts/release",
+    "smoke": [
+      "python",
+      "-W",
+      "error::ResourceWarning",
+      "scripts/release/smoke_private_update.py",
+      "--initial-bundle",
+      "<UNCHANGED_INITIAL_BUNDLE>",
+      "--initial-manifest-sha256",
+      "5f25382161eb49618bb639c3747d2a4ef6c826cec9413353396378446def6f4f",
+      "--update-bundle",
+      "<NEW_UPDATE_BUNDLE>",
+      "--update-manifest-sha256",
+      "cf805fe007562206f239c1f3bd42af9cc79f4ad0a75bc4d531b71c4a99d93541",
+      "--allow-unsigned-private-test"
+    ]
+  },
+  "customer_release_authorized": false,
+  "execution": {
+    "GOMAXPROCS": "2",
+    "GOMEMLIMIT": "512MiB",
+    "GOPROXY": "off",
+    "GOSUMDB": "off",
+    "GOTOOLCHAIN": "local",
+    "cgo_enabled": false,
+    "dependencies": "Existing approved local module/build caches only; no dependency download.",
+    "go_version": "go1.27.4",
+    "host_os": "Linux",
+    "python_version": "3.12.14",
+    "target_arch": "amd64",
+    "target_os": "windows"
+  },
+  "fixed_limit_bytes": 100663296,
+  "focused_tests": {
+    "boundary_cases": [
+      {
+        "budget_accepts": true,
+        "combined_input_bytes": 67108865
+      },
+      {
+        "budget_accepts": true,
+        "combined_input_bytes": 100663296
+      },
+      {
+        "budget_accepts": false,
+        "combined_input_bytes": 100663297
+      }
+    ],
+    "boundary_test_isolation": "Mock only returned verified-manifest totals and TemporaryDirectory entry. No large files/native execution; actual full-size artifacts are covered by actual_smoke.",
+    "discovered": 5,
+    "exit_code": 0,
+    "methods": [
+      "test_private_smoke_keeps_fixed_combined_input_boundary",
+      "test_private_smoke_exercises_owned_crashes_and_keeps_release_denied",
+      "test_private_smoke_rejects_missing_ack_pin_or_newer_version_before_staging",
+      "test_private_smoke_failed_cli_omits_paths_and_fixture_contents",
+      "test_private_smoke_recovery_refuses_unowned_or_unconfirmed_interruption"
+    ],
+    "passed": 5,
+    "seconds": 0.527,
+    "skipped": 0
+  },
+  "harness_base_commit": "eca68622e714e307eb3aa7a2f465322cec3f0d9a",
+  "initial_sequence": 3,
+  "kind": "private-runtime-update-smoke-follow-up",
+  "limit_scope": "Sum of verified manifest files in the two inputs; excludes ZIP envelope, manifest.json and CHECKSUMS.sha256. No CLI override; production verifier bounds unchanged.",
+  "limitations": [
+    "The 0.0.4/sequence 4 artifact is a synthetic config variant only; final candidate remains unchanged 0.0.3 at source 617fb759.",
+    "All three PE bytes and bundled tools match between inputs. No compatibility claim across changed binaries or authorization-state schemas.",
+    "No PowerShell, native signature, Windows transfer, CI dispatch or PE execution performed.",
+    "New-source native acceptance remains blocked pending destination authorization; old native results remain at their original pins.",
+    "Sentinels are not protected key/DPAPI data or actual authoritative stores.",
+    "Process interruption is not power-loss durability or installed-runtime lifecycle proof."
+  ],
+  "native_windows": false,
+  "preserved_invariants": [
+    "Explicit unsigned-private-test acknowledgement and two independent manifest pins.",
+    "Both compatible source bundles verified before input budget and staging.",
+    "Fresh owned OS-temporary application only; no existing app argument.",
+    "Wrong current, tamper, unauthorized or unknown rollback and missing/corrupt history deny.",
+    "Synthetic config, consumed/revoked/outcome and non-key marker bytes remain unchanged.",
+    "Exact known-target rollback retains sequence/version high-water.",
+    "Three actual trusted Python fault children exit 73; supervised recovery requires terminated owned child and exact expected authoritative bytes.",
+    "No public/customer release authority, candidate PE execution or production verifier change."
+  ],
+  "purpose": "Raise only the non-bundled smoke combined-input cap so the actual three-binary private candidate can exercise existing file-stage recovery.",
+  "schema": 1,
+  "signed_installation_accepted": false,
+  "source_commit": "617fb7590860be58b5379ae099a33609830655b0",
+  "source_tree": "d35afd85d4fb1de8f674d50e116d700fc5417906",
+  "synthetic_update_config": {
+    "binaries": [
+      {
+        "name": "device-agent.exe",
+        "package": "./cmd/device-agent"
+      },
+      {
+        "name": "devicectl.exe",
+        "package": "./cmd/devicectl"
+      },
+      {
+        "name": "devicebridge.exe",
+        "package": "./cmd/devicebridge"
+      }
+    ],
+    "go_version": "go1.27.4",
+    "goarch": "amd64",
+    "schema": 1,
+    "sequence": 4,
+    "version": "0.0.4"
+  },
+  "synthetic_update_config_sha256": "a6f50319db10894c37025de226f0661d2213d09f7f25e169c6e497c7672750fa",
+  "test_source_sha256": "fb1be69f6db8a09db55f5e853593177a0ed1541024b7f08cdc050ee8ab4a9a47",
+  "update_sequence": 4
+}

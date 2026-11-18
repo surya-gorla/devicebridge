@@ -1,0 +1,817 @@
+{
+  "schema": 1,
+  "kind": "private-runtime-verification",
+  "recorded_utc": "2026-11-18T00:47:21.144331+00:00",
+  "source_commit": "617fb7590860be58b5379ae099a33609830655b0",
+  "source_tree": "d35afd85d4fb1de8f674d50e116d700fc5417906",
+  "matching_local_integration_commit": "0ab6b3295904153a749a391932aa474b2f3f6142",
+  "canonical_queue": "https://github.com/surya-gorla/devicebridge/issues/62",
+  "aggregate_review": "https://github.com/surya-gorla/devicebridge/pull/61",
+  "focused_draft_reviews": [
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71
+  ],
+  "status": {
+    "source_reviewed": true,
+    "linux_unit_and_integration_tested": true,
+    "windows_cross_compiled": true,
+    "two_linux_candidate_builds_identical": true,
+    "linux_actual_artifact_file_staging_verified": true,
+    "new_native_windows_runtime_verified": false,
+    "new_cross_host_reproducibility_verified": false,
+    "real_identity_provider_policy_verified": false,
+    "actual_ai_client_linking_verified": false,
+    "human_consent_proven_by_fixture": false,
+    "signed_installed_runtime_verified": false,
+    "ci_dispatched": false,
+    "production_capacity_measured": false,
+    "technically_release_ready": false,
+    "customer_release_authorized": false
+  },
+  "checks": {
+    "schema": 1,
+    "source_commit": "617fb7590860be58b5379ae099a33609830655b0",
+    "source_tree": "d35afd85d4fb1de8f674d50e116d700fc5417906",
+    "started_utc": "2026-11-18T00:39:38.312826+00:00",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "python": "3.12.14",
+    "go_version": "go version go1.27.4 linux/amd64",
+    "gomaxprocs": 2,
+    "gomemlimit": "512MiB",
+    "network_dependencies": "disabled",
+    "checks": [
+      {
+        "check": "go-race",
+        "command": [
+          "/workspace/scratch/89f109d9b55d/toolchains/go1.27.4/bin/go",
+          "test",
+          "-race",
+          "-p=2",
+          "-count=1",
+          "-timeout=120s",
+          "./..."
+        ],
+        "timeout_seconds": 180,
+        "exit_code": 0,
+        "passed": true,
+        "seconds": 54.227,
+        "log_sha256": "5534f45792c7ca589c3bac055510f4d14dc4113d3ae9f9350d93aa7b3c1c39b3",
+        "log_file": "runtime-final/go-race.log",
+        "tested_packages_passed": 26,
+        "packages_without_tests": 10
+      },
+      {
+        "check": "go-vet",
+        "command": [
+          "/workspace/scratch/89f109d9b55d/toolchains/go1.27.4/bin/go",
+          "vet",
+          "./..."
+        ],
+        "timeout_seconds": 120,
+        "exit_code": 0,
+        "passed": true,
+        "seconds": 4.017,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "log_file": "runtime-final/go-vet.log"
+      },
+      {
+        "check": "go-mod-verify",
+        "command": [
+          "/workspace/scratch/89f109d9b55d/toolchains/go1.27.4/bin/go",
+          "mod",
+          "verify"
+        ],
+        "timeout_seconds": 60,
+        "exit_code": 0,
+        "passed": true,
+        "seconds": 1.882,
+        "log_sha256": "b4537ed75f533f993f371954de47e42a793b8e5b0587577de7e27fb3e50696bd",
+        "log_file": "runtime-final/go-mod-verify.log"
+      },
+      {
+        "check": "python-finance",
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+          "-I",
+          "-W",
+          "error::ResourceWarning",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "finance",
+          "-p",
+          "test_*.py",
+          "-v"
+        ],
+        "timeout_seconds": 180,
+        "exit_code": 0,
+        "passed": true,
+        "seconds": 0.992,
+        "log_sha256": "6489efdada4ce5f0ab5ab0a3f22bf1f3dcf1bbe41d7357789fb3dfc9b0f2fa4e",
+        "log_file": "runtime-final/python-finance.log",
+        "tests_discovered": 28,
+        "tests_skipped": 0,
+        "tests_executed_passed": 28
+      },
+      {
+        "check": "python-handoff",
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+          "-I",
+          "-W",
+          "error::ResourceWarning",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "scripts/handoff",
+          "-p",
+          "test_*.py",
+          "-v"
+        ],
+        "timeout_seconds": 180,
+        "exit_code": 0,
+        "passed": true,
+        "seconds": 0.116,
+        "log_sha256": "6a03b8777f0e07efa5ecd4f61cfc6650cb8d375d4b266252cfcc7ac3431730da",
+        "log_file": "runtime-final/python-handoff.log",
+        "tests_discovered": 4,
+        "tests_skipped": 0,
+        "tests_executed_passed": 4
+      },
+      {
+        "check": "python-release",
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+          "-I",
+          "-W",
+          "error::ResourceWarning",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "scripts/release",
+          "-p",
+          "test_*.py",
+          "-v"
+        ],
+        "timeout_seconds": 180,
+        "exit_code": 0,
+        "passed": true,
+        "seconds": 2.545,
+        "log_sha256": "629738d20050b027f41069620e5e507d8cd0bdc15d1bf5cbd02066925fb2a443",
+        "log_file": "runtime-final/python-release.log",
+        "tests_discovered": 36,
+        "tests_skipped": 4,
+        "tests_executed_passed": 32
+      },
+      {
+        "check": "windows-test-compile",
+        "command": [
+          "/workspace/scratch/89f109d9b55d/toolchains/go1.27.4/bin/go",
+          "test",
+          "-c",
+          "-o",
+          "/workspace/scratch/89f109d9b55d/final-validation/final-617fb759-checks/windows-compiled-tests/",
+          "./internal/statefile",
+          "./internal/keycustody",
+          "./internal/runtimehost",
+          "./internal/ownerclient",
+          "./cmd/devicectl",
+          "./cmd/devicebridge"
+        ],
+        "timeout_seconds": 120,
+        "exit_code": 0,
+        "passed": true,
+        "seconds": 7.069,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "log_file": "runtime-final/windows-test-compile.log"
+      }
+    ],
+    "native_windows_execution": false,
+    "customer_release_authorized": false,
+    "windows_test_binaries": [
+      {
+        "file": "devicebridge.test.exe",
+        "bytes": 17178112,
+        "sha256": "1f8a8fb53e4364ff0a1230560b33c911254f4c5d98ef9975624880659269887f"
+      },
+      {
+        "file": "devicectl.test.exe",
+        "bytes": 15493632,
+        "sha256": "65436f139c3bd0665444ec7e091a9d122dcf70e15285098f80970f2fe673f85b"
+      },
+      {
+        "file": "keycustody.test.exe",
+        "bytes": 7622144,
+        "sha256": "1af87f75e86dd6b7b24555a46f313152099a44ba383157d0a0bff8cd363b8861"
+      },
+      {
+        "file": "ownerclient.test.exe",
+        "bytes": 17205248,
+        "sha256": "51fe59b9611aeb743b11c39df7714e7524bf2a7be4dbd841d591aa15fb3a9eb3"
+      },
+      {
+        "file": "runtimehost.test.exe",
+        "bytes": 18051072,
+        "sha256": "4089612cc9c885d651a8700482eacbab7af136d8437be04b70ae16b6f417de88"
+      },
+      {
+        "file": "statefile.test.exe",
+        "bytes": 7767040,
+        "sha256": "b4310c4304ce3f7a6da233de5c9483827cab50dc7f172d8b802c24fefd41d56f"
+      }
+    ],
+    "finished_utc": "2026-11-18T00:40:49.552273+00:00",
+    "source_clean_after": true,
+    "passed": true
+  },
+  "bounded_measurement": {
+    "schema": 1,
+    "source_commit": "617fb7590860be58b5379ae099a33609830655b0",
+    "source_tree": "d35afd85d4fb1de8f674d50e116d700fc5417906",
+    "started_utc": "2026-11-18T00:41:05.824184+00:00",
+    "finished_utc": "2026-11-18T00:41:06.090359+00:00",
+    "host": {
+      "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+      "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "logical_cpus_visible": 9,
+      "cgroup_cpu_max": null
+    },
+    "compile": {
+      "command": [
+        "/workspace/scratch/89f109d9b55d/toolchains/go1.27.4/bin/go",
+        "test",
+        "-c",
+        "-o",
+        "/workspace/scratch/89f109d9b55d/final-validation/final-617fb759-measurement/runtimehost.measure.test",
+        "./internal/runtimehost"
+      ],
+      "exit_code": 0,
+      "seconds": 3.284412,
+      "included_in_process_cost": false
+    },
+    "test_binary_sha256": "e16e4baa6f152190d5b7c152e244867203d0b8acbcfd257ecd1a53e0c2f212dc",
+    "command": [
+      "/workspace/scratch/89f109d9b55d/final-validation/final-617fb759-measurement/runtimehost.measure.test",
+      "-test.run=^TestMeasurePrivateRuntimeSequential$",
+      "-test.count=1",
+      "-test.timeout=30s",
+      "-test.v"
+    ],
+    "exit_code": 0,
+    "race_instrumentation": false,
+    "process": {
+      "wall_seconds": 0.2535929209989263,
+      "user_cpu_seconds": 0.281879,
+      "system_cpu_seconds": 0.047223999999999995,
+      "peak_rss_kib": 19680,
+      "minor_page_faults": 2835,
+      "major_page_faults": 0,
+      "voluntary_context_switches": 1403,
+      "involuntary_context_switches": 1
+    },
+    "resource_scope": "Entire compiled test process, including setup/enrollment/teardown and all 18 explicit requests; compiler excluded. Not per-service or per-request CPU/RSS. Peak RSS is the Linux wait4 ru_maxrss value in KiB.",
+    "process_idle_rss_measured": false,
+    "network_bytes_measured": false,
+    "production_capacity_measured": false,
+    "native_windows_execution": false,
+    "source_clean_after": true,
+    "observation": {
+      "completed_loop_wall_ns": 181260167,
+      "completed_operations": 16,
+      "consumed_owner_grants": 16,
+      "content_bytes_per_completed_operation": 46,
+      "duplicate_latency_ns": 5008381,
+      "duplicate_requests": 1,
+      "go_allocations": {
+        "all_three_phases_mallocs": 79476,
+        "all_three_phases_total_alloc_bytes": 29863728,
+        "completed_mallocs": 73775,
+        "completed_total_alloc_bytes": 26776360,
+        "goroutines_after": 19,
+        "goroutines_before": 18,
+        "heap_alloc_bytes_after": 2601656,
+        "heap_alloc_bytes_before": 2245696
+      },
+      "go_version": "go1.27.4",
+      "goarch": "amd64",
+      "gomaxprocs": 2,
+      "gomemlimit": "512MiB",
+      "goos": "linux",
+      "kind": "private-runtime-bounded-sequential-observation",
+      "permission_preparation_latency": {
+        "count": 16,
+        "min_ms": 0.04974,
+        "median_ms": 0.0674635,
+        "p95_ms": 0.393631,
+        "max_ms": 0.393631,
+        "mean_ms": 0.108162125
+      },
+      "profile": "loopback HTTPS and WSS; fixture introspection; Linux ephemeral signing keys",
+      "provider_introspection_calls": {
+        "completed": 32,
+        "duplicate": 2,
+        "status": 2
+      },
+      "samples": [
+        {
+          "index": 1,
+          "permission_preparation_ns": 157578,
+          "submit_ns": 8582246,
+          "total_ns": 8739824,
+          "introspection_calls": 2
+        },
+        {
+          "index": 2,
+          "permission_preparation_ns": 57902,
+          "submit_ns": 17632060,
+          "total_ns": 17689962,
+          "introspection_calls": 2
+        },
+        {
+          "index": 3,
+          "permission_preparation_ns": 393631,
+          "submit_ns": 13217445,
+          "total_ns": 13611076,
+          "introspection_calls": 2
+        },
+        {
+          "index": 4,
+          "permission_preparation_ns": 52433,
+          "submit_ns": 14928337,
+          "total_ns": 14980770,
+          "introspection_calls": 2
+        },
+        {
+          "index": 5,
+          "permission_preparation_ns": 132878,
+          "submit_ns": 52014464,
+          "total_ns": 52147342,
+          "introspection_calls": 2
+        },
+        {
+          "index": 6,
+          "permission_preparation_ns": 185948,
+          "submit_ns": 10960123,
+          "total_ns": 11146071,
+          "introspection_calls": 2
+        },
+        {
+          "index": 7,
+          "permission_preparation_ns": 58436,
+          "submit_ns": 8027372,
+          "total_ns": 8085808,
+          "introspection_calls": 2
+        },
+        {
+          "index": 8,
+          "permission_preparation_ns": 115525,
+          "submit_ns": 6267468,
+          "total_ns": 6382993,
+          "introspection_calls": 2
+        },
+        {
+          "index": 9,
+          "permission_preparation_ns": 53940,
+          "submit_ns": 5217829,
+          "total_ns": 5271769,
+          "introspection_calls": 2
+        },
+        {
+          "index": 10,
+          "permission_preparation_ns": 59047,
+          "submit_ns": 5441632,
+          "total_ns": 5500679,
+          "introspection_calls": 2
+        },
+        {
+          "index": 11,
+          "permission_preparation_ns": 92753,
+          "submit_ns": 5288992,
+          "total_ns": 5381745,
+          "introspection_calls": 2
+        },
+        {
+          "index": 12,
+          "permission_preparation_ns": 49740,
+          "submit_ns": 6592236,
+          "total_ns": 6641976,
+          "introspection_calls": 2
+        },
+        {
+          "index": 13,
+          "permission_preparation_ns": 132094,
+          "submit_ns": 8836811,
+          "total_ns": 8968905,
+          "introspection_calls": 2
+        },
+        {
+          "index": 14,
+          "permission_preparation_ns": 58451,
+          "submit_ns": 4988266,
+          "total_ns": 5046717,
+          "introspection_calls": 2
+        },
+        {
+          "index": 15,
+          "permission_preparation_ns": 75880,
+          "submit_ns": 5468154,
+          "total_ns": 5544034,
+          "introspection_calls": 2
+        },
+        {
+          "index": 16,
+          "permission_preparation_ns": 54358,
+          "submit_ns": 5952909,
+          "total_ns": 6007267,
+          "introspection_calls": 2
+        }
+      ],
+      "schema": 1,
+      "scope": [
+        "Setup/enrollment/readiness are excluded from latency and allocation windows; no warmup call is discarded.",
+        "Permission preparation includes random operation ID generation, public-key copying and owner-grant signing.",
+        "Each Submit and Status includes ownerclient creating a fresh official SDK session; HTTP/TLS connection reuse remains enabled.",
+        "Process-wide Go allocations include concurrent service/provider work and test bookkeeping; heap values are not RSS.",
+        "Exactly sixteen sequential 46-byte fixture reads plus one duplicate and one status; no concurrency, load, capacity or production cost claim.",
+        "Synthetic provider and programmatic acknowledgement; no real login/human consent, native Windows run or customer traffic.",
+        "Record the exact source pin and any process CPU/RSS separately in the caller's execution record."
+      ],
+      "status_latency_ns": 3546418,
+      "status_requests": 1,
+      "submit_latency": {
+        "count": 16,
+        "min_ms": 4.988266,
+        "median_ms": 7.309804,
+        "p95_ms": 52.014464,
+        "max_ms": 52.014464,
+        "mean_ms": 11.2135215
+      },
+      "total_operation_latency": {
+        "count": 16,
+        "min_ms": 5.046717,
+        "median_ms": 7.363892,
+        "p95_ms": 52.147342,
+        "max_ms": 52.147342,
+        "mean_ms": 11.321683625
+      }
+    },
+    "observation_sha256": "1c208f8955be5162d34b18a6fc584faed24c59051a8f1ad946fcabb293ec410e",
+    "passed": true
+  },
+  "candidate_builds": {
+    "schema": 1,
+    "started_utc": "2026-11-18T00:41:19.675047+00:00",
+    "source_snapshot": {
+      "source_commit": "617fb7590860be58b5379ae099a33609830655b0",
+      "source_tree": "d35afd85d4fb1de8f674d50e116d700fc5417906",
+      "source_files": 452,
+      "git_blob_bytes_verified": true,
+      "customer_release_authorized": false
+    },
+    "builds": [
+      {
+        "name": "first",
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+          "-I",
+          "/workspace/scratch/89f109d9b55d/devicebridge-final-source-617fb759/scripts/release/candidate.py",
+          "build",
+          "--repo",
+          "/workspace/scratch/89f109d9b55d/devicebridge-final-source-617fb759",
+          "--revision",
+          "617fb7590860be58b5379ae099a33609830655b0",
+          "--config",
+          "scripts/release/candidate.json",
+          "--output",
+          "/workspace/scratch/89f109d9b55d/final-validation/final-617fb759-builds/first",
+          "--go",
+          "/workspace/scratch/89f109d9b55d/toolchains/go1.27.4/bin/go"
+        ],
+        "exit_code": 0,
+        "seconds": 7.439,
+        "result": {
+          "archive_sha256": "b51dcdd6d1f798cc5ee8ccc960f1d81c7ca03fa2ff888728c7e978f652f2bf5b",
+          "customer_release_authorized": false,
+          "manifest_sha256": "5f25382161eb49618bb639c3747d2a4ef6c826cec9413353396378446def6f4f",
+          "source_commit": "617fb7590860be58b5379ae099a33609830655b0"
+        }
+      },
+      {
+        "name": "second",
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+          "-I",
+          "/workspace/scratch/89f109d9b55d/devicebridge-final-source-617fb759/scripts/release/candidate.py",
+          "build",
+          "--repo",
+          "/workspace/scratch/89f109d9b55d/devicebridge-final-source-617fb759",
+          "--revision",
+          "617fb7590860be58b5379ae099a33609830655b0",
+          "--config",
+          "scripts/release/candidate.json",
+          "--output",
+          "/workspace/scratch/89f109d9b55d/final-validation/final-617fb759-builds/second",
+          "--go",
+          "/workspace/scratch/89f109d9b55d/toolchains/go1.27.4/bin/go"
+        ],
+        "exit_code": 0,
+        "seconds": 3.795,
+        "result": {
+          "archive_sha256": "b51dcdd6d1f798cc5ee8ccc960f1d81c7ca03fa2ff888728c7e978f652f2bf5b",
+          "customer_release_authorized": false,
+          "manifest_sha256": "5f25382161eb49618bb639c3747d2a4ef6c826cec9413353396378446def6f4f",
+          "source_commit": "617fb7590860be58b5379ae099a33609830655b0"
+        }
+      }
+    ],
+    "native_windows_execution": false,
+    "signature_verified": false,
+    "customer_release_authorized": false,
+    "identical_results": true,
+    "identical_zip_bytes": true,
+    "manifest": {
+      "binaries": [
+        "bin/device-agent.exe",
+        "bin/devicectl.exe",
+        "bin/devicebridge.exe"
+      ],
+      "customer_release_authorized": false,
+      "files": [
+        {
+          "bytes": 159,
+          "path": "PRIVATE-CANDIDATE.txt",
+          "sha256": "2ea3c6d06385ad87f7dfb1d19d5f30cb53c622fe8ceba41529d260903c910629"
+        },
+        {
+          "bytes": 14175232,
+          "path": "bin/device-agent.exe",
+          "sha256": "36a0e5d984a13a57d46db1c220a819f9e8d1bc623a7827500e7066276268615d"
+        },
+        {
+          "bytes": 16427008,
+          "path": "bin/devicebridge.exe",
+          "sha256": "fa230e820c716f397584c244b43b9bfd91a9a8dda5ba33bfa4cc47dd712c5c0f"
+        },
+        {
+          "bytes": 14436864,
+          "path": "bin/devicectl.exe",
+          "sha256": "a94019a9aff5913326e7ddb2f81b2fd51d7bab45e67c45253187ed1bb7a8643d"
+        },
+        {
+          "bytes": 269,
+          "path": "metadata/build-config.json",
+          "sha256": "cbeb4b4fca201b9052e6cb74f15a055763b915bae59e4258f51b6c54a7aa308f"
+        },
+        {
+          "bytes": 3027,
+          "path": "metadata/dependencies.json",
+          "sha256": "bae1fa6f1dec510e53e96a27df08269bcd59b040782c501c303a34c47bb7cad9"
+        },
+        {
+          "bytes": 598,
+          "path": "metadata/go.mod",
+          "sha256": "848930c8dd0bcb57955aa1d9078ce3dc73973d11e4959d5a1a03cd5402fa3307"
+        },
+        {
+          "bytes": 3203,
+          "path": "metadata/go.sum",
+          "sha256": "bc6f8b41fd5b956f551760ee40a3a1e4756b847fec7f327d07396af38dde8f8c"
+        },
+        {
+          "bytes": 1453,
+          "path": "notices/109339290ce3d234-LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "bytes": 1546,
+          "path": "notices/21341595d074f008-LICENSE",
+          "sha256": "0761aadfb1921103752869ee942d4a71bdd54494697684d4b13dc17ad9781191"
+        },
+        {
+          "bytes": 1453,
+          "path": "notices/2e02e44b066e55e6-LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "bytes": 1303,
+          "path": "notices/2e02e44b066e55e6-PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+        },
+        {
+          "bytes": 1453,
+          "path": "notices/45c2972ee85c68bd-LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "bytes": 1303,
+          "path": "notices/45c2972ee85c68bd-PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+        },
+        {
+          "bytes": 720,
+          "path": "notices/49574bc43675bc27-LICENSE.txt",
+          "sha256": "cc0975a5f6305145bdd7b41ce9479632fdac3870e6ac4281f28017f18c767c4e"
+        },
+        {
+          "bytes": 11341,
+          "path": "notices/78d9647579131052-LICENSE",
+          "sha256": "d29a612e558e5dfe5cc4f526db47e34333fd964670d71d165381667ac3237683"
+        },
+        {
+          "bytes": 1453,
+          "path": "notices/7c2aacf5b87cfab9-LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "bytes": 1303,
+          "path": "notices/7c2aacf5b87cfab9-PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+        },
+        {
+          "bytes": 1087,
+          "path": "notices/8fd6c021619e70d9-LICENSE",
+          "sha256": "2d56c53449691d85d9aea245eb8dac12713e9075d70d5557b82ae1e94805b357"
+        },
+        {
+          "bytes": 1453,
+          "path": "notices/Go-LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "bytes": 1100,
+          "path": "notices/a56f495673886990-LICENSE",
+          "sha256": "fe26ca41577b9b2b4448050a24b25e5753af66b5d5945d5d36094e7790bfcb2f"
+        },
+        {
+          "bytes": 1064,
+          "path": "notices/b477ab01a906328e-LICENSE",
+          "sha256": "e2a78de21d6d8ded2dff0f3189cd32e011630d785da127ebfbc8949012c0947b"
+        },
+        {
+          "bytes": 12223,
+          "path": "notices/cab43a47320b1dd9-LICENSE",
+          "sha256": "af679003d933f045393a6a029f43da113f9ae364eac651d9ae268392985580f5"
+        },
+        {
+          "bytes": 1078,
+          "path": "notices/d6e6975006a7582b-LICENSE",
+          "sha256": "c15d721c37e277a11584547de6d618541501f7aa10c4e32a945a4f9ff36cb0f6"
+        },
+        {
+          "bytes": 1073,
+          "path": "notices/d6f7d28ef6a8851b-LICENSE",
+          "sha256": "d6d71a1f7dc6539e371120cc7af6e3257e55ca79634d473211f217b8965b0f16"
+        },
+        {
+          "bytes": 7103,
+          "path": "tools/release/Start-PrivateRuntime.ps1",
+          "sha256": "2c4c4c4292a1b7dfadff581e04212cbad326d203b996747e37c8f7dffedce404"
+        },
+        {
+          "bytes": 4089,
+          "path": "tools/release/Verify-WindowsCandidate.ps1",
+          "sha256": "22128774fd00f852449ec8bcb430d2bc510735e88479c4debbe3a9ebcde8bbac"
+        },
+        {
+          "bytes": 10833,
+          "path": "tools/release/WindowsCandidate.Common.ps1",
+          "sha256": "9e466f76c056176b5c14a74ee060097234fe232c815daad5211c9a5c6672434c"
+        },
+        {
+          "bytes": 34248,
+          "path": "tools/release/candidate.py",
+          "sha256": "a8e3857283f51abbf7f3f725b52e5da30e1e9a54297b57f4047766d799792fae"
+        }
+      ],
+      "kind": "private-windows-candidate",
+      "schema": 1,
+      "sequence": 3,
+      "source_commit": "617fb7590860be58b5379ae099a33609830655b0",
+      "target": {
+        "arch": "amd64",
+        "cgo": false,
+        "go_version": "go1.27.4",
+        "os": "windows"
+      },
+      "version": "0.0.3"
+    },
+    "archive_bytes": 45156139,
+    "actual_binaries": [
+      {
+        "file": "bin/device-agent.exe",
+        "bytes": 14175232,
+        "sha256": "36a0e5d984a13a57d46db1c220a819f9e8d1bc623a7827500e7066276268615d"
+      },
+      {
+        "file": "bin/devicectl.exe",
+        "bytes": 14436864,
+        "sha256": "a94019a9aff5913326e7ddb2f81b2fd51d7bab45e67c45253187ed1bb7a8643d"
+      },
+      {
+        "file": "bin/devicebridge.exe",
+        "bytes": 16427008,
+        "sha256": "fa230e820c716f397584c244b43b9bfd91a9a8dda5ba33bfa4cc47dd712c5c0f"
+      }
+    ],
+    "finished_utc": "2026-11-18T00:41:31.328409+00:00",
+    "passed": true
+  },
+  "candidate_filename": "DeviceBridge-0.0.3-private-unsigned-windows-amd64-617fb759.zip",
+  "file_stage_follow_up": {
+    "receipt": "../../../docs/release/private-runtime-update-smoke-2026-11-18.json",
+    "implementing_commit": "96d5efc582547434b725abea8df2f7ee3b099ee6",
+    "integrated_local_commit": "ae3f51dec40d8271ad0f60141e73131f6a2a815c",
+    "smoke_script_sha256": "eb7779e6ae49fbb3386bdf81de5370ad9a4cd6cc63b7077c5c781a790196ac33",
+    "changes_only_nonbundled_harness_test_and_evidence": true,
+    "compiled_runtime_and_bundled_tools_unchanged_from_source": true,
+    "exact_input_diff_checked": [
+      "cmd",
+      "internal",
+      "go.mod",
+      "go.sum",
+      "scripts/release/candidate.json",
+      "scripts/release/candidate.py",
+      "scripts/release/Start-PrivateRuntime.ps1",
+      "scripts/release/WindowsCandidate.Common.ps1",
+      "scripts/release/Verify-WindowsCandidate.ps1",
+      "scripts/release/check_private_release.py",
+      ".github/workflows/private-release-check.yml"
+    ],
+    "actual_checks_passed": 14,
+    "focused_tests_passed": 5,
+    "synthetic_update_only": true,
+    "candidate_pe_executed": false
+  },
+  "historical_native_receipts": [
+    {
+      "receipt": "native-path-contract.json",
+      "receipt_sha256": "a7d1daca83fb57e383d039c4b2f5d8435fd75a64887db9c65aa06e7d9cd0d79f",
+      "source_commit": "fca0a53d1f7a5d9eb8438701359f6688fd9b26c5",
+      "applies_to_new_runtime_source": false
+    },
+    {
+      "receipt": "native-cross-host-reproducibility.json",
+      "receipt_sha256": "b2fdf7dc5644e7079b957b25d20adc8f57e68647f460c226555aaaace0323e57",
+      "source_commit": "5bee989f80b7145397d46f7527740ffe4d31f21f",
+      "applies_to_new_runtime_source": false
+    },
+    {
+      "receipt": "native-update-recovery.json",
+      "receipt_sha256": "8851ee04120a31a9fc88bba8eed2351faa229a37fa97ec30ff8042a84e694302",
+      "source_commit": "df2b700f036f5a16131f8d8c508fa8a2210ec5d6",
+      "applies_to_new_runtime_source": false
+    }
+  ],
+  "native_execution_block": {
+    "status": "BLOCKED",
+    "decision": "automatic_approval_review_rejected",
+    "action": "Ordinary authenticated Git fetch of the published private branch into a new temporary checkout on the known Windows device, followed by bounded native protected-key tests.",
+    "reason": "The command fetches a private repository branch onto a remote device and writes a checkout and receipt there; although the test itself is bounded and non-destructive, the transcript does not provide trusted user-authored authorization for sending potentially sensitive project contents to this specific remote destination.",
+    "source_fetch_performed": false,
+    "new_native_tests_performed": false,
+    "indirect_transfer_or_policy_bypass_attempted": false,
+    "prior_personal_context_available": false,
+    "resolution_needed": "Explicit trusted authorization for the private-source destination and bounded native test scope.",
+    "earlier_compiler_failure_is_not_the_current_blocker": true
+  },
+  "source_reviews": {
+    "authority_custody_commit": "6252d39ee3ce1f1d2308601873f8576d0a7656d9",
+    "package_commit": "eca68622e714e307eb3aa7a2f465322cec3f0d9a",
+    "material_findings_resolved": true,
+    "review_is_independent_agent_source_inspection_not_independent_test_execution": true,
+    "remaining_limits": [
+      "Sampled ACL/identity checks cannot exclude every privileged mutation between checks.",
+      "A valid older authority backup restored after restart is not detected by this custody mechanism.",
+      "Bootstrap tool/interpreter trust remains an external prerequisite.",
+      "Native protected handles, launcher cleanup, real signing and actual state-compatible application upgrades remain unverified for this source."
+    ]
+  },
+  "supply_chain": {
+    "cached_modules_verified_for_this_source": true,
+    "new_dependencies_added_by_composition": false,
+    "candidate_dependency_inventory": "metadata/dependencies.json",
+    "dependency_and_go_notices_included": true,
+    "fresh_vulnerability_scan_for_this_source": false,
+    "historical_scan_receipt": "supply-chain/scan-execution.json",
+    "historical_scan_source": "18bc2496abea46788e606806ad3f343ecbf216e8",
+    "historical_zero_finding_is_not_relabelled_as_current": true
+  },
+  "limits": [
+    "The service is private numeric loopback. Device operations are bounded read/list inside a marked disposable workspace.",
+    "Linux runtime journeys use fixture introspection, ephemeral signing keys and explicit programmatic test acknowledgement.",
+    "Windows companion tests are cross-compiled only; historical native results retain their old source pins.",
+    "The 16-operation observation is not a load/capacity/production cost or Go-versus-Rust result.",
+    "The 0.0.4 update input changes packaging metadata only; it does not qualify new application schemas.",
+    "No outreach, payments, public deployment, new paid service, Mac access, privilege expansion or security-policy change occurred.",
+    "No unattended continuation was provisioned; the manual workflow remains prepared and undispatched."
+  ]
+}
