@@ -43,7 +43,7 @@ type signingHandle interface {
 }
 
 // Dependencies are injected only by package tests. There is no runtime mock,
-// unprotected-key import, fallback, automatic initialization or network mode.
+// unprotected-key import, fallback, or automatic initialization.
 type application struct {
 	in          io.Reader
 	out, review io.Writer
@@ -53,6 +53,7 @@ type application struct {
 	open        func(string, keycustody.Binding, ed25519.PublicKey) (signingHandle, error)
 	fixture     func(string, opauth.Identity) (string, error)
 	writeGrant  func(string, string) (string, error)
+	network     *networkDependencies
 }
 
 func newApplication(in io.Reader, out, review io.Writer) *application {
@@ -62,7 +63,7 @@ func newApplication(in io.Reader, out, review io.Writer) *application {
 		open: func(dir string, b keycustody.Binding, pin ed25519.PublicKey) (signingHandle, error) {
 			return keycustody.Open(dir, b, pin)
 		},
-		fixture: checkedFixture, writeGrant: writeApprovalFile,
+		fixture: checkedFixture, writeGrant: writeApprovalFile, network: newNetworkDependencies(),
 	}
 }
 
@@ -204,6 +205,9 @@ func (a *application) run(args []string) error {
 		return err
 	}
 	command := args[0]
+	if networkCommand(command) {
+		return a.runNetwork(command, args[1:])
+	}
 	if command != "init" && command != "public" && command != "approve" && command != "doctor" {
 		return errArguments
 	}
@@ -381,7 +385,7 @@ operator-supplied acknowledgement phrase. Never have an agent supply that phrase
 A successful approval writes a new owner-only grant file inside the vault. stdout contains its
 relative filename and expiry, never the JWT or a private key. Transfer that one grant through the
 approved client's request field; keep the owner vault away from network broker processes.
-doctor signs a local random diagnostic challenge, never an operation grant. No command logs in,
-enrolls an account/device, contacts a service, checks remote revocation or executes the file operation.
+doctor signs a local random diagnostic challenge, never an operation grant. These four local key
+commands do not contact a service or check remote enrollment/revocation. No command logs in.
 The current grant protocol and executor retain their guarded fixture scope and existing limits.
-`
+` + networkUsage
