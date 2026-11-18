@@ -129,9 +129,9 @@ func (s *Server) allowedTransport(r *http.Request) bool {
 }
 
 // RunSyntheticDeviceTLSWithKey retains the marked disposable-workspace and
-// durable one-use permission checks of the plaintext fixture runner. It does
-// not reconnect, enroll implicitly, load a broker-side owner key, or widen the
-// filesystem boundary.
+// durable one-use permission checks and bounded reconnect policy of the
+// plaintext fixture runner. Reconnects never replay operations, implicitly
+// enroll a device, load a broker-side owner key or widen the filesystem boundary.
 func RunSyntheticDeviceTLSWithKey(
 	ctx context.Context, cfg TLSClientConfig,
 	deviceID, fixture, tenant, owner string,

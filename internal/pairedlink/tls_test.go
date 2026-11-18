@@ -95,6 +95,7 @@ func TestTLSVerifiedConnectionOutlivesHandshakeContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer session.Close()
+	announceTestExecutor(t, ctx, f, session)
 	<-ctx.Done()
 	cancel()
 	operation, stop := context.WithTimeout(context.Background(), time.Second)

@@ -710,6 +710,17 @@ func (h *harness) delayedPeer(t *testing.T) (*websocket.Conn, *agent.Files) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = files.Close() })
+	if err := h.verifier.CheckDurableState(); err != nil {
+		t.Fatal(err)
+	}
+	if err := wsjson.Write(ctx, conn, demorpc.Message{Type: "executor_ready", DeviceID: h.device.ID}); err != nil {
+		t.Fatal(err)
+	}
+	var executorReady demorpc.Message
+	if err := wsjson.Read(ctx, conn, &executorReady); err != nil || executorReady.Type != "executor_ready" || executorReady.DeviceID != h.device.ID {
+		t.Fatal("prepared executor readiness refused")
+	}
+	waitFor(t, func() bool { return h.relay.IsConnected(h.device.ID) })
 	return conn, files
 }
 

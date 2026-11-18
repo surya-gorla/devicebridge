@@ -129,6 +129,16 @@ func waitUntil(t *testing.T, condition func() bool) {
 	t.Fatal("expected connection state was not reached")
 }
 
+func announceTestExecutor(t *testing.T, ctx context.Context, f *pairingFixture, session *ClientSession) {
+	t.Helper()
+	if err := session.announceExecutorReady(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// Admission becomes visible only after the server's ACK write succeeds;
+	// the peer may finish reading that ACK before the server publishes it.
+	waitUntil(t, func() bool { return f.server.IsConnected(f.device.ID) })
+}
+
 func TestWebSocketDeviceKeyProofOnExactlySameConnection(t *testing.T) {
 	f := newFixture(t)
 	ctx, cancel := ctxTest(t)
@@ -137,6 +147,10 @@ func TestWebSocketDeviceKeyProofOnExactlySameConnection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if f.server.IsConnected(f.device.ID) {
+		t.Fatal("key proof alone advertised an executor")
+	}
+	announceTestExecutor(t, ctx, f, session)
 	if !f.server.IsConnected(f.device.ID) || f.server.ConnectedCount() != 1 {
 		t.Fatal("authenticated device was not registered as active")
 	}

@@ -235,6 +235,7 @@ func TestDurableUncertainDispatchNeverRetriesAfterCancelDisconnectOrStoreLoss(t 
 				t.Fatal(err)
 			}
 			defer func() { _ = client.Close() }()
+			announceTestExecutor(t, ctx, f, client)
 			grant := strings.Repeat("A", 16) + "." + strings.Repeat("B", 16) + "." + strings.Repeat("C", 16)
 			requestCtx, stop := context.WithCancel(ctx)
 			defer stop()
@@ -303,6 +304,7 @@ func TestDurableUncertainDispatchNeverRetriesAfterCancelDisconnectOrStoreLoss(t 
 				if err != nil {
 					t.Fatal(err)
 				}
+				announceTestExecutor(t, ctx, f, client)
 			}
 			duplicate, err := backend.Execute(ctx, durableID(1), "read", "synthetic.txt", grant)
 			if err != nil || !duplicate.Duplicate || duplicate.Status.State != operationlog.Unknown {

@@ -49,11 +49,28 @@ type activeSession struct {
 	pending map[string]chan demorpc.Message
 	writeMu *semaphore.Weighted
 }
+
+func (s *activeSession) executorReady() bool {
+	select {
+	case <-s.ready:
+	default:
+		return false
+	}
+	select {
+	case <-s.done:
+		return false
+	default:
+		return true
+	}
+}
+
 type Server struct {
 	coordinator *pairing.Coordinator
 	pending     chan struct{}
 	mu          sync.Mutex
 	active      map[string]*activeSession
+	connections map[*websocket.Conn]struct{}
+	closed      bool
 	// Set only at construction, before any client connects; internal tests
 	// may shorten this to prove heartbeat liveness without a 60-second sleep.
 	idleTimeout time.Duration
@@ -70,6 +87,7 @@ func NewServer(coordinator *pairing.Coordinator) (*Server, error) {
 		coordinator: coordinator,
 		pending:     make(chan struct{}, MaxPendingConnections),
 		active:      make(map[string]*activeSession),
+		connections: make(map[*websocket.Conn]struct{}),
 		idleTimeout: defaultIdleTimeout,
 	}, nil
 }
@@ -89,7 +107,8 @@ func (s *Server) Handler() http.Handler {
 }
 func (s *Server) IsConnected(deviceID string) bool {
 	s.mu.Lock()
-	_, ok := s.active[deviceID]
+	session := s.active[deviceID]
+	ok := !s.closed && session != nil && session.executorReady()
 	s.mu.Unlock()
 	if !ok {
 		return false
@@ -97,10 +116,40 @@ func (s *Server) IsConnected(deviceID string) bool {
 	active, err := s.coordinator.IsDeviceActive(deviceID)
 	return err == nil && active
 }
+
+// ConnectedCount counts authenticated sockets for capacity/diagnostics;
+// IsConnected additionally requires an acknowledged, usable local executor.
 func (s *Server) ConnectedCount() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return len(s.active)
+}
+
+// Close owns upgraded WebSockets, which net/http.Server.Shutdown does not.
+// It is idempotent and denies readiness/dispatch before closing every socket,
+// including connections still proving their key or preparing their executor.
+func (s *Server) Close() error {
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return nil
+	}
+	s.closed = true
+	connections := make([]*websocket.Conn, 0, len(s.connections))
+	for conn := range s.connections {
+		connections = append(connections, conn)
+	}
+	s.mu.Unlock()
+	for _, conn := range connections {
+		_ = conn.CloseNow()
+	}
+	return nil
+}
+
+func (s *Server) currentExecutor(deviceID string, session *activeSession) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return !s.closed && session != nil && s.active[deviceID] == session && session.executorReady()
 }
 func (s *Server) disconnect(id string, session *activeSession) {
 	s.mu.Lock()
@@ -110,6 +159,13 @@ func (s *Server) disconnect(id string, session *activeSession) {
 	s.mu.Unlock()
 }
 func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	closed := s.closed
+	s.mu.Unlock()
+	if closed {
+		http.Error(w, "device relay stopped", http.StatusServiceUnavailable)
+		return
+	}
 	// This remains a loopback fixture even when TLS is explicitly enabled.
 	if !s.allowedTransport(r) {
 		http.Error(w, "loopback-only device lab", http.StatusForbidden)
@@ -150,6 +206,14 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer conn.CloseNow()
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return
+	}
+	s.connections[conn] = struct{}{}
+	s.mu.Unlock()
+	defer func() { s.mu.Lock(); delete(s.connections, conn); s.mu.Unlock() }()
 	conn.SetReadLimit(4096)
 	challenge, err := s.coordinator.StartConnectionChallenge(id)
 	if err != nil {
@@ -188,7 +252,7 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 		writeMu: semaphore.NewWeighted(1),
 	}
 	s.mu.Lock()
-	if len(s.active) >= MaxActiveSessions || s.active[id] != nil {
+	if s.closed || len(s.active) >= MaxActiveSessions || s.active[id] != nil {
 		s.mu.Unlock()
 		_ = conn.Close(websocket.StatusPolicyViolation, "duplicate or full device connection")
 		return
@@ -212,7 +276,6 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	close(session.ready)
 	conn.SetReadLimit(maxDeviceReadBytes)
 
 	liveCtx, cancelLive := context.WithCancel(r.Context())
@@ -258,8 +321,24 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		switch request.Type {
+		case "executor_ready":
+			if session.executorReady() || !emptyControlFrame(request) {
+				_ = conn.Close(websocket.StatusPolicyViolation, "invalid executor readiness")
+				return
+			}
+			if err := session.writeMu.Acquire(liveCtx, 1); err != nil {
+				return
+			}
+			writeCtx, writeCancel := context.WithTimeout(liveCtx, HandshakeTimeout)
+			err = wsjson.Write(writeCtx, conn, demorpc.Message{Type: "executor_ready", DeviceID: id})
+			writeCancel()
+			session.writeMu.Release(1)
+			if err != nil {
+				return
+			}
+			close(session.ready)
 		case "result":
-			if len(request.ID) != 32 ||
+			if !session.executorReady() || len(request.ID) != 32 ||
 				len(request.Content) > int(agent.DefaultMaxReadBytes) ||
 				len(request.Error) > 160 ||
 				len(request.Entries) > agent.DefaultMaxEntries {
@@ -276,6 +355,10 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 			}
 			session.mu.Unlock()
 		case "ping":
+			if !emptyControlFrame(request) {
+				_ = conn.Close(websocket.StatusPolicyViolation, "invalid heartbeat")
+				return
+			}
 			if err := session.writeMu.Acquire(liveCtx, 1); err != nil {
 				return
 			}
