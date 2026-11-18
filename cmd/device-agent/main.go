@@ -1,5 +1,5 @@
-// Command device-agent is a local-only, explicitly scoped read-only preview.
-// No network listener, pairing, shell execution or background daemon is active.
+// Command device-agent offers an explicit local read-only utility and a
+// separately configured foreground private enrolled-device runtime.
 package main
 
 import (
@@ -13,6 +13,16 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && (os.Args[1] == "help" || os.Args[1] == "--help") {
+		fmt.Print(privateUsage)
+		return
+	}
+	if len(os.Args) > 1 && (os.Args[1] == "run" || os.Args[1] == "init-runtime" || os.Args[1] == "prepare-workspace") {
+		if err := runPrivateDevice(os.Args[1:]); err != nil {
+			fail(err)
+		}
+		return
+	}
 	root := flag.String("root", "", "explicit directory the operator authorizes")
 	read := flag.String("read", "", "workspace-relative file to read")
 	list := flag.String("list", "", "workspace-relative directory to list (use . for root)")
@@ -45,6 +55,8 @@ func main() {
 }
 
 func fail(err error) {
-	fmt.Fprintln(os.Stderr, "operation rejected:", err)
+	// Underlying filesystem and network errors can contain personal paths.
+	// Result payloads use stdout; diagnostics expose only a fixed status.
+	fmt.Fprintln(os.Stderr, "device-agent: operation rejected or private runtime unavailable")
 	os.Exit(1)
 }
