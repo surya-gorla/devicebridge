@@ -1,0 +1,36 @@
+?   	github.com/surya-gorla/devicebridge/cmd/bench-local	[no test files]
+ok  	github.com/surya-gorla/devicebridge/cmd/bench-sustained	3.055s
+?   	github.com/surya-gorla/devicebridge/cmd/broker-conformance	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/broker-go	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/demo-bridge	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/demo-client	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/demo-device	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/demo-owner	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/device-agent	[no test files]
+ok  	github.com/surya-gorla/devicebridge/cmd/device-simulator	1.030s
+ok  	github.com/surya-gorla/devicebridge/cmd/devicebridge	1.172s
+ok  	github.com/surya-gorla/devicebridge/cmd/devicectl	1.670s
+ok  	github.com/surya-gorla/devicebridge/cmd/gateway-go	1.036s
+ok  	github.com/surya-gorla/devicebridge/cmd/mcp-local-go	1.022s
+?   	github.com/surya-gorla/devicebridge/cmd/pairing-lab	[no test files]
+?   	github.com/surya-gorla/devicebridge/experiments/identity/oidc-provider/bridgeprobe	[no test files]
+ok  	github.com/surya-gorla/devicebridge/internal/agent	1.046s
+ok  	github.com/surya-gorla/devicebridge/internal/broker	1.101s
+ok  	github.com/surya-gorla/devicebridge/internal/demodevice	1.034s
+ok  	github.com/surya-gorla/devicebridge/internal/demoowner	1.071s
+ok  	github.com/surya-gorla/devicebridge/internal/demorpc	1.547s
+ok  	github.com/surya-gorla/devicebridge/internal/devicemcp	6.306s
+ok  	github.com/surya-gorla/devicebridge/internal/gateway	1.185s
+ok  	github.com/surya-gorla/devicebridge/internal/keycustody	1.082s
+ok  	github.com/surya-gorla/devicebridge/internal/mcplocal	1.242s
+ok  	github.com/surya-gorla/devicebridge/internal/oauthmcp	1.903s
+ok  	github.com/surya-gorla/devicebridge/internal/oauthmeta	1.024s
+ok  	github.com/surya-gorla/devicebridge/internal/opauth	1.844s
+ok  	github.com/surya-gorla/devicebridge/internal/opcontract	1.027s
+ok  	github.com/surya-gorla/devicebridge/internal/operationlog	1.345s
+ok  	github.com/surya-gorla/devicebridge/internal/ownerclient	1.760s
+ok  	github.com/surya-gorla/devicebridge/internal/pairedlink	12.089s
+ok  	github.com/surya-gorla/devicebridge/internal/pairing	2.598s
+ok  	github.com/surya-gorla/devicebridge/internal/resourceauth	3.974s
+ok  	github.com/surya-gorla/devicebridge/internal/runtimehost	5.309s
+ok  	github.com/surya-gorla/devicebridge/internal/statefile	2.072s

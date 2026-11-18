@@ -4,12 +4,78 @@
 workflow. This does not install a service, execute candidate binaries, migrate
 real authorization state or authorize an unsigned customer release.
 
-The smoke passed **14 checks on the actual two-binary candidate**, including
+The historical smoke passed **14 checks on the actual two-binary candidate**, including
 three real child-process interruptions and supervised recovery. That recorded
 run was on Linux. Its receipt explicitly says `native_windows=false` and
 `signed_installation_accepted=false`. The native Windows invocation below is
 prepared for a separate exact-source run.
 [Machine-readable evidence](private-update-smoke-2026-11-18.json).
+
+## Final three-binary follow-up
+
+The final `0.0.3` candidate at source
+`617fb7590860be58b5379ae099a33609830655b0` contains three binaries. Two compatible
+bundles contribute **90,290,078 verified manifest-file bytes**, exceeding the
+smoke's original 64 MiB combined-input cap. The old harness rejected this exact
+pair with `smoke input byte budget exceeded` before creating any temporary
+staging directory. The byte limit and manifest verification were real; a
+temporary-directory guard proved that staging was not reached.
+
+The harness now has a **fixed 96 MiB (100,663,296-byte) combined-input cap**.
+There is no caller override. This changes only the non-bundled smoke harness;
+the candidate verifier's limits, signature policy, bundled tools and runtime
+source are unchanged. Its existing sentinel, rollback and interrupted-child
+recovery checks remain intact.
+
+An explicit synthetic `0.0.4` / sequence `4` build used the same exact source
+and verified Go 1.27.4. Only the version/sequence build-config artifact differs
+from `0.0.3` / sequence `3`: all three PE files, notices and bundled helpers are
+byte-identical. The actual `0.0.3` candidate was neither modified nor replaced.
+This tests update metadata and file handling; it does not establish compatibility
+across changed runtime code or state schemas.
+
+| Follow-up evidence | Observed result |
+| --- | --- |
+| Source tree | `d35afd85d4fb1de8f674d50e116d700fc5417906` |
+| Initial manifest SHA-256 | `5f25382161eb49618bb639c3747d2a4ef6c826cec9413353396378446def6f4f` |
+| Synthetic update manifest SHA-256 | `cf805fe007562206f239c1f3bd42af9cc79f4ad0a75bc4d531b71c4a99d93541` |
+| Synthetic update ZIP SHA-256 | `3fdf208ec3efba382a95f41f38db546e610383dbdb9b5004c3ea37d2901fb825` |
+| ZIP size, each bundle | 45,156,139 bytes; the cap counts manifest files, not ZIP overhead |
+| Actual file-stage/recovery smoke | **14 checks PASS**, 7.298 seconds, exit 0, empty stderr |
+| Focused smoke tests | **5 methods PASS**, 0.527 seconds, no skips |
+| Host / interpreter | Linux / Python 3.12.14 |
+
+The focused boundary test accepts 64 MiB + 1 byte and exactly 96 MiB through
+the budget gate, then denies 96 MiB + 1 byte before staging. That unit test
+isolates manifest totals and the staging entry with explicit mocks; the actual
+artifact smoke above verifies and stages real files without those mocks. It
+executes all three trusted Python fault children and checks their exit code 73,
+unchanged synthetic sentinels and retained history/high-water.
+
+The [follow-up receipt](private-runtime-update-smoke-2026-11-18.json) records the
+complete synthetic config, artifact hashes, byte counts, original denial,
+commands and changed harness hash. Its build command uses existing local
+dependencies only. With the receipt's exact config saved as `$TEST_CONFIG`, the
+corresponding local commands are:
+
+```sh
+python "$SOURCE_REPO/scripts/release/candidate.py" build \
+  --repo "$SOURCE_REPO" --revision 617fb7590860be58b5379ae099a33609830655b0 \
+  --config "$TEST_CONFIG" --output "$UPDATE" --go "$GO"
+python -W error::ResourceWarning scripts/release/smoke_private_update.py \
+  --initial-bundle "$INITIAL" \
+  --initial-manifest-sha256 5f25382161eb49618bb639c3747d2a4ef6c826cec9413353396378446def6f4f \
+  --update-bundle "$UPDATE" \
+  --update-manifest-sha256 cf805fe007562206f239c1f3bd42af9cc79f4ad0a75bc4d531b71c4a99d93541 \
+  --allow-unsigned-private-test
+```
+
+No PE, PowerShell, native signature check, new Windows transfer or CI job ran
+in this follow-up. New-source native acceptance remains unexecuted under the
+destination-authorization block. The synthetic sentinel files are not protected
+keys or real authorization databases. Signing, installed-runtime recovery and
+customer-release acceptance remain false. Earlier native and two-binary receipts
+retain their original source pins and scope.
 
 ## Existing implementation and reuse decision
 
@@ -38,7 +104,8 @@ The pinned DeskMCP source was read again at
 bundles and requires `--allow-unsigned-private-test`. It creates its own fresh
 OS-temporary app; there is no argument to select an existing application root.
 The input bundles are verified and remain unchanged. Their combined declared
-contents must fit within 64 MiB for this bounded smoke.
+contents must fit within 96 MiB for this bounded smoke. The historical
+two-binary receipt below used the previous 64 MiB limit.
 
 The 14 checks cover initial staging, duplicate idempotence, a wrong current
 revision, tampered update bytes, continued customer-release denial, an upgrade,
@@ -69,7 +136,7 @@ application's CPU architecture. Its regression reproduced the old acceptance
 before the guard was added. Bundle integrity, path/link checks, file bounds,
 rollback authorization and the signature verifier are unchanged.
 
-## Exact local execution
+## Historical two-binary local execution
 
 | Item | Recorded value |
 | --- | --- |

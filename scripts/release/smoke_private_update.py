@@ -20,7 +20,9 @@ import uuid
 
 import candidate as c
 
-MAX_INPUT_BYTES = 64 << 20
+# Fixed combined verified-file budget for two private three-binary candidates.
+# This test-only bound does not change the candidate verifier's file limits.
+MAX_INPUT_BYTES = 96 << 20
 CRASH_EXIT = 73
 SENTINELS = {
     "persistent-fixture/config.json": b'{"profile":"read-only","fixture":true}\n',

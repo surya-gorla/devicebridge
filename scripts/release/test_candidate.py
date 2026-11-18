@@ -383,6 +383,29 @@ try {
                 with self.assertRaisesRegex(smoke.c.CandidateError, 'native Windows'):
                     smoke.run(first, pin1, second, pin2, allow_unsigned_private_test=True, require_native_windows=True)
 
+    def test_private_smoke_keeps_fixed_combined_input_boundary(self):
+        first, pin1 = self.bundle('one')
+        second, pin2 = self.bundle('two', '1.1.0', 2)
+        # Isolate only the byte-budget decision. Actual manifest verification
+        # and owned staging/recovery have separate real-file coverage.
+        class StagingReached(Exception):
+            pass
+        for total, accepted in [((64 << 20) + 1, True), (96 << 20, True), ((96 << 20) + 1, False)]:
+            manifests = [c.verify(first, pin1), c.verify(second, pin2)]
+            manifests[0]['files'] = [{'bytes': 32 << 20}]
+            manifests[1]['files'] = [{'bytes': total - (32 << 20)}]
+            with self.subTest(total=total), \
+                    mock.patch.object(smoke.c, 'verify', side_effect=manifests), \
+                    mock.patch.object(smoke.tempfile, 'TemporaryDirectory', side_effect=StagingReached) as staging:
+                if accepted:
+                    with self.assertRaises(StagingReached):
+                        smoke.run(first, pin1, second, pin2, allow_unsigned_private_test=True)
+                    staging.assert_called_once()
+                else:
+                    with self.assertRaisesRegex(smoke.c.CandidateError, 'input byte budget exceeded'):
+                        smoke.run(first, pin1, second, pin2, allow_unsigned_private_test=True)
+                    staging.assert_not_called()
+
     def test_private_smoke_failed_cli_omits_paths_and_fixture_contents(self):
         first, pin1 = self.bundle('one')
         second, pin2 = self.bundle('two', '1.1.0', 2)
