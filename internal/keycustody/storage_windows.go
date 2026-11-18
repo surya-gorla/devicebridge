@@ -196,6 +196,10 @@ func (s *windowsStorage) parents() ([]windows.Handle, error) {
 }
 
 func (s *windowsStorage) relative(parent windows.Handle, name string, directory, create bool) (windows.Handle, error) {
+	return s.relativeWithFileShare(parent, name, directory, create, 0)
+}
+
+func (s *windowsStorage) relativeWithFileShare(parent windows.Handle, name string, directory, create bool, fileShare uint32) (windows.Handle, error) {
 	objectName, err := windows.NewNTUnicodeString(name)
 	if err != nil || name == "" || strings.ContainsAny(name, `\/:`) {
 		return 0, ErrDenied
@@ -210,7 +214,7 @@ func (s *windowsStorage) relative(parent windows.Handle, name string, directory,
 		options |= windows.FILE_DIRECTORY_FILE
 	} else {
 		options |= windows.FILE_NON_DIRECTORY_FILE
-		share = 0
+		share = fileShare
 	}
 	if create {
 		disposition = windows.FILE_CREATE
@@ -233,6 +237,12 @@ func (s *windowsStorage) relative(parent windows.Handle, name string, directory,
 }
 
 func (s *windowsStorage) validate(h windows.Handle, directory, private bool) error {
+	return s.validateBounded(h, directory, private, maxEnvelope)
+}
+
+// The key-vault path always uses maxEnvelope. The private runtime-file helper
+// has its own explicit upper bound without widening key-envelope acceptance.
+func (s *windowsStorage) validateBounded(h windows.Handle, directory, private bool, maxBytes int64) error {
 	typ, err := windows.GetFileType(h)
 	if err != nil || typ != windows.FILE_TYPE_DISK {
 		return ErrDenied
@@ -242,7 +252,7 @@ func (s *windowsStorage) validate(h windows.Handle, directory, private bool) err
 		(info.FileAttributes&windows.FILE_ATTRIBUTE_DIRECTORY != 0) != directory {
 		return ErrDenied
 	}
-	if !directory && (info.NumberOfLinks != 1 || info.FileSizeHigh != 0 || info.FileSizeLow > maxEnvelope) {
+	if !directory && (info.NumberOfLinks != 1 || info.FileSizeHigh != 0 || int64(info.FileSizeLow) > maxBytes) {
 		return ErrDenied
 	}
 	if !private {
