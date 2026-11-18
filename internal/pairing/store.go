@@ -150,6 +150,9 @@ type pending struct {
 	Expires     int64  `json:"expires"`
 	Approved    bool   `json:"approved"`
 	Owner       Owner  `json:"owner"`
+	// Only account-bound enrollment sets this. Legacy local fixtures leave it
+	// absent; a network adapter must use BeginForAccount instead of Begin.
+	ExpectedOwner *Owner `json:"expected_owner,omitempty"`
 }
 type rateLimit struct {
 	WindowEnds int64 `json:"window_ends"`
@@ -299,6 +302,20 @@ func decode(data []byte, target any) error {
 // It creates independent 256-bit device secret, 60-bit display-only code and
 // 256-bit enrollment challenge. Only the *hashes* of the first two are stored.
 func (c *Coordinator) Begin(public ed25519.PublicKey, name string) (StartResult, error) {
+	return c.begin(public, name, nil)
+}
+
+// BeginForAccount pins this enrollment to the already verified requesting
+// account. A leaked display code cannot be claimed by a different account.
+func (c *Coordinator) BeginForAccount(principal VerifiedOwner, public ed25519.PublicKey, name string) (StartResult, error) {
+	if c == nil || !principal.HasScope("devices:manage", c.now()) {
+		return StartResult{}, ErrDenied
+	}
+	owner := principal.Owner()
+	return c.begin(public, name, &owner)
+}
+
+func (c *Coordinator) begin(public ed25519.PublicKey, name string, expected *Owner) (StartResult, error) {
 	var out StartResult
 	if len(public) != ed25519.PublicKeySize || !validName(name) {
 		return out, ErrDenied
@@ -318,6 +335,11 @@ func (c *Coordinator) Begin(public ed25519.PublicKey, name string) (StartResult,
 	err = c.db.Update(func(tx *bolt.Tx) error {
 		if err := checkSchema(tx); err != nil {
 			return err
+		}
+		if expected != nil {
+			if err := recordAttempt(tx, *expected, now); err != nil {
+				return err
+			}
 		}
 		if tx.Bucket(knownKeysBucket).Get(keyHash) != nil {
 			return ErrConflict
@@ -366,10 +388,11 @@ func (c *Coordinator) Begin(public ed25519.PublicKey, name string) (StartResult,
 		}
 		row := pending{
 			Name: name, PublicKey: append([]byte(nil), public...),
-			CodeHash:    hex.EncodeToString(codeHash),
-			Fingerprint: fingerprint(public),
-			Challenge:   challenge,
-			Expires:     expires.Unix(),
+			CodeHash:      hex.EncodeToString(codeHash),
+			Fingerprint:   fingerprint(public),
+			Challenge:     challenge,
+			Expires:       expires.Unix(),
+			ExpectedOwner: expected,
 		}
 		value, err := encode(row)
 		if err != nil {
@@ -481,6 +504,10 @@ func (c *Coordinator) inspect(owner Owner, code string) (Preview, error) {
 			decision = ErrConflict
 			return nil
 		}
+		if row.ExpectedOwner != nil && *row.ExpectedOwner != owner {
+			decision = ErrDenied
+			return nil
+		}
 		out = Preview{Name: row.Name, Fingerprint: row.Fingerprint, ExpiresAt: time.Unix(row.Expires, 0).UTC()}
 		return nil
 	})
@@ -516,6 +543,10 @@ func (c *Coordinator) approve(owner Owner, code, displayedFingerprint string) er
 		}
 		if row.Approved {
 			decision = ErrConflict
+			return nil
+		}
+		if row.ExpectedOwner != nil && *row.ExpectedOwner != owner {
+			decision = ErrDenied
 			return nil
 		}
 		if subtle.ConstantTimeCompare([]byte(displayedFingerprint), []byte(row.Fingerprint)) != 1 {

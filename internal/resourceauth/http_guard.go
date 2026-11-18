@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"path"
 	"strings"
 	"time"
 
@@ -135,6 +136,19 @@ func (g *HTTPGuard) Protect(scope string, next http.Handler) (http.Handler, erro
 	return g.protect(scope, scope, next)
 }
 
+// ProtectRoute applies the same verifier, audience, header and origin policy
+// to one additional operator-owned route. route is fixed by server code, never
+// selected by the requesting client. It does not change the OAuth resource ID
+// or rewrite the incoming request to impersonate the MCP endpoint.
+func (g *HTTPGuard) ProtectRoute(scope, route string, next http.Handler) (http.Handler, error) {
+	if g == nil || !g.scopes[scope] || route == "" || len(route) > 128 ||
+		!strings.HasPrefix(route, "/") || path.Clean(route) != route ||
+		strings.ContainsAny(route, "\\%?#\x00\r\n\t ") {
+		return nil, errors.New("configured scope and canonical server-owned route required")
+	}
+	return g.protectRoute(scope, scope, route, next)
+}
+
 // Authenticate verifies each HTTP request without choosing a tool's scope.
 // The next handler must enforce the specific scope for every operation.
 func (g *HTTPGuard) Authenticate(next http.Handler) (http.Handler, error) {
@@ -145,11 +159,18 @@ func (g *HTTPGuard) Authenticate(next http.Handler) (http.Handler, error) {
 }
 
 func (g *HTTPGuard) protect(scope, challengeScope string, next http.Handler) (http.Handler, error) {
+	if g == nil {
+		return nil, errors.New("configured resource guard required")
+	}
+	return g.protectRoute(scope, challengeScope, g.path, next)
+}
+
+func (g *HTTPGuard) protectRoute(scope, challengeScope, route string, next http.Handler) (http.Handler, error) {
 	if g == nil || g.metadata == nil || g.verifier == nil || next == nil || !g.scopes[challengeScope] {
 		return nil, errors.New("configured resource guard and handler required")
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r == nil || r.URL == nil || r.Host != g.host || r.URL.Path != g.path ||
+		if r == nil || r.URL == nil || r.Host != g.host || r.URL.Path != route ||
 			r.URL.RawPath != "" || r.URL.RawQuery != "" || r.URL.ForceQuery {
 			http.NotFound(w, r)
 			return
