@@ -201,6 +201,22 @@ func (v *Verifier) HasDurableState() bool {
 	return v != nil && v.durable != nil
 }
 
+// CheckDurableState is a live readiness check, not permission to execute.
+// It neither consumes a grant nor creates, repairs or reveals replay state.
+func (v *Verifier) CheckDurableState() error {
+	if v == nil || v.durable == nil {
+		return ErrStateFailed
+	}
+	_, revoked, err := v.durable.State()
+	if err != nil {
+		return ErrStateFailed
+	}
+	if revoked {
+		return ErrRevoked
+	}
+	return nil
+}
+
 // Revoke permanently commits revocation if this verifier has a durable
 // backing database. Callers must check errors and fail closed.
 func (v *Verifier) Revoke() error {

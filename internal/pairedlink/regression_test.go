@@ -226,6 +226,7 @@ func TestExpiredOwnerCannotDispatchAfterDeviceWriterQueue(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer client.Close()
+	announceTestExecutor(t, ctx, f, client)
 	backend, err := f.server.WorkspaceForAccount(f.owner, f.device.ID)
 	if err != nil {
 		t.Fatal(err)
@@ -286,6 +287,7 @@ func TestExpiredOwnerCannotReceiveDelayedDeviceResult(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer client.Close()
+	announceTestExecutor(t, ctx, f, client)
 	backend, err := f.server.WorkspaceForAccount(f.owner, f.device.ID)
 	if err != nil {
 		t.Fatal(err)
