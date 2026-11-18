@@ -31,6 +31,7 @@ import (
 	"github.com/surya-gorla/devicebridge/internal/demodevice"
 	"github.com/surya-gorla/devicebridge/internal/opauth"
 	"github.com/surya-gorla/devicebridge/internal/pairing"
+	"github.com/surya-gorla/devicebridge/internal/statefile"
 )
 
 // This is a local introspection FIXTURE, not an authorization server, a login
@@ -435,7 +436,7 @@ func (h *runtimeIntegration) consumed(t *testing.T) int {
 	if h.running != nil {
 		t.Fatal("permission history inspection requires a stopped device")
 	}
-	store, err := opauth.OpenExistingBoltReplayStore(h.permissionFile, h.keys.owner.Public().(ed25519.PublicKey), h.identity)
+	store, err := opauth.OpenExistingBoltReplayStore(h.permissionFile, h.keys.owner.Public().(ed25519.PublicKey), h.identity, statefile.Options{RequirePrivateCustody: true})
 	if err != nil {
 		t.Fatal("durable permission history did not reopen")
 	}

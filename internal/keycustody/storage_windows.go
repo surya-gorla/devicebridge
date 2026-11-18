@@ -200,6 +200,12 @@ func (s *windowsStorage) relative(parent windows.Handle, name string, directory,
 }
 
 func (s *windowsStorage) relativeWithFileShare(parent windows.Handle, name string, directory, create bool, fileShare uint32) (windows.Handle, error) {
+	return s.relativeWithAccess(parent, name, directory, create, fileShare, false)
+}
+
+// The database adapter needs read/write access on an existing leaf. Ordinary
+// key and marker reads keep their original read-only request and size caps.
+func (s *windowsStorage) relativeWithAccess(parent windows.Handle, name string, directory, create bool, fileShare uint32, writable bool) (windows.Handle, error) {
 	objectName, err := windows.NewNTUnicodeString(name)
 	if err != nil || name == "" || strings.ContainsAny(name, `\/:`) {
 		return 0, ErrDenied
@@ -219,10 +225,12 @@ func (s *windowsStorage) relativeWithFileShare(parent windows.Handle, name strin
 	if create {
 		disposition = windows.FILE_CREATE
 		oa.SecurityDescriptor = s.descriptor
-		access |= windows.FILE_GENERIC_WRITE
 		if !directory {
 			options |= windows.FILE_WRITE_THROUGH
 		}
+	}
+	if create || writable {
+		access |= windows.FILE_GENERIC_WRITE
 	}
 	var h windows.Handle
 	var status windows.IO_STATUS_BLOCK
@@ -240,8 +248,9 @@ func (s *windowsStorage) validate(h windows.Handle, directory, private bool) err
 	return s.validateBounded(h, directory, private, maxEnvelope)
 }
 
-// The key-vault path always uses maxEnvelope. The private runtime-file helper
-// has its own explicit upper bound without widening key-envelope acceptance.
+// The key-vault path always uses maxEnvelope. Marker/config and database
+// adapters supply their own upper bounds without widening key-envelope or
+// marker/config acceptance.
 func (s *windowsStorage) validateBounded(h windows.Handle, directory, private bool, maxBytes int64) error {
 	typ, err := windows.GetFileType(h)
 	if err != nil || typ != windows.FILE_TYPE_DISK {
@@ -252,7 +261,8 @@ func (s *windowsStorage) validateBounded(h windows.Handle, directory, private bo
 		(info.FileAttributes&windows.FILE_ATTRIBUTE_DIRECTORY != 0) != directory {
 		return ErrDenied
 	}
-	if !directory && (info.NumberOfLinks != 1 || info.FileSizeHigh != 0 || int64(info.FileSizeLow) > maxBytes) {
+	fileSize := uint64(info.FileSizeHigh)<<32 | uint64(info.FileSizeLow)
+	if !directory && (info.NumberOfLinks != 1 || maxBytes < 0 || fileSize > uint64(maxBytes)) {
 		return ErrDenied
 	}
 	if !private {

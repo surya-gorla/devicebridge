@@ -20,6 +20,7 @@ import (
 	"github.com/surya-gorla/devicebridge/internal/pairedlink"
 	"github.com/surya-gorla/devicebridge/internal/pairing"
 	"github.com/surya-gorla/devicebridge/internal/resourceauth"
+	"github.com/surya-gorla/devicebridge/internal/statefile"
 )
 
 type Runtime struct {
@@ -128,11 +129,11 @@ func start(ctx context.Context, cfg Config, given net.Listener) (*Runtime, error
 	if err != nil {
 		return nil, ErrConfig
 	}
-	r.coordinator, err = pairing.OpenCoordinator(filepath.Join(cfg.StateDirectory, "pairing.db"), nil)
+	r.coordinator, err = pairing.OpenCoordinator(filepath.Join(cfg.StateDirectory, "pairing.db"), nil, statefile.Options{RequirePrivateCustody: true})
 	if err != nil {
 		return nil, ErrState
 	}
-	r.journal, err = operationlog.OpenExisting(filepath.Join(cfg.StateDirectory, "operations.db"), cfg.Name, cfg.MaxOperations)
+	r.journal, err = operationlog.OpenExisting(filepath.Join(cfg.StateDirectory, "operations.db"), cfg.Name, cfg.MaxOperations, statefile.Options{RequirePrivateCustody: true})
 	if err != nil {
 		return nil, ErrState
 	}

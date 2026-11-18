@@ -12,6 +12,7 @@ import (
 
 	"github.com/surya-gorla/devicebridge/internal/opauth"
 	"github.com/surya-gorla/devicebridge/internal/pairedlink"
+	"github.com/surya-gorla/devicebridge/internal/statefile"
 )
 
 // Portable control uses disposable in-memory signing keys. It exercises the
@@ -39,7 +40,7 @@ func prepareIntegrationDevice(t *testing.T, h *runtimeIntegration) {
 	}
 	h.permissionFile = filepath.Join(dir, "permissions.db")
 	public := h.keys.owner.Public().(ed25519.PublicKey)
-	store, err := opauth.OpenBoltReplayStore(h.permissionFile, public, h.identity)
+	store, err := opauth.OpenBoltReplayStore(h.permissionFile, public, h.identity, statefile.Options{RequirePrivateCustody: true})
 	if err != nil {
 		t.Fatal("portable permission fixture could not be initialized")
 	}
@@ -51,7 +52,7 @@ func prepareIntegrationDevice(t *testing.T, h *runtimeIntegration) {
 		t.Fatal(err)
 	}
 	h.runDevice = func(ctx context.Context) error {
-		store, err := opauth.OpenExistingBoltReplayStore(h.permissionFile, public, h.identity)
+		store, err := opauth.OpenExistingBoltReplayStore(h.permissionFile, public, h.identity, statefile.Options{RequirePrivateCustody: true})
 		if err != nil {
 			return err
 		}

@@ -6,12 +6,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
 	"sync"
 	"time"
 
+	"github.com/surya-gorla/devicebridge/internal/statefile"
 	bolt "go.etcd.io/bbolt"
 )
 
@@ -47,6 +49,8 @@ type coordinatorDB struct {
 	directory os.FileInfo
 	fileSize  int64
 	failed    bool
+	private   bool
+	custody   *statefile.Custody
 }
 
 func privateStateMode(info os.FileInfo) bool {
@@ -69,6 +73,9 @@ func statePathInfo(name string) (os.FileInfo, error) {
 }
 
 func (s *coordinatorDB) sameFile() bool {
+	if s.private && s.custody.Check() != nil {
+		return false
+	}
 	directory, err := statePathInfo(filepath.Dir(s.filename))
 	if err != nil || !directory.IsDir() || !privateStateMode(directory) || !os.SameFile(directory, s.directory) {
 		return false
@@ -131,11 +138,12 @@ func (s *coordinatorDB) Close() error {
 	defer s.mu.Unlock()
 	s.failed = true
 	if s.db == nil {
-		return nil
+		return s.custody.Close()
 	}
 	err := s.db.Close()
 	s.db = nil
-	if err != nil {
+	custodyErr := s.custody.Close()
+	if err != nil || custodyErr != nil {
 		return ErrStorage
 	}
 	return nil
@@ -166,13 +174,17 @@ type connectionChallenge struct {
 
 // InitializeCoordinator creates a fresh local enrollment DB as an explicit
 // operator action. Ordinary runtime must use OpenCoordinator instead.
-func InitializeCoordinator(filename string, clock func() time.Time) (*Coordinator, error) {
-	return openCoordinator(filename, clock, true)
+func InitializeCoordinator(filename string, clock func() time.Time, custodyOptions ...statefile.Options) (*Coordinator, error) {
+	return openCoordinator(filename, clock, true, custodyOptions...)
 }
-func OpenCoordinator(filename string, clock func() time.Time) (*Coordinator, error) {
-	return openCoordinator(filename, clock, false)
+func OpenCoordinator(filename string, clock func() time.Time, custodyOptions ...statefile.Options) (*Coordinator, error) {
+	return openCoordinator(filename, clock, false, custodyOptions...)
 }
-func openCoordinator(filename string, clock func() time.Time, initialize bool) (*Coordinator, error) {
+func openCoordinator(filename string, clock func() time.Time, initialize bool, custodyOptions ...statefile.Options) (*Coordinator, error) {
+	private, err := statefile.Required(custodyOptions...)
+	if err != nil {
+		return nil, ErrStorage
+	}
 	if !filepath.IsAbs(filename) || filepath.Base(filename) != "pairing.db" {
 		return nil, ErrStorage
 	}
@@ -208,8 +220,19 @@ func openCoordinator(filename string, clock func() time.Time, initialize bool) (
 		return nil, ErrStorage
 	}
 	options := &bolt.Options{Timeout: 400 * time.Millisecond, NoSync: false, NoFreelistSync: false, NoGrowSync: false}
-	guard := &coordinatorDB{filename: filename, directory: fi}
-	options.OpenFile = func(_ string, _ int, _ os.FileMode) (*os.File, error) {
+	guard := &coordinatorDB{filename: filename, directory: fi, private: private}
+	complete := false
+	defer func() {
+		if !complete {
+			guard.custody.Close()
+		}
+	}()
+	options.OpenFile = func(requestedPath string, requestedFlags int, requestedMode os.FileMode) (*os.File, error) {
+		// bbolt also exposes copy helpers using this hook. These stores do not
+		// support them; they must not replace the one live custody object.
+		if private && (guard.custody != nil || requestedPath != filename || requestedFlags != os.O_RDWR|os.O_CREATE || requestedMode != 0600) {
+			return nil, ErrStorage
+		}
 		root, err := os.OpenRoot(dir)
 		if err != nil {
 			return nil, err
@@ -224,7 +247,12 @@ func openCoordinator(filename string, clock func() time.Time, initialize bool) (
 			flags |= os.O_CREATE | os.O_EXCL
 		}
 		// Existing-only runtime never invokes bbolt's default O_CREATE path.
-		file, err := root.OpenFile("pairing.db", flags, 0600)
+		var file *os.File
+		if private {
+			file, guard.custody, err = statefile.Open(filename, initialize, guard.directory, existingFile, math.MaxInt64)
+		} else {
+			file, err = root.OpenFile("pairing.db", flags, 0600)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -243,6 +271,10 @@ func openCoordinator(filename string, clock func() time.Time, initialize bool) (
 		return nil, ErrStorage
 	}
 	guard.db = db
+	if !guard.sameFile() {
+		db.Close()
+		return nil, ErrStorage
+	}
 	if initialize {
 		err = db.Update(func(tx *bolt.Tx) error {
 			meta, e := tx.CreateBucket(metaBucket)
@@ -270,6 +302,7 @@ func openCoordinator(filename string, clock func() time.Time, initialize bool) (
 		db.Close()
 		return nil, ErrStorage
 	}
+	complete = true
 	return &Coordinator{db: guard, now: clock}, nil
 }
 func checkSchema(tx *bolt.Tx) error {

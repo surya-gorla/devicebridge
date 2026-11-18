@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/surya-gorla/devicebridge/internal/statefile"
 	bolt "go.etcd.io/bbolt"
 )
 
@@ -32,6 +33,8 @@ type BoltReplayStore struct {
 	directory os.FileInfo
 	fileSize  int64
 	failed    bool
+	private   bool
+	custody   *statefile.Custody
 }
 
 var (
@@ -66,16 +69,20 @@ func stateBinding(ownerKey ed25519.PublicKey, id Identity) [32]byte {
 // rejected, not reinitialized. NoSync is intentionally left FALSE.
 // OpenBoltReplayStore initializes a NEW owner-approved state file or opens
 // an existing one. Only the explicit local enrollment action may call this.
-func OpenBoltReplayStore(filename string, ownerKey ed25519.PublicKey, id Identity) (*BoltReplayStore, error) {
-	return openBoltReplayStore(filename, ownerKey, id, true)
+func OpenBoltReplayStore(filename string, ownerKey ed25519.PublicKey, id Identity, custodyOptions ...statefile.Options) (*BoltReplayStore, error) {
+	return openBoltReplayStore(filename, ownerKey, id, true, custodyOptions...)
 }
 
 // OpenExistingBoltReplayStore is required on EVERY ordinary device startup.
 // Deleting the database must NEVER recreate an empty permission history.
-func OpenExistingBoltReplayStore(filename string, ownerKey ed25519.PublicKey, id Identity) (*BoltReplayStore, error) {
-	return openBoltReplayStore(filename, ownerKey, id, false)
+func OpenExistingBoltReplayStore(filename string, ownerKey ed25519.PublicKey, id Identity, custodyOptions ...statefile.Options) (*BoltReplayStore, error) {
+	return openBoltReplayStore(filename, ownerKey, id, false, custodyOptions...)
 }
-func openBoltReplayStore(filename string, ownerKey ed25519.PublicKey, id Identity, allowInitialize bool) (*BoltReplayStore, error) {
+func openBoltReplayStore(filename string, ownerKey ed25519.PublicKey, id Identity, allowInitialize bool, custodyOptions ...statefile.Options) (*BoltReplayStore, error) {
+	private, err := statefile.Required(custodyOptions...)
+	if err != nil {
+		return nil, ErrStateFailed
+	}
 	if !filepath.IsAbs(filename) || filepath.Base(filename) != "permissions.db" ||
 		!id.Valid() || len(ownerKey) != ed25519.PublicKeySize {
 		return nil, ErrStateFailed
@@ -103,14 +110,23 @@ func openBoltReplayStore(filename string, ownerKey ed25519.PublicKey, id Identit
 	if !allowInitialize && existing == nil {
 		return nil, ErrStateFailed
 	}
-	store := &BoltReplayStore{binding: stateBinding(ownerKey, id), filename: filename, directory: directory}
+	store := &BoltReplayStore{binding: stateBinding(ownerKey, id), filename: filename, directory: directory, private: private}
+	complete := false
+	defer func() {
+		if !complete {
+			store.custody.Close()
+		}
+	}()
 	options := &bolt.Options{
 		Timeout: 500 * time.Millisecond,
 		NoSync:  false, NoFreelistSync: false, NoGrowSync: false,
 	}
 	// Override bbolt's O_CREATE on every path. New explicit enrollment uses
 	// exclusive creation; an existing file may never be silently recreated.
-	options.OpenFile = func(_ string, _ int, _ os.FileMode) (*os.File, error) {
+	options.OpenFile = func(requestedPath string, requestedFlags int, requestedMode os.FileMode) (*os.File, error) {
+		if private && (store.custody != nil || requestedPath != filename || requestedFlags != os.O_RDWR|os.O_CREATE || requestedMode != 0600) {
+			return nil, ErrStateFailed
+		}
 		return store.openFile(existing)
 	}
 	db, err := bolt.Open(filename, 0600, options)
@@ -158,6 +174,7 @@ func openBoltReplayStore(filename string, ownerKey ed25519.PublicKey, id Identit
 		_ = db.Close()
 		return nil, ErrStateFailed
 	}
+	complete = true
 	return store, nil
 }
 
@@ -178,7 +195,12 @@ func (s *BoltReplayStore) openFile(existing os.FileInfo) (*os.File, error) {
 	if existing == nil {
 		flags |= os.O_CREATE | os.O_EXCL
 	}
-	file, err := root.OpenFile(filepath.Base(s.filename), flags, 0600)
+	var file *os.File
+	if s.private {
+		file, s.custody, err = statefile.Open(s.filename, existing == nil, s.directory, existing, math.MaxInt64)
+	} else {
+		file, err = root.OpenFile(filepath.Base(s.filename), flags, 0600)
+	}
 	if err != nil {
 		return nil, ErrStateFailed
 	}
@@ -194,8 +216,8 @@ func (s *BoltReplayStore) openFile(existing os.FileInfo) (*os.File, error) {
 }
 
 func privateReplayMode(info os.FileInfo) bool {
-	// POSIX mode bits do not establish Windows ACL protection. Native ACL
-	// provisioning and validation remain a separate deployment requirement.
+	// Legacy lab behavior only. The composed runtime additionally requires
+	// statefile custody, including native parent/leaf ACL and live handle checks.
 	return runtime.GOOS == "windows" || info.Mode().Perm()&0077 == 0
 }
 
@@ -216,6 +238,9 @@ func replayPathInfo(path string) (os.FileInfo, error) {
 }
 
 func (s *BoltReplayStore) sameFile() bool {
+	if s.private && s.custody.Check() != nil {
+		return false
+	}
 	directory, err := replayPathInfo(filepath.Dir(s.filename))
 	if err != nil || !directory.IsDir() || directory.Mode()&os.ModeSymlink != 0 ||
 		!privateReplayMode(directory) || !os.SameFile(directory, s.directory) {
@@ -387,11 +412,12 @@ func (s *BoltReplayStore) Close() error {
 	defer s.mu.Unlock()
 	s.failed = true
 	if s.db == nil {
-		return nil
+		return s.custody.Close()
 	}
 	err := s.db.Close()
 	s.db = nil
-	if err != nil {
+	custodyErr := s.custody.Close()
+	if err != nil || custodyErr != nil {
 		return ErrStateFailed
 	}
 	return nil
