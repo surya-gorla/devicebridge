@@ -3,6 +3,7 @@
 package runtimehost
 
 import (
+	"bytes"
 	"context"
 	"crypto"
 	"crypto/ed25519"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/surya-gorla/devicebridge/internal/keycustody"
+	"github.com/surya-gorla/devicebridge/internal/ownerclient"
 )
 
 // The common HTTPS/MCP/WSS journey uses real current-user Windows protection
@@ -70,6 +72,20 @@ func integrationFaultKey(t *testing.T, h *runtimeIntegration) crypto.Signer {
 	}
 	t.Cleanup(func() { _ = key.Close() })
 	return key
+}
+
+func integrationOwnerFile(t *testing.T, filename string, data []byte) {
+	t.Helper()
+	if err := ownerclient.WriteProtectedFile(filename, data); err != nil {
+		t.Fatal("native protected owner delivery failed")
+	}
+	got, err := ownerclient.ReadProtectedFile(filename, ownerclient.MaxProtectedFileBytes)
+	if err != nil || !bytes.Equal(got, data) {
+		t.Fatal("native protected owner input did not preserve its exact bytes")
+	}
+	if err := ownerclient.WriteProtectedFile(filename, data); !errors.Is(err, ownerclient.ErrProtectedFile) {
+		t.Fatal("native protected owner delivery overwrote existing state")
+	}
 }
 
 func TestWindowsRuntimeProtectedDeviceMarkerLossStopsExecutor(t *testing.T) {

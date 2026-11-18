@@ -189,7 +189,7 @@ func integrationCertificates(t *testing.T, profile string) TLSConfig {
 	return cfg
 }
 
-func newRuntimeIntegration(t *testing.T) *runtimeIntegration {
+func newRuntimeIntegration(t *testing.T, enrollers ...func(*testing.T, *runtimeIntegration, string, string)) *runtimeIntegration {
 	t.Helper()
 	h := &runtimeIntegration{profile: filepath.Join(t.TempDir(), "profile")}
 	if err := InitializeConfigDirectory(h.profile); err != nil {
@@ -251,7 +251,13 @@ func newRuntimeIntegration(t *testing.T) *runtimeIntegration {
 		t.Fatalf("authenticated account route did not return the fixture principal: HTTP %d, provider calls %d", code, h.provider.calls.Load())
 	}
 	h.keys = newIntegrationKeys(t, account.Tenant, account.Owner)
-	h.enroll(t, account.Tenant, account.Owner)
+	if len(enrollers) == 0 {
+		h.enroll(t, account.Tenant, account.Owner)
+	} else if len(enrollers) == 1 {
+		enrollers[0](t, h, account.Tenant, account.Owner)
+	} else {
+		t.Fatal("one explicit fixture enrollment driver required")
+	}
 	h.identity, err = demodevice.DemoIdentityForDevice(h.fixture, h.enrolled.Tenant, h.enrolled.Owner, h.enrolled.DeviceID)
 	if err != nil || h.identity.Workspace != h.cfg.WorkspaceID {
 		t.Fatal("runtime and local executor workspace bindings differ")

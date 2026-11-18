@@ -69,3 +69,12 @@ func prepareIntegrationDevice(t *testing.T, h *runtimeIntegration) {
 func integrationFaultKey(_ *testing.T, h *runtimeIntegration) crypto.Signer {
 	return h.keys.device
 }
+
+// Portable fixture input setup only. The ownerclient protected file APIs stay
+// unsupported here; this is not a runtime fallback for production owner files.
+func integrationOwnerFile(t *testing.T, filename string, data []byte) {
+	t.Helper()
+	if writePrivateFile(filename, data) != nil {
+		t.Fatal("portable private test fixture could not be written")
+	}
+}
