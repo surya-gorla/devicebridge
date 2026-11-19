@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "kind": "final-source-govulncheck",
+  "result": "PASS_NO_FINDINGS",
+  "source_revision": "a609256e348f514f25c79fa47eff13c748ab18ff",
+  "source_tree": "beb1eb3312b78fbdc6762801a77182bd2a3ebc10",
+  "source_sha256": "2f16632917241ae21f4405801acfdeb34612423af6c804d803e3c4f6e3c90b27",
+  "source_file_count": 82,
+  "source_inventory": "govulncheck-final-source.json",
+  "prior_source_sha256": "82fa74332b9e9b462e8cb7990023c05621ab48d75130a6ab0ceb07a08ada7392",
+  "production_delta": [
+    "internal/pairedlink/relay.go"
+  ],
+  "command": [
+    "/workspace/scratch/89f109d9b55d/work-v2/tools/govulncheck",
+    "-json",
+    "-mode=source",
+    "-scan=symbol",
+    "-db=https://vuln.go.dev",
+    "./..."
+  ],
+  "cwd": "/workspace/scratch/89f109d9b55d/devicebridge-v2",
+  "scanner_module": "golang.org/x/vuln",
+  "scanner_version": "v1.10.0",
+  "scanner_binary_sha256": "6ab19074d86f9b88873d50150c49f1174a38f741e27dfeed0acdc10588631d5f",
+  "database_mode": "live HTTPS https://vuln.go.dev; no offline DB or replacement proxy",
+  "environment": {
+    "GOOS": "windows",
+    "GOARCH": "amd64",
+    "CGO_ENABLED": "0",
+    "GOMAXPROCS": "2",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "GOENV": "off",
+    "GOWORK": "off",
+    "GOFLAGS": ""
+  },
+  "started_at": "2026-11-19T00:49:50.516213+00:00",
+  "completed_at": "2026-11-19T00:50:12.754722+00:00",
+  "elapsed_seconds": 22.238,
+  "timeout_seconds": 120,
+  "timed_out": false,
+  "exit_code": 0,
+  "source_before": {
+    "source_revision": "a609256e348f514f25c79fa47eff13c748ab18ff",
+    "source_tree": "beb1eb3312b78fbdc6762801a77182bd2a3ebc10",
+    "clean_source": true,
+    "source_matches_inventory": true
+  },
+  "source_after": {
+    "source_revision": "a609256e348f514f25c79fa47eff13c748ab18ff",
+    "source_tree": "beb1eb3312b78fbdc6762801a77182bd2a3ebc10",
+    "clean_source": true,
+    "source_matches_inventory": true
+  },
+  "source_unchanged_during_scan": true,
+  "json_parse_error": null,
+  "configuration": [
+    {
+      "protocol_version": "v1.0.0",
+      "scanner_name": "govulncheck",
+      "scanner_version": "v1.10.0",
+      "db": "https://vuln.go.dev",
+      "db_last_modified": "2026-11-11T02:51:11Z",
+      "go_version": "go1.27.4",
+      "scan_level": "symbol",
+      "scan_mode": "source"
+    }
+  ],
+  "finding_count": 0,
+  "findings": [],
+  "output_message_counts": {
+    "config": 1,
+    "SBOM": 1,
+    "progress": 2,
+    "osv": 198
+  },
+  "progress": [
+    {
+      "message": "Fetching vulnerabilities from the database..."
+    },
+    {
+      "message": "Checking the code against the vulnerabilities..."
+    }
+  ],
+  "json_output": "/workspace/scratch/89f109d9b55d/work-v2/govulncheck-2026-11-19-final-windows.json",
+  "stderr_path": "/workspace/scratch/89f109d9b55d/work-v2/govulncheck-2026-11-19-final-windows.stderr",
+  "stderr_bytes": 0,
+  "output_sha256": "1584eae8dca9f96a5c424b70a01512ea4cf1f51e8a8546d27e4a4191d48c1238",
+  "boundary": "Source analysis performed by a Linux process; no Windows executable or native operation executed. Tests excluded.",
+  "persisted_compact_output": "govulncheck-final-windows-summary.json",
+  "raw_output_retention": "Raw scanner messages were reduced to persisted config, SBOM, findings, progress and OSV identifiers; exact raw SHA-256 retained. Local raw output is transient."
+}

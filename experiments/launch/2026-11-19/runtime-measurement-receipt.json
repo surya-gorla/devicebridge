@@ -1,0 +1,28 @@
+{
+  "source_revision": "a609256e348f514f25c79fa47eff13c748ab18ff",
+  "environment": {
+    "os": "linux",
+    "arch": "amd64",
+    "go": "go1.27.4",
+    "GOMAXPROCS": 2,
+    "GOMEMLIMIT": "512MiB"
+  },
+  "command": [
+    "runtime-observation.test",
+    "-test.run=^TestMeasurePrivateRuntimeSequential$",
+    "-test.count=1",
+    "-test.timeout=30s",
+    "-test.v"
+  ],
+  "result": "PASS",
+  "exit_code": 0,
+  "observed_at": "2026-11-19T00:50:38.579801+00:00",
+  "whole_test_wall_seconds": 0.148849,
+  "whole_test_user_cpu_seconds": 0.12379,
+  "whole_test_system_cpu_seconds": 0.051506,
+  "test_binary_sha256": "9a7422e185623611db89d832f107c451e81d8d3880ec7c6a429c3d03d3f7904f",
+  "stdout_sha256": "bcec7fafc00aed14744bd8b70306064707edd3f05206d88ac4a5343d1d9360fa",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "rss_measured": false,
+  "scope": "compiled Linux test process including fixture setup/teardown; no production capacity or WAN-cost inference"
+}

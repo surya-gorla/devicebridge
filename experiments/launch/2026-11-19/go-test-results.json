@@ -1,0 +1,2137 @@
+{
+  "source_revision": "a609256e348f514f25c79fa47eff13c748ab18ff",
+  "result": "PASS",
+  "top_level_and_package_results": [
+    {
+      "Action": "skip",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/bench-local",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/bench-sustained",
+      "Test": "TestLoopbackTargets",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/bench-sustained",
+      "Test": "TestPercentiles",
+      "Elapsed": 0
+    },
+    {
+      "Action": "skip",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/broker-conformance",
+      "Elapsed": 0
+    },
+    {
+      "Action": "skip",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/broker-go",
+      "Elapsed": 0
+    },
+    {
+      "Action": "skip",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/demo-bridge",
+      "Elapsed": 0
+    },
+    {
+      "Action": "skip",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/demo-client",
+      "Elapsed": 0
+    },
+    {
+      "Action": "skip",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/demo-device",
+      "Elapsed": 0
+    },
+    {
+      "Action": "skip",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/demo-owner",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/bench-sustained",
+      "Test": "TestLocalRateControlledRun",
+      "Elapsed": 1.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/bench-sustained",
+      "Test": "TestLocalAndRemoteRateLimits",
+      "Elapsed": 0
+    },
+    {
+      "Action": "skip",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/device-agent",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/bench-sustained",
+      "Test": "TestLocalSchedulingCounts",
+      "Elapsed": 1.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/device-simulator",
+      "Test": "TestOnlyLoopbackDeviceBrokerTargetsAllowed",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/bench-sustained",
+      "Elapsed": 3.042
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/device-simulator",
+      "Elapsed": 1.019
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicebridge",
+      "Test": "TestPrivateRuntimeCLIRejectsDuplicateAndSecretArgumentsWithoutEcho",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestInitializationPublicAndDoctorStayLocal",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestApprovalRequiresExplicitHumanDecision",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestApprovalSignsExactScopeAndNeverPrintsJWT",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestApprovalRejectsInvalidScopeLimitsAndFlags",
+      "Elapsed": 0.03
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestListApprovalAndValidityStartAfterConfirmation",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestDeviceKeyWrongPinAndMissingVaultNeverBecomeOwnerApproval",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestFixtureMappingRecheckedAfterConsent",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicebridge",
+      "Elapsed": 1.024
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestApprovalFailuresDoNotEchoSecretsOrRetry",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestDoctorValidatesRequestedFixtureWithoutApproval",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestEnrollmentCLIRequiresInteractiveExactReviewBeforeApproval",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestEnrollmentCLIUsesExistingDeviceIdentityAndProtectedReceipt",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestEnrollmentAndReconciliationNeverUseOwnerPurposeOrReinitialize",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestSubmitCLIUsesExistingGrantAndOnlyProtectedContentOutput",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestNetworkFlagsCannotInjectTokensKeysEndpointsOrAutomaticConsent",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestUncertainOperationAndOutputFailureDoNotRetryOrEcho",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestUnavailableProtectedOutputStopsBeforeNetworkMutation",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestRevokeCLIRequiresExactVerifiedAccountAndInteractiveDeviceConfirmation",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestNonWindowsCommandCannotInitializeOrWriteApproval",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestRequestWorkflowPreparesReviewsSubmitsAndRecoversExactIntent",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestRequestPreparationRejectsHistoricalReceiptMismatchAndExistingOutput",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestRequestCommandsRejectOverridesAndRepeatedFlagsBeforeSideEffects",
+      "Elapsed": 0.04
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestRequestCommandsRejectChangedResourceAndAccount",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestRequestApprovalStillRequiresExactConsentPinAndFixture",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Test": "TestRequestUncertaintyAndOutputFailuresNeverRetryOrResign",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/gateway-go",
+      "Test": "TestLoopbackListenAddress",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "Elapsed": 1.2429999999999999
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/gateway-go",
+      "Elapsed": 1.017
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/mcp-local-go",
+      "Test": "TestLoopbackOnlyListen",
+      "Elapsed": 0
+    },
+    {
+      "Action": "skip",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/pairing-lab",
+      "Elapsed": 0
+    },
+    {
+      "Action": "skip",
+      "Package": "github.com/surya-gorla/devicebridge/experiments/identity/oidc-provider/bridgeprobe",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/agent",
+      "Test": "TestFIFOsRejectedWithoutWaitingForWriter",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/agent",
+      "Test": "TestExplicitWorkspaceAndLimits",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/agent",
+      "Test": "TestReadAndTraverseProtection",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/agent",
+      "Test": "TestUnsafePathsHaveSameContractForReadAndList",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/agent",
+      "Test": "TestRelativePathsKeepFilesystemErrorsDistinct",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/agent",
+      "Test": "TestSymlinkCannotEscapeWorkspace",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/agent",
+      "Test": "TestLimitsAndNonRegular",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/agent",
+      "Test": "TestDirectoryEntryLimit",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/cmd/mcp-local-go",
+      "Elapsed": 1.017
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/agent",
+      "Elapsed": 1.024
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/broker",
+      "Test": "TestConfigRejectsWeakTokensAndInvalidCapacity",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/broker",
+      "Test": "TestAuthenticationAndOriginAreDenied",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/broker",
+      "Test": "TestHeartbeatAndCleanup",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/broker",
+      "Test": "TestCapacityAndDuplicateDeviceID",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/broker",
+      "Test": "TestOnlyHeartbeatIsAccepted",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/broker",
+      "Test": "TestManyDistinctDevices",
+      "Elapsed": 0.04
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/broker",
+      "Test": "TestSpoofedHTTPHostIsDenied",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demodevice",
+      "Test": "TestOnlyMarkedTemporaryFixtureMayBeRead",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demodevice",
+      "Test": "TestRootSymlinkCannotBypassTempFixtureGuard",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demodevice",
+      "Test": "TestDemoURLRefusesExternalTargets",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demodevice",
+      "Test": "TestRunDeniesNoVerifierNoTokenExternalHostOrBadRoot",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demodevice",
+      "Test": "TestSyntheticFixturesHaveDifferentWorkspaceIDs",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demodevice",
+      "Test": "TestSyntheticMetadataSymlinkCannotEscapeRoot",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demodevice",
+      "Test": "TestPrivateStateDirectoryOnlyUnderOSTemporaryFolder",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demodevice",
+      "Test": "TestMissingOrAlteredStateMarkerFailsClosed",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demodevice",
+      "Test": "TestStateMarkerCannotSymlinkToUnrelatedFile",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demodevice",
+      "Test": "TestStateDirectoryPublicPermissionsAreDenied",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/broker",
+      "Elapsed": 1.09
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demoowner",
+      "Test": "TestOwnerSignsOnlyMatchingSyntheticDeviceAndWorkspace",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demoowner",
+      "Test": "TestOwnerRefusesNonDemoDirectoriesAndKeyConfusion",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demoowner",
+      "Test": "TestApprovalFileSymlinkCannotLeakOwnerPrivateKey",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demodevice",
+      "Elapsed": 1.027
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demoowner",
+      "Elapsed": 1.032
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demorpc",
+      "Test": "TestOfficialSDKOwnerSignedReadAndList",
+      "Elapsed": 0.13
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demorpc",
+      "Test": "TestSameSignedGrantCannotBeReplayedAndRevocationFailsClosed",
+      "Elapsed": 0.05
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demorpc",
+      "Test": "TestDeviceDeniesWrongTenantOwnerWorkspaceOrKey",
+      "Elapsed": 0.06
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demorpc",
+      "Test": "TestOfflineDeviceStillNeedsOwnerGrant",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demorpc",
+      "Test": "TestSimulatedConnectionHandshakeSecurity",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demorpc",
+      "Test": "TestBrokerDoesNotShareClientAndDeviceCredentials",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demorpc",
+      "Test": "TestTwentyFourParallelReadsEachUseDistinctSignedPermit",
+      "Elapsed": 0.16
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/demorpc",
+      "Elapsed": 1.484
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/gateway",
+      "Test": "TestInitialize",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/gateway",
+      "Test": "TestListAndCall",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/gateway",
+      "Test": "TestUnknownTool",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/gateway",
+      "Test": "TestOversizedBody",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/gateway",
+      "Test": "TestReadiness",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/gateway",
+      "Test": "TestLegacyTransportSecurity",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestRealJWTToMCPToEnrolledDeviceWithIndependentPermission",
+      "Elapsed": 0.29
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestToolScopesAndCrossOwnerSelectionCannotBorrowAccess",
+      "Elapsed": 0.28
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestAbsentWrongAndReplayedOwnerPermissionDenied",
+      "Elapsed": 0.17
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestLiveRevocationDeniesAuthenticatedMCP",
+      "Elapsed": 0.12
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/gateway",
+      "Elapsed": 1.04
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestEachRequestReauthenticatesAndConcurrentClientsDoNotSharePrincipal",
+      "Elapsed": 0.49
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestMalformedToolArgumentsCannotReachDevice",
+      "Elapsed": 0.19
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/keycustody",
+      "Test": "TestProtectedRuntimeUnavailableOffWindows",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/keycustody",
+      "Test": "TestVaultRoundTripAndDistinctRoles",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/keycustody",
+      "Test": "TestBindingAndExpectedPublicKeyRequired",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/keycustody",
+      "Test": "TestCorruptEnvelopeDeniedAtOpenAndSign",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/keycustody",
+      "Test": "TestCorruptUnprotectedPlaintextDenied",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/keycustody",
+      "Test": "TestMissingAndUnavailableStorageNeverRecreated",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/keycustody",
+      "Test": "TestInitializationFailuresDoNotReturnSigner",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/keycustody",
+      "Test": "TestSignerOptionsAndClose",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/keycustody",
+      "Test": "TestConcurrentSignAndClose",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/keycustody",
+      "Test": "FuzzEnvelope",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestDiscoveryAndHTTPBoundaryBeforeSDK",
+      "Elapsed": 1.05
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/keycustody",
+      "Elapsed": 1.091
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestMissingDependenciesAndNonLoopbackConfigurationRejected",
+      "Elapsed": 0.15
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestExpiryAfterJWTVerificationBeforeMCPDispatch",
+      "Elapsed": 0.18
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestExpiryOrRevocationAfterDeviceExecutionWithholdsResult",
+      "Elapsed": 0.27
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/mcplocal",
+      "Test": "TestOfficialSDKModernMCPAndReadOnlyWorkflow",
+      "Elapsed": 0.05
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/mcplocal",
+      "Test": "TestReadToolDeniesOutsideWorkspaceAndDangerousTypes",
+      "Elapsed": 0.04
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/mcplocal",
+      "Test": "TestHTTPHostOriginAndOversizeSafety",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/mcplocal",
+      "Test": "TestNilWorkspaceCannotStart",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/mcplocal",
+      "Test": "TestDevelopmentTokenDeniedByDefault",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/mcplocal",
+      "Test": "TestSDKRequestSizeAndInvalidJSONTransport",
+      "Elapsed": 0.03
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestOptionalRecoveryDeduplicatesConcurrentMCPRequestsWithoutContentReplay",
+      "Elapsed": 0.25
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/mcplocal",
+      "Test": "TestReadToolDoesNotAcceptWritesOrCommands",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/mcplocal",
+      "Test": "TestMCPProtocolBackendCanBeSwappedSafely",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestRecoveryMetadataRequiresCurrentAccountScopeDeviceAndStorage",
+      "Elapsed": 0.26
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestRecoveryStatusDeniedAfterExpiryAndRevocation",
+      "Elapsed": 0.34
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestCancelledDispatchedMCPReportsUnknownWithoutAutomaticReplay",
+      "Elapsed": 0.19
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestConfiguredScopeAllowlistReachesToolBoundary",
+      "Elapsed": 0.19
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/mcplocal",
+      "Elapsed": 1.195
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmcp",
+      "Test": "TestProtectedResourceDiscoveryDoesNotAdvertiseStepUpAsDefault",
+      "Elapsed": 0.19
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestRequiredDurableRejectsUntrackedSDKCalls",
+      "Elapsed": 1.12
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmcp",
+      "Test": "TestUnauthenticatedAndInsufficientlyScopedMCPRequestsChallenge",
+      "Elapsed": 0.07
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmcp",
+      "Test": "TestSyntheticMCPOnlyAllowsLocalPeersAndOrigins",
+      "Elapsed": 0.1
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestRequiredDurableConfigurationAndHandlerBoundary",
+      "Elapsed": 0.25
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmcp",
+      "Test": "TestSignedAccountTokenWorksWithOfficialModernMCPClient",
+      "Elapsed": 0.17
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmcp",
+      "Test": "TestLocalOAuthConstructorFailsClosed",
+      "Elapsed": 0.13
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestRequiredDurableSDKResultsAndRestartRecovery",
+      "Elapsed": 0.41
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestRequiredDurableClosedJournalCannotFallBack",
+      "Elapsed": 0.13
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Test": "TestOptionalRecoveryPreservesUntrackedSDKCalls",
+      "Elapsed": 0.19
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmcp",
+      "Elapsed": 1.692
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmeta",
+      "Test": "TestDiscoveryAndChallenge",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmeta",
+      "Test": "TestRejectMalformedOrUnconfiguredMetadata",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmeta",
+      "Test": "TestHandlerRejectsUnexpectedMethodAndPath",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmeta",
+      "Test": "TestChallengeDoesNotAcceptArbitraryOrInjectedScopes",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmeta",
+      "Test": "TestInsufficientScopeRequiresConfiguredScope",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmeta",
+      "Test": "TestStepUpScopeIsChallengeOnly",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmeta",
+      "Test": "TestConstructorDefensivelyCopiesScopes",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmeta",
+      "Test": "TestEndpointPathBindingAndRootCompatibility",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "Elapsed": 7.556
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestOneUseSignedGrantAndIndependentOperations",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestDeniedWrongDeviceTenantOwnerWorkspaceAndKey",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestDeniedDifferentOperationOrPathAndUnsafePaths",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestExpiredFutureAndOverlongLifetime",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestJwtAlgorithmKeyMixupTamperingAndAudienceDenial",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestConcurrentReplayIsAtomic",
+      "Elapsed": 0.04
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestRevocationFailClosed",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestMissingKeysOrTenantIdentityDenied",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestReplayCacheSaturationFailsClosed",
+      "Elapsed": 0.03
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestDurableReadinessDoesNotConsumeAndChecksLiveRevocation",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestDurableReadinessRejectsUnavailableOrMemoryOnlyState",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestProtectedOwnerSignerRetainsExactOneUseBoundary",
+      "Elapsed": 0.09
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestLiveReplayUnlinkDeniesGrant",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestReplayDescriptorOpenRejectsInitializationRaces",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestReplayEmptyExistingFileIsNotInitialized",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestLiveReplayParentAndPermissionsStayFailed",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestLiveReplayTruncationDeniedBeforeMappedAccess",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestReplayPathLossDuringTransactionIsNotAcknowledged",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestReplaySchemaFailureStaysFailedAfterRepair",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestLiveReplayPathLossAndReplacementStayFailed",
+      "Elapsed": 0.03
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestDurableOneUseGrantSurvivesClosingAndReopeningDB",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestPersistentRevocationAndCorruptedStorageFailClosed",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestPinnedOwnerAndWorkspaceCannotOpenAnotherStateFile",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestConcurrentSignedGrantConsumedExactlyOnceAfterDiskCommit",
+      "Elapsed": 0.04
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestClockRollbackCannotReauthorizeExpiredRecords",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestReplayCacheBoundAndExpiryPruning",
+      "Elapsed": 0.1
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/oauthmeta",
+      "Elapsed": 1.022
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opcontract",
+      "Test": "TestSharedGoldenVectors",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opcontract",
+      "Test": "TestFieldBindingAndDeterminism",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opcontract",
+      "Test": "TestRejectAmbiguousConcatenatedFields",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opcontract",
+      "Test": "TestRejectNonUTF8PathAndPreserveUnicodeIdentity",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestExclusiveDatabaseLockAndClosedHandle",
+      "Elapsed": 0.46
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestStateFileSymlinksAndLoosePermissionsDenied",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestAbruptProcessExitKeepsSignedGrantConsumed",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestStoreRejectsMalformedUninitializedMetadata",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestCorruptStorageDirectoryRefused",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Test": "TestOrdinaryDeviceStartupWillNotCreateMissingState",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opcontract",
+      "Elapsed": 1.034
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "Elapsed": 1.9729999999999999
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/operationlog",
+      "Test": "TestConcurrentDuplicateClaimsAndDispatchAreSingleWinner",
+      "Elapsed": 0.07
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/operationlog",
+      "Test": "TestCanonicalConflictAndPrivateScope",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/operationlog",
+      "Test": "TestTerminalOutcomesAndStorageBounds",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/operationlog",
+      "Test": "TestExplicitInitializationAndExistingOnlyStartup",
+      "Elapsed": 0.21
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/operationlog",
+      "Test": "TestLostOrReplacedActiveStoreFailsSticky",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/operationlog",
+      "Test": "TestCorruptJournalRefusesStartup",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/operationlog",
+      "Test": "TestAlreadyTruncatedActiveJournalFailsBeforeMappedRead",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/operationlog",
+      "Test": "TestPrivateModeSymlinkAndInvalidInputs",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/operationlog",
+      "Test": "TestAbruptProcessExitDoesNotReplayDispatch",
+      "Elapsed": 0.04
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestConfigurationRequiresExactLiteralLoopbackTLSAndCopiedRoots",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestTransportIgnoresAmbientClientsProxyAndRejectsRedirect",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestManagementResponsesAreBoundedStrictAndSanitized",
+      "Elapsed": 0.07
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestTokenContextAndCloseFailuresDoNotSendRequests",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestCallerDeadlineBoundsManagementRequest",
+      "Elapsed": 0.03
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestProtectedOperatorFilesHaveNoPortableRuntimeFallback",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestEnrollmentRequiresExactConsentAndDeviceProof",
+      "Elapsed": 0.07
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestLostFinishResponseReconcilesWithoutSigningOrRekey",
+      "Elapsed": 0.07
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestEnrollmentRejectsIdentityPinExpiryAndRevokedToken",
+      "Elapsed": 0.06
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestFinishResponseCannotReplaceLocalIdentity",
+      "Elapsed": 0.06
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestRevocationRequiresExactAccountAndExplicitAcknowledgement",
+      "Elapsed": 0.06
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestSDKSubmitReadListDuplicateAndMetadataOnlyStatus",
+      "Elapsed": 0.13
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestSubmitRejectsMissingIDChangedGrantScopeAndExpiredGrantBeforeNetwork",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/operationlog",
+      "Elapsed": 1.415
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestSDKLostOutcomeNeverRetriesAndFreshScopeRevocationDenies",
+      "Elapsed": 0.1
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestSDKToolErrorsNeverEchoServerDiagnostics",
+      "Elapsed": 0.05
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestOperationRequestRetainsOneIdentityAndContainsNoAuthority",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestOperationRequestRejectsInvalidScopeAndNonlocalResources",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestOperationRequestRejectsAmbiguousJSONAndNeverFillsMissingFields",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Test": "TestDeviceReceiptParsingDoesNotPromoteMalformedHistoricalEvidence",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/ownerclient",
+      "Elapsed": 1.8090000000000002
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestAccountBoundEnrollmentCannotBeClaimedOrFinishedByAnotherOwner",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestAccountEnrollmentRequiresFreshManagementIdentity",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestAccountEnrollmentBeginsShareBoundedOwnerAttemptBudget",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestVerifiedExternalPrincipalRequiredToApproveAndRevoke",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestTokenClaimsFailClosedAcrossIssuerAudienceExpiryAndScope",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestRejectedOrUnverifiedTokenNeverCreatesVerifiedOwner",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestVerifiedOwnerExpiresBeforeLaterDeviceManagementAction",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestVerifiedOwnerScopeRestrictionCannotGrantAuthority",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestCancelledQueuedOperationDoesNotDispatch",
+      "Elapsed": 1.22
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestDurableReadAndListReturnOnceAndRecoverMetadata",
+      "Elapsed": 0.07
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestPairingRequestCapAndExpiredSessionPruning",
+      "Elapsed": 0.53
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestRateLimitExpiresAndNewSessionCanBeApproved",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestDatabaseDoesNotRetainRawPairingSecretsOrUserCode",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestDurableConcurrentDuplicateAndFingerprintConflict",
+      "Elapsed": 0.07
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestOwnerCannotPair32PlusComputersWithoutSpecificCleanup",
+      "Elapsed": 0.16
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestRevocationSurvivesAbruptOwnerServiceExit",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestRevocationImmediatelyInvalidatesOutstandingHandshake",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestMalformedAndDuplicateConnectionChallengesDenied",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestPairingDatabaseMetadataCannotBeSilentlyReset",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestOutstandingConnectionChallengeCannotBeReplaced",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestOwnerAttendedPairingAndDeviceConnectionLifecycle",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestCrossTenantOwnerDeviceIsolationOneThousandCombinations",
+      "Elapsed": 0.38
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestUnapprovedExpiredAndMalformedDevicePairing",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestRateLimitDeniedCodeGuessingAndOwnerFingerprintRequired",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestDeviceProofAndChallengeExpiryAndRepeatedForgeries",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestNoImplicitDatabaseCreationOnRestartAndCorruption",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestPairingConcurrentFinalizeAndRevocationAtomicity",
+      "Elapsed": 0.03
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestInvalidOwnerCannotApproveOrEnumerate",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestDatabaseLockAndSymlinkAndOverlyOpenPermissions",
+      "Elapsed": 0.38
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestProtectedKeyEnrollmentAndConnectionNeverExportPrivateMaterial",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestLiveCoordinatorHistoryLossIsSticky",
+      "Elapsed": 0.03
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestClosedCoordinatorDeniesAllDeviceAuthority",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestCoordinatorCorruptionRemainsDeniedAfterInPlaceRepair",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestCoordinatorRejectsAlreadyTruncatedHistoryBeforeMappedRead",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestCoordinatorInitializeHasOneExclusiveWinner",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Test": "TestCoordinatorDetectsHistoryLossBeforeReturningTransaction",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestDurableCancellationBeforeDispatchLeavesGrantUnused",
+      "Elapsed": 1.14
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestDurableUncertainDispatchNeverRetriesAfterCancelDisconnectOrStoreLoss",
+      "Elapsed": 0.08
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestDurableDeviceRejectionIsBoundedFailure",
+      "Elapsed": 0.05
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestDurableStatusAndExecutionReauthorizeOwnerDeviceAndWorkspace",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestDurableMissingJournalNeverDispatches",
+      "Elapsed": 0.04
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestSignedJWTExpiryWhileQueuedSendsNoDeviceFrame",
+      "Elapsed": 0.27
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestLegacyLoopbackRejectsRedirectBeforeContactOrSigning",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestLegacyLoopbackDoesNotInheritAmbientHTTPHooks",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestLegacyLoopbackEndpointCannotResolveDNSOrUseAliases",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "Elapsed": 2.719
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestAuthenticateKeepsToolScopesSeparate",
+      "Elapsed": 0.06
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestHTTPGuardSignedScopeAndRouteBoundary",
+      "Elapsed": 0.2
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestReconnectCancellationAndAttemptBudget",
+      "Elapsed": 1.27
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestExecutorStateLossOrRevocationIsTerminal",
+      "Elapsed": 0.18
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestHTTPGuardDiscoveryAndConfigFailClosed",
+      "Elapsed": 0.2
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestMalformedProtocolNeverRetriesAsTransportLoss",
+      "Elapsed": 0.03
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestFatalTLSAlertIsNotATransportRetry",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestInvalidReadinessCannotAdmitOperations",
+      "Elapsed": 0.09
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestAuthenticationDenialNeverReconnects",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestRelayCloseOwnsReadyAndHandshakeSockets",
+      "Elapsed": 0.03
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestHTTPGuardConcurrentIsolation",
+      "Elapsed": 0.19
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestAuthenticatedSocketIsNotAnExecutor",
+      "Elapsed": 0.07
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestUnavailablePermissionStateNeverConnects",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestOpaqueIntrospectionExplicitProfileAndFreshRevocation",
+      "Elapsed": 0.18
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestOpaqueIntrospectionRejectsChangedAuthorityAndLifetime",
+      "Elapsed": 0.24
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestTransportLossReconnectsWithoutReplayingCompletedOperation",
+      "Elapsed": 0.51
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestWebSocketDeviceKeyProofOnExactlySameConnection",
+      "Elapsed": 0.03
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestForgedPrivateKeyNeverAuthenticates",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestRemoteProviderConcurrencyIsBoundedAndCancellationReleasesSlots",
+      "Elapsed": 0.28
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestOpaqueConfigurationCannotMixJWTTrustAnchors",
+      "Elapsed": 0.11
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestOwnerRevocationClosesAlreadyConnectedWebSocket",
+      "Elapsed": 0.22
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestDuplicateDeviceWebSocketSessionDenied",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestOriginHostAndDeviceIDBoundaries",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestReplayedProofFromPreviousWebSocketIsRejected",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestUnknownToolOrOperationFramesFailClosed",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestOpaquePrincipalPreservesTheLaterIssueAndNotBeforeBound",
+      "Elapsed": 0.11
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestRemoteVerifierRequiresLiveStatusAndBindsEveryResponse",
+      "Elapsed": 0.09
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestDBBecomingUnavailableClosesActiveDevice",
+      "Elapsed": 0.21
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestNilCoordinatorCannotLaunchPairedServer",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestForgedSignatureCannotBeUsedAsConnectionToken",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestBrokerIdentityCannotBeChangedByOtherOwner",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestUnknownEnrolledIDOrBearerHeaderCannotCreateSession",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestPersistentEnrollmentCanAuthenticateAfterServerRestart",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestRemoteVerifierRotationAndExpiredCacheNeverFailOpen",
+      "Elapsed": 0.34
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestRemoteVerifierNetworkFailuresAndCancellation",
+      "Elapsed": 0.14
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestProviderKeyParsingRejectsAmbiguousAndUnsafeSets",
+      "Elapsed": 0.05
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestMultipleSequentialDeviceReconnectionsDoNotReuseNonce",
+      "Elapsed": 0.54
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestUnauthenticatedSocketCannotExecuteAnyCommand",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestDeviceListingOrManagementCannotGrantFileWorkspace",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestRemoteVerifierPinnedConfigAndSharedHTTPGuard",
+      "Elapsed": 0.19
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestExpiredOwnerCannotDispatchAfterDeviceWriterQueue",
+      "Elapsed": 0.03
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestExpiredOwnerCannotReceiveDelayedDeviceResult",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestConnectionUsesOpaqueDeviceKeyAndDeniesUnavailableSigning",
+      "Elapsed": 0.1
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestManagementRouteRetainsResourceAudienceAndHTTPBoundary",
+      "Elapsed": 0.16
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestValidOwnerTokenWorksWithPairingBoundary",
+      "Elapsed": 0.1
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestIssuerSignedFileReadOnlyScopeAccepted",
+      "Elapsed": 0.23
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestLiveEnrollmentHistoryLossDisconnectsIdleDevice",
+      "Elapsed": 0.44
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestMandatoryClaimsIssuerAndAudienceAlwaysFailClosed",
+      "Elapsed": 0.13
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestIssuerSignedClientIDFormats",
+      "Elapsed": 0.15
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestTLSVerifiedConnectionOutlivesHandshakeContext",
+      "Elapsed": 0.31
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestIDTokensUnknownKeysAndHeaderInjectionDenied",
+      "Elapsed": 0.11
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestUntrustedTokenConfigAndSizeRejected",
+      "Elapsed": 0.05
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestTLSCertificateFailuresPrecedeDeviceSigning",
+      "Elapsed": 0.06
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestTLSConfigurationRejectsPublicAndAmbiguousEndpoints",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestTLSRedirectNeverContactsTargetOrSigns",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Test": "TestPinnedKeyCopiedAndConcurrentVerification",
+      "Elapsed": 0.08
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestTLSServerEnforcesTransportAuthorityOriginAndRoute",
+      "Elapsed": 0.05
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestTLSWrongDeviceKeyDenied",
+      "Elapsed": 0.02
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestTLSReplayedConnectionProofDenied",
+      "Elapsed": 0.06
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestTLSFixtureRetainsOneUsePermissionsAndDeviceRevocation",
+      "Elapsed": 0.25
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestTLSFixtureRetainsWorkspaceAndDurableStateGates",
+      "Elapsed": 0.24
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestTLSChallengeWaitUsesHandshakeContext",
+      "Elapsed": 0.15
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestFullOfficialMCPToEnrolledWebSocketToSignedSyntheticFile",
+      "Elapsed": 0.07
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "Elapsed": 4.417
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestSyntheticHeartbeatKeepsIdleSessionAliveAndAllowsLaterRead",
+      "Elapsed": 1.59
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestSyntheticHeartbeatRejectsMalformedPong",
+      "Elapsed": 0.12
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestFullMCPDeniesNoGrantReplayedGrantOrOtherOperation",
+      "Elapsed": 0.08
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestFullMCPEnforcesWorkspaceAndOwnerIdentity",
+      "Elapsed": 0.09
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestFullMCPParallelApprovedOperationsStayCorrelated",
+      "Elapsed": 0.19
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestFullMCPRevocationDisconnectsAndDeniesOperations",
+      "Elapsed": 0.23
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestSyntheticRunnerRefusesWrongOwnerBindingOrMemoryOnlyState",
+      "Elapsed": 0.04
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Test": "TestDurableCancellationDuringDeliveredWritePreservesCauseAndUnknown",
+      "Elapsed": 0.03
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Test": "TestRuntimeAuthorityHardlinksDenyOperationsAndRemainFailed",
+      "Elapsed": 0.55
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Test": "TestRuntimeConfigurationRejectsAmbiguityAndAuthorityExpansion",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Test": "TestRuntimeExplicitInitializationNeverRepairsState",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Test": "TestTrustedConfigLeafRejectsHardlinksAndLoosePermissions",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Test": "TestPrivateRuntimeHTTPSMCPWSSDurableLifecycle",
+      "Elapsed": 0.33
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Test": "TestPrivateRuntimeClosedJournalCannotDispatch",
+      "Elapsed": 0.12
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Test": "TestPrivateRuntimeProviderOutageCannotConsumeApproval",
+      "Elapsed": 0.14
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "Elapsed": 11.578
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Test": "TestPrivateRuntimeMarkerLossIsStickyAndClosesExecutor",
+      "Elapsed": 0.24
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/statefile",
+      "Test": "TestPrivateAuthorityStoresLifecycleAndMissingState",
+      "Elapsed": 1.07
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/statefile",
+      "Test": "TestPrivateAuthorityStoresRejectExistingAliasesAndProtectionChanges",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/statefile",
+      "Test": "TestPrivateAuthorityStoresLatchLiveProtectionFailure",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/statefile",
+      "Test": "TestPrivateAuthorityStoresLeaveMalformedExistingStateUntouched",
+      "Elapsed": 0.01
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/statefile",
+      "Test": "TestPrivateAuthorityBboltHookSupportsExistingWritesAndGrowth",
+      "Elapsed": 0.03
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/statefile",
+      "Elapsed": 2.137
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Test": "TestPrivateRuntimeDispatchedInterruptionStaysUnknownWithoutReplay",
+      "Elapsed": 2.48
+    },
+    {
+      "Action": "skip",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Test": "TestMeasurePrivateRuntimeSequential",
+      "Elapsed": 0
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Test": "TestOwnerClientThroughPrivateRuntimeEnrollmentOperationRecoveryAndRevocation",
+      "Elapsed": 0.26
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Test": "TestRetainedRequestThroughAuthenticatedRuntime",
+      "Elapsed": 0.21
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Test": "TestRetainedRequestDisconnectRecoveryKeepsUnknownWithoutReplay",
+      "Elapsed": 0.17
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Test": "TestPrivateRuntimeTunnelResourceContract",
+      "Elapsed": 0.24
+    },
+    {
+      "Action": "pass",
+      "Package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+      "Elapsed": 5.777
+    }
+  ],
+  "subtest_result_counts": {
+    "pass": 461,
+    "fail": 0,
+    "skip": 0
+  },
+  "raw_output_sha256": "c60b2e928556fea73c6336e5849670cf09c25baef34043177484b8aafe279c02",
+  "privacy": "Raw Output and dynamic subtest labels omitted; counts retain their actual outcomes."
+}
