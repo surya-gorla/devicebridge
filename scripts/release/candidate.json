@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "0.0.4",
+  "sequence": 4,
+  "go_version": "go1.27.4",
+  "goarch": "amd64",
+  "binaries": [
+    {
+      "name": "device-agent.exe",
+      "package": "./cmd/device-agent"
+    },
+    {
+      "name": "devicectl.exe",
+      "package": "./cmd/devicectl"
+    },
+    {
+      "name": "devicebridge.exe",
+      "package": "./cmd/devicebridge"
+    }
+  ]
+}

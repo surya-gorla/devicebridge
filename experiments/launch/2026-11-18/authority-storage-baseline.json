@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "kind": "authority-storage-negative-regression-baseline",
+  "source_commit": "d02b83f9fec7a679c45b8503ef75440aed3effe6",
+  "source_tree": "e9a02385bb8926a25614d44d394e8ab6d63927e0",
+  "test_added_without_production_changes": "internal/runtimehost/authority_storage_linux_test.go",
+  "test_git_blob_sha1": "1ae4c040b7fb0bef501a97c6d66e0442d8cac7bb",
+  "go_version": "go1.27.4",
+  "goos": "linux",
+  "goarch": "amd64",
+  "environment": {
+    "GOTOOLCHAIN": "local",
+    "GOMAXPROCS": "2",
+    "GOMEMLIMIT": "512MiB"
+  },
+  "command": "go test -race ./internal/runtimehost -run '^TestRuntimeAuthorityHardlinksDenyOperationsAndRemainFailed$' -count=1 -timeout=45s",
+  "exit_code": 1,
+  "package_seconds": 0.450,
+  "failed_subcases": ["pairing.db", "operations.db", "permissions.db"],
+  "observed_failure": "runtime completed an operation with aliased authority storage",
+  "raw_output": "--- FAIL: TestRuntimeAuthorityHardlinksDenyOperationsAndRemainFailed (0.42s)\n    --- FAIL: TestRuntimeAuthorityHardlinksDenyOperationsAndRemainFailed/pairing.db (0.15s)\n        authority_storage_linux_test.go:27: runtime completed an operation with aliased authority storage\n    --- FAIL: TestRuntimeAuthorityHardlinksDenyOperationsAndRemainFailed/operations.db (0.13s)\n        authority_storage_linux_test.go:27: runtime completed an operation with aliased authority storage\n    --- FAIL: TestRuntimeAuthorityHardlinksDenyOperationsAndRemainFailed/permissions.db (0.14s)\n        authority_storage_linux_test.go:27: runtime completed an operation with aliased authority storage\nFAIL\nFAIL\tgithub.com/surya-gorla/devicebridge/internal/runtimehost\t0.450s\nFAIL\n",
+  "limits": [
+    "Disposable Linux fixture provider and ephemeral keys; actual configured HTTPS/MCP/WSS operation path.",
+    "This executes the single-link contract regression, not a Windows DACL exposure reproduction.",
+    "Windows default-DACL guarantee gap was separately confirmed from code and Microsoft documentation.",
+    "No native Windows source transfer, execution or security-policy change occurred."
+  ]
+}

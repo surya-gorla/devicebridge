@@ -1,0 +1,547 @@
+{
+  "schema": 1,
+  "kind": "retained-request-portable-validation",
+  "source_revision": "a609256e348f514f25c79fa47eff13c748ab18ff",
+  "source_tree": "beb1eb3312b78fbdc6762801a77182bd2a3ebc10",
+  "observed_at": "2026-11-19T00:51:38.032976+00:00",
+  "disposition": "Decision and substantial portable implementation completed; full product delivery remains interrupted at specific native, real-client and signing gates. No complete Outcome A/B or commercial readiness is claimed.",
+  "implementation_commits": [
+    "b0b509cdb2fbf7c1774884ba46428be1c63a6718",
+    "a609256e348f514f25c79fa47eff13c748ab18ff"
+  ],
+  "review_branch": "launch/private-windows-candidate-2026-11-18",
+  "review_pr": 61,
+  "canonical_queue": 62,
+  "checks": {
+    "schema": 1,
+    "source_revision": "a609256e348f514f25c79fa47eff13c748ab18ff",
+    "tree": "beb1eb3312b78fbdc6762801a77182bd2a3ebc10",
+    "environment": {
+      "os": "linux",
+      "arch": "amd64",
+      "kernel": "6.18.57",
+      "go": "go1.27.4",
+      "python": "3.12.14"
+    },
+    "checks": [
+      {
+        "test_id": "go-race",
+        "command": [
+          "go",
+          "test",
+          "-race",
+          "-p=2",
+          "-count=1",
+          "-timeout=120s",
+          "-json",
+          "./..."
+        ],
+        "result": "PASS",
+        "exit_code": 0,
+        "observed_at": "2026-11-19T00:48:42.866221+00:00",
+        "seconds": 43.009,
+        "stdout_sha256": "c60b2e928556fea73c6336e5849670cf09c25baef34043177484b8aafe279c02",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "packages_passed": [
+          "github.com/surya-gorla/devicebridge/cmd/bench-sustained",
+          "github.com/surya-gorla/devicebridge/cmd/device-simulator",
+          "github.com/surya-gorla/devicebridge/cmd/devicebridge",
+          "github.com/surya-gorla/devicebridge/cmd/devicectl",
+          "github.com/surya-gorla/devicebridge/cmd/gateway-go",
+          "github.com/surya-gorla/devicebridge/cmd/mcp-local-go",
+          "github.com/surya-gorla/devicebridge/internal/agent",
+          "github.com/surya-gorla/devicebridge/internal/broker",
+          "github.com/surya-gorla/devicebridge/internal/demodevice",
+          "github.com/surya-gorla/devicebridge/internal/demoowner",
+          "github.com/surya-gorla/devicebridge/internal/demorpc",
+          "github.com/surya-gorla/devicebridge/internal/gateway",
+          "github.com/surya-gorla/devicebridge/internal/keycustody",
+          "github.com/surya-gorla/devicebridge/internal/mcplocal",
+          "github.com/surya-gorla/devicebridge/internal/oauthmcp",
+          "github.com/surya-gorla/devicebridge/internal/devicemcp",
+          "github.com/surya-gorla/devicebridge/internal/oauthmeta",
+          "github.com/surya-gorla/devicebridge/internal/opcontract",
+          "github.com/surya-gorla/devicebridge/internal/opauth",
+          "github.com/surya-gorla/devicebridge/internal/operationlog",
+          "github.com/surya-gorla/devicebridge/internal/ownerclient",
+          "github.com/surya-gorla/devicebridge/internal/pairing",
+          "github.com/surya-gorla/devicebridge/internal/resourceauth",
+          "github.com/surya-gorla/devicebridge/internal/pairedlink",
+          "github.com/surya-gorla/devicebridge/internal/statefile",
+          "github.com/surya-gorla/devicebridge/internal/runtimehost"
+        ],
+        "packages_no_tests": [
+          "github.com/surya-gorla/devicebridge/cmd/bench-local",
+          "github.com/surya-gorla/devicebridge/cmd/broker-conformance",
+          "github.com/surya-gorla/devicebridge/cmd/broker-go",
+          "github.com/surya-gorla/devicebridge/cmd/demo-bridge",
+          "github.com/surya-gorla/devicebridge/cmd/demo-client",
+          "github.com/surya-gorla/devicebridge/cmd/demo-device",
+          "github.com/surya-gorla/devicebridge/cmd/demo-owner",
+          "github.com/surya-gorla/devicebridge/cmd/device-agent",
+          "github.com/surya-gorla/devicebridge/cmd/pairing-lab",
+          "github.com/surya-gorla/devicebridge/experiments/identity/oidc-provider/bridgeprobe"
+        ],
+        "top_level_tests_passed": 323,
+        "test_cases_passed": 784,
+        "skipped_tests": [
+          {
+            "package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+            "test": "TestMeasurePrivateRuntimeSequential"
+          }
+        ],
+        "failures": [],
+        "contract_observations": [
+          "request_integration_test.go:138: synthetic_provider_calls prepare=2 submit_with_account_check=3 status_with_account_check=3"
+        ]
+      },
+      {
+        "test_id": "go-vet",
+        "command": [
+          "go",
+          "vet",
+          "./..."
+        ],
+        "result": "PASS",
+        "exit_code": 0,
+        "observed_at": "2026-11-19T00:49:25.896329+00:00",
+        "seconds": 6.784,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "test_id": "go-mod-verify",
+        "command": [
+          "go",
+          "mod",
+          "verify"
+        ],
+        "result": "PASS",
+        "exit_code": 0,
+        "observed_at": "2026-11-19T00:49:32.680461+00:00",
+        "seconds": 0.194,
+        "stdout_sha256": "b4537ed75f533f993f371954de47e42a793b8e5b0587577de7e27fb3e50696bd",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "test_id": "python-finance",
+        "command": [
+          "python3",
+          "-I",
+          "-W",
+          "error::ResourceWarning",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "finance",
+          "-p",
+          "test_*.py",
+          "-v"
+        ],
+        "result": "PASS",
+        "exit_code": 0,
+        "observed_at": "2026-11-19T00:49:32.874423+00:00",
+        "seconds": 0.705,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "680c6917def4ce3538d6ee92fd34e85df50e7a64717e22ed7a0f05f517ae3432",
+        "tests_discovered": 28,
+        "tests_skipped": 0
+      },
+      {
+        "test_id": "python-handoff",
+        "command": [
+          "python3",
+          "-I",
+          "-W",
+          "error::ResourceWarning",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "scripts/handoff",
+          "-p",
+          "test_*.py",
+          "-v"
+        ],
+        "result": "PASS",
+        "exit_code": 0,
+        "observed_at": "2026-11-19T00:49:33.581319+00:00",
+        "seconds": 0.106,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "7fdbec3029afceb4b9f780356508973462dc5eb96f02f037f56c028c5778a5b6",
+        "tests_discovered": 4,
+        "tests_skipped": 0
+      },
+      {
+        "test_id": "python-release",
+        "command": [
+          "python3",
+          "-I",
+          "-W",
+          "error::ResourceWarning",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "scripts/release",
+          "-p",
+          "test_*.py",
+          "-v"
+        ],
+        "result": "PASS",
+        "exit_code": 0,
+        "observed_at": "2026-11-19T00:49:33.688172+00:00",
+        "seconds": 2.26,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "1b7212acb91760ff03c06a91fb218640ff6cd730a520ae2dbdeb00d858a6ae24",
+        "tests_discovered": 41,
+        "tests_skipped": 4
+      },
+      {
+        "test_id": "source-diff-check",
+        "command": [
+          "git",
+          "diff",
+          "--check"
+        ],
+        "result": "PASS",
+        "exit_code": 0,
+        "observed_at": "2026-11-19T00:49:35.948693+00:00",
+        "seconds": 0.006,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "test_id": "cross-cmd-devicectl",
+        "command": [
+          "go",
+          "test",
+          "-c",
+          "-o",
+          "/workspace/scratch/89f109d9b55d/work-v2/windows-tests/cmd-devicectl.test.exe",
+          "./cmd/devicectl"
+        ],
+        "result": "PASS",
+        "exit_code": 0,
+        "observed_at": "2026-11-19T00:49:35.955931+00:00",
+        "seconds": 2.386,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "test_id": "cross-internal-keycustody",
+        "command": [
+          "go",
+          "test",
+          "-c",
+          "-o",
+          "/workspace/scratch/89f109d9b55d/work-v2/windows-tests/internal-keycustody.test.exe",
+          "./internal/keycustody"
+        ],
+        "result": "PASS",
+        "exit_code": 0,
+        "observed_at": "2026-11-19T00:49:38.362367+00:00",
+        "seconds": 0.736,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "test_id": "cross-internal-ownerclient",
+        "command": [
+          "go",
+          "test",
+          "-c",
+          "-o",
+          "/workspace/scratch/89f109d9b55d/work-v2/windows-tests/internal-ownerclient.test.exe",
+          "./internal/ownerclient"
+        ],
+        "result": "PASS",
+        "exit_code": 0,
+        "observed_at": "2026-11-19T00:49:39.107064+00:00",
+        "seconds": 2.261,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "test_id": "cross-internal-runtimehost",
+        "command": [
+          "go",
+          "test",
+          "-c",
+          "-o",
+          "/workspace/scratch/89f109d9b55d/work-v2/windows-tests/internal-runtimehost.test.exe",
+          "./internal/runtimehost"
+        ],
+        "result": "PASS",
+        "exit_code": 0,
+        "observed_at": "2026-11-19T00:49:41.394487+00:00",
+        "seconds": 1.81,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "test_id": "cross-internal-statefile",
+        "command": [
+          "go",
+          "test",
+          "-c",
+          "-o",
+          "/workspace/scratch/89f109d9b55d/work-v2/windows-tests/internal-statefile.test.exe",
+          "./internal/statefile"
+        ],
+        "result": "PASS",
+        "exit_code": 0,
+        "observed_at": "2026-11-19T00:49:43.228779+00:00",
+        "seconds": 0.743,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "test_id": "cross-internal-pairedlink",
+        "command": [
+          "go",
+          "test",
+          "-c",
+          "-o",
+          "/workspace/scratch/89f109d9b55d/work-v2/windows-tests/internal-pairedlink.test.exe",
+          "./internal/pairedlink"
+        ],
+        "result": "PASS",
+        "exit_code": 0,
+        "observed_at": "2026-11-19T00:49:43.984139+00:00",
+        "seconds": 1.863,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "native_executed": false,
+    "real_client_verified": false,
+    "windows_cross_compilation": [
+      {
+        "package": "cmd/devicectl",
+        "sha256": "f0dcfcd0caa2c387368c71420bdab821a231b6f647986f7929b9a25d1ec8aa72",
+        "bytes": 15585280,
+        "executed": false
+      },
+      {
+        "package": "internal/keycustody",
+        "sha256": "769497982a740a26f29716a6f3ed4e67d1dfdccd055286847e9b795c4b7ebeee",
+        "bytes": 7622656,
+        "executed": false
+      },
+      {
+        "package": "internal/ownerclient",
+        "sha256": "cfb57e8d99ba5bce9792c851cc0d3bb6daaecb9d0d7dfea3bcb9e126facb5d99",
+        "bytes": 17254912,
+        "executed": false
+      },
+      {
+        "package": "internal/runtimehost",
+        "sha256": "ef9fd09f6a701b3edbdbcd12c306b88500860779de273362e4055b15a459bec1",
+        "bytes": 18120192,
+        "executed": false
+      },
+      {
+        "package": "internal/statefile",
+        "sha256": "8e4dd88327aa724533a3d3b9b2b6228686b343b9ce8775207789ba397b12eb38",
+        "bytes": 7766016,
+        "executed": false
+      },
+      {
+        "package": "internal/pairedlink",
+        "sha256": "97d623eb6c290c7c1e7d5148ec91db411e6193ef38e41e43d64af15115d0e7cd",
+        "bytes": 17837056,
+        "executed": false
+      }
+    ],
+    "source_clean_after": true
+  },
+  "builds": {
+    "receipt": "candidate-builds.json",
+    "version": "0.0.4",
+    "sequence": 4,
+    "archive_bytes": 45201707,
+    "zip_sha256": "b2a7c81d107c754563d9682e4a49dce1fd90bf936a2b1279fc3bbeaffc996271",
+    "manifest_sha256": "8af2f1d63de4526a1311ddca80ecc0aec685eca011508a468990992f24541762",
+    "identical_zip_bytes": true,
+    "files_verified": 29,
+    "binaries": [
+      {
+        "bytes": 14175232,
+        "path": "bin/device-agent.exe",
+        "sha256": "36a0e5d984a13a57d46db1c220a819f9e8d1bc623a7827500e7066276268615d"
+      },
+      {
+        "bytes": 16427520,
+        "path": "bin/devicebridge.exe",
+        "sha256": "54e13883014319b3b0cd8dd1c7b1ecd2fc6b018897fde6f818910b6812f00a6f"
+      },
+      {
+        "bytes": 14481920,
+        "path": "bin/devicectl.exe",
+        "sha256": "0be3b4edf2bd95adfe0966e171ec1f5b96a9e3663456fde29db80fb6812d59f3"
+      }
+    ],
+    "library_file_id": "libfile_604e79a512308191aec64e7eedb3a7b6",
+    "signed": false,
+    "customer_release_authorized": false
+  },
+  "update_recovery": {
+    "receipt": "update-smoke.json",
+    "checks_passed": 14,
+    "synthetic_state_only": true,
+    "candidate_executables_run": false
+  },
+  "supply_chain": {
+    "receipt": "supply-chain/govulncheck-final-summary.json",
+    "source_inventory": "supply-chain/govulncheck-final-source.json",
+    "source_sha256": "2f16632917241ae21f4405801acfdeb34612423af6c804d803e3c4f6e3c90b27",
+    "scanner": "govulncheck v1.10.0",
+    "go": "go1.27.4",
+    "target_results": [
+      {
+        "target": "linux",
+        "finding_count": 0,
+        "exit_code": 0,
+        "database_last_modified": "2026-11-11T02:51:11Z"
+      },
+      {
+        "target": "windows",
+        "finding_count": 0,
+        "exit_code": 0,
+        "database_last_modified": "2026-11-11T02:51:11Z"
+      }
+    ],
+    "dependency_metadata_sha256": "bae1fa6f1dec510e53e96a27df08269bcd59b040782c501c303a34c47bb7cad9",
+    "notices_verified": 17,
+    "tests_included": false,
+    "native_execution": false
+  },
+  "controlled_observation": {
+    "receipt": "runtime-measurement-receipt.json",
+    "samples": "runtime-measurement.json",
+    "operations": 16,
+    "result": "PASS",
+    "production_capacity_or_cost_claim": false
+  },
+  "regression_correction": {
+    "initial_receipt": "initial-failing-check.json",
+    "initial_source": "b0b509cdb2fbf7c1774884ba46428be1c63a6718",
+    "finding": "Cancellation while a delivered WebSocket write was still completing could be classified as ErrOffline. Durable unknown and no-content behavior remained intact.",
+    "deterministic_test": "TestDurableCancellationDuringDeliveredWritePreservesCauseAndUnknown",
+    "before_fix": "Independent reviewer added the test to the initial production source; expected failure: cancelled delivered write lost its context cause: enrolled synthetic device is offline.",
+    "test_file_sha256": "914772f31a8da9e960dd9b415526b91cb38a0f988d2268b6a34f10b23ccf0fba",
+    "corrected_source": "a609256e348f514f25c79fa47eff13c748ab18ff",
+    "change": "Preserve workCtx error on write/session failure; uncanceled disconnection remains ErrOffline; existing late-result fixture synchronizes with completed writer.",
+    "focused_verification": "Independent reviewer: race-enabled exact new test and existing cancel/disconnect/store-close cases, count=10, PASS 2.306s; parent full-suite result recorded above.",
+    "authority_or_retry_relaxed": false
+  },
+  "independent_reviews": [
+    {
+      "reviewer": "technical_strategy_v2",
+      "scope": "Retained request and runtime/native composition; cancellation regression diagnosis and bounded reproduction",
+      "material_findings": "Resource-validation extraction was corrected before initial freeze; cancellation error classification corrected before final freeze; no unresolved blocking code finding in reviewed changes."
+    },
+    {
+      "reviewer": "competitive_falsifier_v2",
+      "scope": "Current competing source/licenses, independent falsification and both source-target scans",
+      "limits": "Agent/source evidence is not buyer intent, native execution or a complete security audit."
+    },
+    {
+      "reviewer": "product_economics_v2",
+      "scope": "Alternative strategy/economics and native receipt gate",
+      "limits": "Price/support assumptions unvalidated; native receipt tests used explicit portable fixtures."
+    },
+    {
+      "reviewer": "root",
+      "scope": "Final production/test changes, exact source correspondence, full Linux gates, packages, receipts and final adversarial checks",
+      "result": "No remaining portable defect observed in the executed scope; essential product gates remain open."
+    }
+  ],
+  "final_adversarial_checks": {
+    "product_economics": "Leader is a fragile 61/100 reusable integration hypothesis, with 56/100 remote-job fallback. Free substitutes and unverified willingness to pay remain decisive; no revenue or readiness percentage claimed.",
+    "engineering_evidence": "Request workflow, conservative recovery and packaging are implemented and portable-tested. Real client, changed-source native custody and signed lifecycle are not accepted; fixture/source/native categories remain separate.",
+    "autonomy_efficiency": "One principal implementation plus bounded independent work; genuine failure triggered one diagnosis/correction; final scans/build rerun only after changed production/source. Broader remote-profile construction awaits decisive account/issuer/grant-delivery evidence rather than speculative security architecture."
+  },
+  "execution_corrections": [
+    "Ordinary Git clone lacked credentials; authorized connector restored verified source objects.",
+    "An initial python -I invocation of smoke_private_update.py failed its sibling candidate import before staging. The documented ordinary Python invocation passed; no production change was made for that invocation error."
+  ],
+  "blocked_gates": [
+    {
+      "source_revision": "a609256e348f514f25c79fa47eff13c748ab18ff",
+      "artifact_hash": "b2a7c81d107c754563d9682e4a49dce1fd90bf936a2b1279fc3bbeaffc996271",
+      "environment": {
+        "os": "windows",
+        "arch": "amd64",
+        "go": "go1.27.4"
+      },
+      "test_id": "native-request-and-runtime",
+      "command": "python -I scripts/release/check_private_release.py --repo APPROVED_CHECKOUT --revision a609256e348f514f25c79fa47eff13c748ab18ff --output NEW_OS_TEMP_OUTPUT --go APPROVED_GO_1_27_4",
+      "result": "BLOCKED",
+      "executed": false,
+      "observed_at": "2026-11-19T00:51:38.032976+00:00",
+      "observation": "Gate assessment, not a test execution timestamp",
+      "evidence_path": "docs/handoff/RETAINED_REQUEST_ACCEPTANCE_2026-11-19.md",
+      "blocker": "Prior automatic approval review rejected private-source transfer/testing at the Windows destination without trusted destination-specific authorization; no new transfer or execution attempted."
+    },
+    {
+      "source_revision": "a609256e348f514f25c79fa47eff13c748ab18ff",
+      "artifact_hash": "b2a7c81d107c754563d9682e4a49dce1fd90bf936a2b1279fc3bbeaffc996271",
+      "environment": {
+        "os": "windows",
+        "arch": "amd64",
+        "go": "go1.27.4"
+      },
+      "test_id": "real-chatgpt-provider-journey",
+      "command": "BLOCKED: reviewed profile and actual-account journey must exist before a live acceptance command is defined",
+      "result": "BLOCKED",
+      "executed": false,
+      "observed_at": "2026-11-19T00:51:38.032976+00:00",
+      "observation": "Gate assessment, not a test execution timestamp",
+      "evidence_path": "docs/handoff/RETAINED_REQUEST_ACCEPTANCE_2026-11-19.md",
+      "blocker": "Remote resource/provider profile and usable separate grant delivery are unimplemented pending decisive actual-client/account/issuer evidence; intended-client permissions and credentials are not established."
+    },
+    {
+      "source_revision": "a609256e348f514f25c79fa47eff13c748ab18ff",
+      "artifact_hash": "b2a7c81d107c754563d9682e4a49dce1fd90bf936a2b1279fc3bbeaffc996271",
+      "environment": {
+        "os": "windows",
+        "arch": "amd64",
+        "go": "go1.27.4"
+      },
+      "test_id": "signed-install-update-rollback",
+      "command": "BLOCKED: authorized publisher-signed candidate required",
+      "result": "BLOCKED",
+      "executed": false,
+      "observed_at": "2026-11-19T00:51:38.032976+00:00",
+      "observation": "Gate assessment, not a test execution timestamp",
+      "evidence_path": "docs/handoff/RETAINED_REQUEST_ACCEPTANCE_2026-11-19.md",
+      "blocker": "No authorized publisher signing credential or signed artifact; private file staging does not prove installed same-state lifecycle."
+    },
+    {
+      "source_revision": "a609256e348f514f25c79fa47eff13c748ab18ff",
+      "artifact_hash": "b2a7c81d107c754563d9682e4a49dce1fd90bf936a2b1279fc3bbeaffc996271",
+      "environment": {
+        "os": "windows",
+        "arch": "amd64",
+        "go": "go1.27.4"
+      },
+      "test_id": "authorized-pilot-and-costs",
+      "command": "BLOCKED: no public/customer rollout or commercial contact performed",
+      "result": "BLOCKED",
+      "executed": false,
+      "observed_at": "2026-11-19T00:51:38.032976+00:00",
+      "observation": "Gate assessment, not a test execution timestamp",
+      "evidence_path": "docs/handoff/RETAINED_REQUEST_ACCEPTANCE_2026-11-19.md",
+      "blocker": "No authorized real pilot or production traffic measurement; no customer or payment evidence."
+    }
+  ],
+  "native_executed": false,
+  "real_client_verified": false,
+  "public_deployment": false,
+  "spending": false,
+  "customer_contact": false,
+  "mac_access": false
+}

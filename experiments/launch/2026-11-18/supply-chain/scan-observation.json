@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "config": {
+    "protocol_version": "v1.0.0",
+    "scanner_name": "govulncheck",
+    "scanner_version": "v1.10.0",
+    "db": "file:///<OFFLINE_PUBLIC_DATABASE>",
+    "db_last_modified": "2026-11-11T02:51:11Z",
+    "go_version": "go1.27.4",
+    "scan_level": "symbol",
+    "scan_mode": "source"
+  },
+  "SBOM": {
+    "go_version": "go1.27.4",
+    "modules": [
+      {
+        "path": "github.com/surya-gorla/devicebridge"
+      },
+      {
+        "path": "github.com/MicahParks/jwkset",
+        "version": "v0.11.4"
+      },
+      {
+        "path": "github.com/coder/websocket",
+        "version": "v1.8.15"
+      },
+      {
+        "path": "github.com/golang-jwt/jwt/v5",
+        "version": "v5.3.1"
+      },
+      {
+        "path": "github.com/google/jsonschema-go",
+        "version": "v0.4.3"
+      },
+      {
+        "path": "github.com/modelcontextprotocol/go-sdk",
+        "version": "v1.8.0"
+      },
+      {
+        "path": "github.com/segmentio/asm",
+        "version": "v1.1.3"
+      },
+      {
+        "path": "github.com/segmentio/encoding",
+        "version": "v0.5.4"
+      },
+      {
+        "path": "github.com/yosida95/uritemplate/v3",
+        "version": "v3.0.2"
+      },
+      {
+        "path": "go.etcd.io/bbolt",
+        "version": "v1.5.0"
+      },
+      {
+        "path": "golang.org/x/oauth2",
+        "version": "v0.35.0"
+      },
+      {
+        "path": "golang.org/x/sync",
+        "version": "v0.20.0"
+      },
+      {
+        "path": "golang.org/x/sys",
+        "version": "v0.45.0"
+      },
+      {
+        "path": "golang.org/x/time",
+        "version": "v0.15.0"
+      },
+      {
+        "path": "stdlib",
+        "version": "v1.27.4"
+      }
+    ],
+    "roots": [
+      "github.com/surya-gorla/devicebridge/cmd/bench-local",
+      "github.com/surya-gorla/devicebridge/cmd/bench-sustained",
+      "github.com/surya-gorla/devicebridge/cmd/broker-conformance",
+      "github.com/surya-gorla/devicebridge/internal/broker",
+      "github.com/surya-gorla/devicebridge/cmd/broker-go",
+      "github.com/surya-gorla/devicebridge/internal/agent",
+      "github.com/surya-gorla/devicebridge/internal/mcplocal",
+      "github.com/surya-gorla/devicebridge/internal/demorpc",
+      "github.com/surya-gorla/devicebridge/cmd/demo-bridge",
+      "github.com/surya-gorla/devicebridge/internal/opauth",
+      "github.com/surya-gorla/devicebridge/internal/demodevice",
+      "github.com/surya-gorla/devicebridge/internal/demoowner",
+      "github.com/surya-gorla/devicebridge/cmd/demo-client",
+      "github.com/surya-gorla/devicebridge/cmd/demo-device",
+      "github.com/surya-gorla/devicebridge/cmd/demo-owner",
+      "github.com/surya-gorla/devicebridge/cmd/device-agent",
+      "github.com/surya-gorla/devicebridge/cmd/device-simulator",
+      "github.com/surya-gorla/devicebridge/internal/keycustody",
+      "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "github.com/surya-gorla/devicebridge/internal/gateway",
+      "github.com/surya-gorla/devicebridge/cmd/gateway-go",
+      "github.com/surya-gorla/devicebridge/cmd/mcp-local-go",
+      "github.com/surya-gorla/devicebridge/internal/pairing",
+      "github.com/surya-gorla/devicebridge/cmd/pairing-lab",
+      "github.com/surya-gorla/devicebridge/internal/oauthmeta",
+      "github.com/surya-gorla/devicebridge/internal/opcontract",
+      "github.com/surya-gorla/devicebridge/internal/operationlog",
+      "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "github.com/surya-gorla/devicebridge/experiments/identity/oidc-provider/bridgeprobe",
+      "github.com/surya-gorla/devicebridge/internal/oauthmcp"
+    ]
+  },
+  "progress": [
+    {
+      "message": "Fetching vulnerabilities from the database..."
+    },
+    {
+      "message": "Checking the code against the vulnerabilities..."
+    }
+  ],
+  "parsed_record_counts": {
+    "config": 1,
+    "SBOM": 1,
+    "progress": 2,
+    "osv": 198,
+    "finding": 0
+  },
+  "findings": [],
+  "original_stream_sha256": "ec6aedf620255d6d4ba4f95c8cbb09b26ffc0dcf662a5a9befbec08e9596775b",
+  "retention_note": "The complete original JSON stream was parsed. This compact record retains configuration, SBOM, progress, every finding (none), OSV metadata counts and a digest of the ordered IDs. Detailed public OSV bodies are omitted; they are not applicable findings. The local database path is replaced with an explicit placeholder.",
+  "osv_metadata": {
+    "records": 198,
+    "distinct_ids": 191,
+    "ordered_ids_sha256": "48154508048607c328da1b1cf9d13f03a9401a54690c0edb5a828c6cb980b9e7"
+  }
+}

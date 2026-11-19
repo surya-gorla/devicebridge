@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "source_revision": "b0b509cdb2fbf7c1774884ba46428be1c63a6718",
+  "tree": "a7f24c4d4587f3e2a9928efcaea2a42eb563643a",
+  "environment": {
+    "os": "linux",
+    "arch": "amd64",
+    "kernel": "6.18.57",
+    "go": "go1.27.4",
+    "python": "3.12.14"
+  },
+  "checks": [
+    {
+      "test_id": "go-race",
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-p=2",
+        "-count=1",
+        "-timeout=120s",
+        "-json",
+        "./..."
+      ],
+      "result": "FAIL",
+      "exit_code": 1,
+      "observed_at": "2026-11-19T00:41:09.464202+00:00",
+      "seconds": 49.107,
+      "stdout_sha256": "ef01b64a622b737bc26672a5a0b55e9af2fafc6139ce7eed38d0b6cb257eef79",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "packages_passed": [
+        "github.com/surya-gorla/devicebridge/cmd/device-simulator",
+        "github.com/surya-gorla/devicebridge/cmd/bench-sustained",
+        "github.com/surya-gorla/devicebridge/cmd/devicebridge",
+        "github.com/surya-gorla/devicebridge/cmd/devicectl",
+        "github.com/surya-gorla/devicebridge/cmd/gateway-go",
+        "github.com/surya-gorla/devicebridge/cmd/mcp-local-go",
+        "github.com/surya-gorla/devicebridge/internal/agent",
+        "github.com/surya-gorla/devicebridge/internal/broker",
+        "github.com/surya-gorla/devicebridge/internal/demodevice",
+        "github.com/surya-gorla/devicebridge/internal/demoowner",
+        "github.com/surya-gorla/devicebridge/internal/demorpc",
+        "github.com/surya-gorla/devicebridge/internal/gateway",
+        "github.com/surya-gorla/devicebridge/internal/keycustody",
+        "github.com/surya-gorla/devicebridge/internal/mcplocal",
+        "github.com/surya-gorla/devicebridge/internal/devicemcp",
+        "github.com/surya-gorla/devicebridge/internal/oauthmeta",
+        "github.com/surya-gorla/devicebridge/internal/oauthmcp",
+        "github.com/surya-gorla/devicebridge/internal/opcontract",
+        "github.com/surya-gorla/devicebridge/internal/opauth",
+        "github.com/surya-gorla/devicebridge/internal/operationlog",
+        "github.com/surya-gorla/devicebridge/internal/ownerclient",
+        "github.com/surya-gorla/devicebridge/internal/pairing",
+        "github.com/surya-gorla/devicebridge/internal/resourceauth",
+        "github.com/surya-gorla/devicebridge/internal/statefile",
+        "github.com/surya-gorla/devicebridge/internal/runtimehost"
+      ],
+      "packages_no_tests": [
+        "github.com/surya-gorla/devicebridge/cmd/bench-local",
+        "github.com/surya-gorla/devicebridge/cmd/broker-conformance",
+        "github.com/surya-gorla/devicebridge/cmd/broker-go",
+        "github.com/surya-gorla/devicebridge/cmd/demo-bridge",
+        "github.com/surya-gorla/devicebridge/cmd/demo-client",
+        "github.com/surya-gorla/devicebridge/cmd/demo-device",
+        "github.com/surya-gorla/devicebridge/cmd/demo-owner",
+        "github.com/surya-gorla/devicebridge/cmd/device-agent",
+        "github.com/surya-gorla/devicebridge/cmd/pairing-lab",
+        "github.com/surya-gorla/devicebridge/experiments/identity/oidc-provider/bridgeprobe"
+      ],
+      "top_level_tests_passed": 321,
+      "test_cases_passed": 781,
+      "skipped_tests": [
+        {
+          "package": "github.com/surya-gorla/devicebridge/internal/runtimehost",
+          "test": "TestMeasurePrivateRuntimeSequential"
+        }
+      ],
+      "failures": [
+        {
+          "Action": "fail",
+          "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+          "Test": "TestDurableUncertainDispatchNeverRetriesAfterCancelDisconnectOrStoreLoss/cancel",
+          "Elapsed": 0.02
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+          "Test": "TestDurableUncertainDispatchNeverRetriesAfterCancelDisconnectOrStoreLoss",
+          "Elapsed": 0.12
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+          "Elapsed": 10.487
+        }
+      ],
+      "contract_observations": [
+        "request_integration_test.go:138: synthetic_provider_calls prepare=2 submit_with_account_check=3 status_with_account_check=3"
+      ]
+    }
+  ],
+  "native_executed": false,
+  "real_client_verified": false,
+  "superseded_for_acceptance": true,
+  "correction_in_progress": "A deterministic WebSocket write/cancel race can return ErrOffline instead of context.Canceled while the durable outcome stays unknown; final corrected-source checks will be separate."
+}

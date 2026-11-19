@@ -6,12 +6,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
 	"sync"
 	"time"
 
+	"github.com/surya-gorla/devicebridge/internal/statefile"
 	bolt "go.etcd.io/bbolt"
 )
 
@@ -47,6 +49,8 @@ type coordinatorDB struct {
 	directory os.FileInfo
 	fileSize  int64
 	failed    bool
+	private   bool
+	custody   *statefile.Custody
 }
 
 func privateStateMode(info os.FileInfo) bool {
@@ -69,6 +73,9 @@ func statePathInfo(name string) (os.FileInfo, error) {
 }
 
 func (s *coordinatorDB) sameFile() bool {
+	if s.private && s.custody.Check() != nil {
+		return false
+	}
 	directory, err := statePathInfo(filepath.Dir(s.filename))
 	if err != nil || !directory.IsDir() || !privateStateMode(directory) || !os.SameFile(directory, s.directory) {
 		return false
@@ -131,11 +138,12 @@ func (s *coordinatorDB) Close() error {
 	defer s.mu.Unlock()
 	s.failed = true
 	if s.db == nil {
-		return nil
+		return s.custody.Close()
 	}
 	err := s.db.Close()
 	s.db = nil
-	if err != nil {
+	custodyErr := s.custody.Close()
+	if err != nil || custodyErr != nil {
 		return ErrStorage
 	}
 	return nil
@@ -150,6 +158,9 @@ type pending struct {
 	Expires     int64  `json:"expires"`
 	Approved    bool   `json:"approved"`
 	Owner       Owner  `json:"owner"`
+	// Only account-bound enrollment sets this. Legacy local fixtures leave it
+	// absent; a network adapter must use BeginForAccount instead of Begin.
+	ExpectedOwner *Owner `json:"expected_owner,omitempty"`
 }
 type rateLimit struct {
 	WindowEnds int64 `json:"window_ends"`
@@ -163,13 +174,17 @@ type connectionChallenge struct {
 
 // InitializeCoordinator creates a fresh local enrollment DB as an explicit
 // operator action. Ordinary runtime must use OpenCoordinator instead.
-func InitializeCoordinator(filename string, clock func() time.Time) (*Coordinator, error) {
-	return openCoordinator(filename, clock, true)
+func InitializeCoordinator(filename string, clock func() time.Time, custodyOptions ...statefile.Options) (*Coordinator, error) {
+	return openCoordinator(filename, clock, true, custodyOptions...)
 }
-func OpenCoordinator(filename string, clock func() time.Time) (*Coordinator, error) {
-	return openCoordinator(filename, clock, false)
+func OpenCoordinator(filename string, clock func() time.Time, custodyOptions ...statefile.Options) (*Coordinator, error) {
+	return openCoordinator(filename, clock, false, custodyOptions...)
 }
-func openCoordinator(filename string, clock func() time.Time, initialize bool) (*Coordinator, error) {
+func openCoordinator(filename string, clock func() time.Time, initialize bool, custodyOptions ...statefile.Options) (*Coordinator, error) {
+	private, err := statefile.Required(custodyOptions...)
+	if err != nil {
+		return nil, ErrStorage
+	}
 	if !filepath.IsAbs(filename) || filepath.Base(filename) != "pairing.db" {
 		return nil, ErrStorage
 	}
@@ -205,8 +220,19 @@ func openCoordinator(filename string, clock func() time.Time, initialize bool) (
 		return nil, ErrStorage
 	}
 	options := &bolt.Options{Timeout: 400 * time.Millisecond, NoSync: false, NoFreelistSync: false, NoGrowSync: false}
-	guard := &coordinatorDB{filename: filename, directory: fi}
-	options.OpenFile = func(_ string, _ int, _ os.FileMode) (*os.File, error) {
+	guard := &coordinatorDB{filename: filename, directory: fi, private: private}
+	complete := false
+	defer func() {
+		if !complete {
+			guard.custody.Close()
+		}
+	}()
+	options.OpenFile = func(requestedPath string, requestedFlags int, requestedMode os.FileMode) (*os.File, error) {
+		// bbolt also exposes copy helpers using this hook. These stores do not
+		// support them; they must not replace the one live custody object.
+		if private && (guard.custody != nil || requestedPath != filename || requestedFlags != os.O_RDWR|os.O_CREATE || requestedMode != 0600) {
+			return nil, ErrStorage
+		}
 		root, err := os.OpenRoot(dir)
 		if err != nil {
 			return nil, err
@@ -221,7 +247,12 @@ func openCoordinator(filename string, clock func() time.Time, initialize bool) (
 			flags |= os.O_CREATE | os.O_EXCL
 		}
 		// Existing-only runtime never invokes bbolt's default O_CREATE path.
-		file, err := root.OpenFile("pairing.db", flags, 0600)
+		var file *os.File
+		if private {
+			file, guard.custody, err = statefile.Open(filename, initialize, guard.directory, existingFile, math.MaxInt64)
+		} else {
+			file, err = root.OpenFile("pairing.db", flags, 0600)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -240,6 +271,10 @@ func openCoordinator(filename string, clock func() time.Time, initialize bool) (
 		return nil, ErrStorage
 	}
 	guard.db = db
+	if !guard.sameFile() {
+		db.Close()
+		return nil, ErrStorage
+	}
 	if initialize {
 		err = db.Update(func(tx *bolt.Tx) error {
 			meta, e := tx.CreateBucket(metaBucket)
@@ -267,6 +302,7 @@ func openCoordinator(filename string, clock func() time.Time, initialize bool) (
 		db.Close()
 		return nil, ErrStorage
 	}
+	complete = true
 	return &Coordinator{db: guard, now: clock}, nil
 }
 func checkSchema(tx *bolt.Tx) error {
@@ -299,6 +335,20 @@ func decode(data []byte, target any) error {
 // It creates independent 256-bit device secret, 60-bit display-only code and
 // 256-bit enrollment challenge. Only the *hashes* of the first two are stored.
 func (c *Coordinator) Begin(public ed25519.PublicKey, name string) (StartResult, error) {
+	return c.begin(public, name, nil)
+}
+
+// BeginForAccount pins this enrollment to the already verified requesting
+// account. A leaked display code cannot be claimed by a different account.
+func (c *Coordinator) BeginForAccount(principal VerifiedOwner, public ed25519.PublicKey, name string) (StartResult, error) {
+	if c == nil || !principal.HasScope("devices:manage", c.now()) {
+		return StartResult{}, ErrDenied
+	}
+	owner := principal.Owner()
+	return c.begin(public, name, &owner)
+}
+
+func (c *Coordinator) begin(public ed25519.PublicKey, name string, expected *Owner) (StartResult, error) {
 	var out StartResult
 	if len(public) != ed25519.PublicKeySize || !validName(name) {
 		return out, ErrDenied
@@ -318,6 +368,11 @@ func (c *Coordinator) Begin(public ed25519.PublicKey, name string) (StartResult,
 	err = c.db.Update(func(tx *bolt.Tx) error {
 		if err := checkSchema(tx); err != nil {
 			return err
+		}
+		if expected != nil {
+			if err := recordAttempt(tx, *expected, now); err != nil {
+				return err
+			}
 		}
 		if tx.Bucket(knownKeysBucket).Get(keyHash) != nil {
 			return ErrConflict
@@ -366,10 +421,11 @@ func (c *Coordinator) Begin(public ed25519.PublicKey, name string) (StartResult,
 		}
 		row := pending{
 			Name: name, PublicKey: append([]byte(nil), public...),
-			CodeHash:    hex.EncodeToString(codeHash),
-			Fingerprint: fingerprint(public),
-			Challenge:   challenge,
-			Expires:     expires.Unix(),
+			CodeHash:      hex.EncodeToString(codeHash),
+			Fingerprint:   fingerprint(public),
+			Challenge:     challenge,
+			Expires:       expires.Unix(),
+			ExpectedOwner: expected,
 		}
 		value, err := encode(row)
 		if err != nil {
@@ -481,6 +537,10 @@ func (c *Coordinator) inspect(owner Owner, code string) (Preview, error) {
 			decision = ErrConflict
 			return nil
 		}
+		if row.ExpectedOwner != nil && *row.ExpectedOwner != owner {
+			decision = ErrDenied
+			return nil
+		}
 		out = Preview{Name: row.Name, Fingerprint: row.Fingerprint, ExpiresAt: time.Unix(row.Expires, 0).UTC()}
 		return nil
 	})
@@ -516,6 +576,10 @@ func (c *Coordinator) approve(owner Owner, code, displayedFingerprint string) er
 		}
 		if row.Approved {
 			decision = ErrConflict
+			return nil
+		}
+		if row.ExpectedOwner != nil && *row.ExpectedOwner != owner {
+			decision = ErrDenied
 			return nil
 		}
 		if subtle.ConstantTimeCompare([]byte(displayedFingerprint), []byte(row.Fingerprint)) != 1 {

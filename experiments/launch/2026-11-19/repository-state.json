@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "observed_date": "2026-11-19",
+  "source": "live GitHub connector reads during v2 execution; reverify before mutation",
+  "repository": "surya-gorla/devicebridge",
+  "development": "bbf673d4917325980f7c04477eb389c5eab6e6e4",
+  "main": "7964fe041da3add616138ef42e13c88fb47b3be7",
+  "restored_revision": "f7c9495230093cbb305abc5ad3917ff16331ccef",
+  "restored_tree": "c19c2438c7549ea9a1ef196e2bf6ba5249df9c0d",
+  "instructions": [
+    {
+      "path": "AGENTS.md",
+      "sha": "7c90cf5349383515217cb6e0da27227bf4a705c0"
+    }
+  ],
+  "recursive_tree_truncated": false,
+  "blob_count": 467,
+  "pull_requests": [
+    {
+      "number": 61,
+      "state": "open",
+      "draft": true,
+      "head": "f7c9495230093cbb305abc5ad3917ff16331ccef",
+      "head_ref": "launch/private-windows-candidate-2026-11-18",
+      "base": "development",
+      "merged_at": null,
+      "url": "https://github.com/surya-gorla/devicebridge/pull/61"
+    },
+    {
+      "number": 71,
+      "state": "open",
+      "draft": true,
+      "head": "f7c9495230093cbb305abc5ad3917ff16331ccef",
+      "head_ref": "launch/private-runtime-package-20261118",
+      "base": "fix/private-authority-db-custody-20261118",
+      "merged_at": null,
+      "url": "https://github.com/surya-gorla/devicebridge/pull/71"
+    },
+    {
+      "number": 68,
+      "state": "open",
+      "draft": true,
+      "head": "eaaee7edc85227178e3ad129208401aedfe6ed4b",
+      "head_ref": "feat/composed-private-runtime-20261118",
+      "base": "feat/executor-lifecycle-20261118",
+      "merged_at": null,
+      "url": "https://github.com/surya-gorla/devicebridge/pull/68"
+    },
+    {
+      "number": 69,
+      "state": "open",
+      "draft": true,
+      "head": "7e1c9b9cda447b933c6e07ce7abd0231bd5c290c",
+      "head_ref": "feat/owner-runtime-client-20261118",
+      "base": "feat/composed-private-runtime-20261118",
+      "merged_at": null,
+      "url": "https://github.com/surya-gorla/devicebridge/pull/69"
+    },
+    {
+      "number": 70,
+      "state": "open",
+      "draft": true,
+      "head": "6f8d4f5f4472168746ea7b430708d548989199a7",
+      "head_ref": "fix/private-authority-db-custody-20261118",
+      "base": "feat/owner-runtime-client-20261118",
+      "merged_at": null,
+      "url": "https://github.com/surya-gorla/devicebridge/pull/70"
+    },
+    {
+      "number": 67,
+      "state": "open",
+      "draft": true,
+      "head": "e2d2ba8d537b42723d353b3630c49d2455ca5f77",
+      "head_ref": "feat/executor-lifecycle-20261118",
+      "base": "feat/private-runtime-files-20261118",
+      "merged_at": null,
+      "url": "https://github.com/surya-gorla/devicebridge/pull/67"
+    },
+    {
+      "number": 66,
+      "state": "open",
+      "draft": true,
+      "head": "aca8469fef96e33a0c6d613fdfcf957cc445765b",
+      "head_ref": "feat/private-runtime-files-20261118",
+      "base": "feat/account-bound-management-20261118",
+      "merged_at": null,
+      "url": "https://github.com/surya-gorla/devicebridge/pull/66"
+    },
+    {
+      "number": 65,
+      "state": "open",
+      "draft": true,
+      "head": "6efc40ef1c23168d7bcaf6ddaf7316de14eab1e1",
+      "head_ref": "feat/account-bound-management-20261118",
+      "base": "feat/required-durable-mcp-20261118",
+      "merged_at": null,
+      "url": "https://github.com/surya-gorla/devicebridge/pull/65"
+    },
+    {
+      "number": 64,
+      "state": "open",
+      "draft": true,
+      "head": "52ca4a5bd55b59d8e103998b5bcd1a80f451fab5",
+      "head_ref": "feat/required-durable-mcp-20261118",
+      "base": "launch/private-runtime-review-base-20261118",
+      "merged_at": null,
+      "url": "https://github.com/surya-gorla/devicebridge/pull/64"
+    },
+    {
+      "number": 63,
+      "state": "closed",
+      "draft": false,
+      "head": "fca0a53d1f7a5d9eb8438701359f6688fd9b26c5",
+      "head_ref": "fix/windows-workspace-path-contract-20261118",
+      "base": "development",
+      "merged_at": "2026-11-17T23:40:47Z",
+      "url": "https://github.com/surya-gorla/devicebridge/pull/63"
+    },
+    {
+      "number": 56,
+      "state": "open",
+      "draft": true,
+      "head": "ebe7fdd622dcde8c5a8de95cd745abf03d04c4d2",
+      "head_ref": "launch/windows-key-custody",
+      "base": "development",
+      "merged_at": null,
+      "url": "https://github.com/surya-gorla/devicebridge/pull/56"
+    }
+  ],
+  "queue": {
+    "number": 62,
+    "updated_at": "2026-11-18T00:50:39Z",
+    "url": "https://github.com/surya-gorla/devicebridge/issues/62"
+  },
+  "native_access": {
+    "new_transfer_attempted": false,
+    "prior_automatic_review_rejection_preserved": true,
+    "mac_unavailable": true
+  }
+}

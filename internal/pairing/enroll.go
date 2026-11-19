@@ -13,6 +13,20 @@ import (
 // Finish can only enroll the device after separate owner approval AND an
 // Ed25519 proof over the server's enrollment challenge and secret.
 func (c *Coordinator) Finish(deviceSecret string, signature []byte) (Device, error) {
+	return c.finish(deviceSecret, signature, nil)
+}
+
+// FinishForAccount preserves account binding through the final device-key
+// proof. The account comparison and enrollment mutation share one transaction.
+func (c *Coordinator) FinishForAccount(principal VerifiedOwner, deviceSecret string, signature []byte) (Device, error) {
+	if c == nil || !principal.HasScope("devices:manage", c.now()) {
+		return Device{}, ErrDenied
+	}
+	owner := principal.Owner()
+	return c.finish(deviceSecret, signature, &owner)
+}
+
+func (c *Coordinator) finish(deviceSecret string, signature []byte, expected *Owner) (Device, error) {
 	var result Device
 	if len(deviceSecret) != 64 || !validHex(deviceSecret) || len(signature) != ed25519.SignatureSize {
 		return result, ErrDenied
@@ -36,6 +50,9 @@ func (c *Coordinator) Finish(deviceSecret string, signature []byte) (Device, err
 		}
 		if !row.Approved || !row.Owner.Valid() {
 			return ErrPending
+		}
+		if expected != nil && (row.Owner != *expected || row.ExpectedOwner == nil || *row.ExpectedOwner != *expected) {
+			return ErrDenied
 		}
 		pub := ed25519.PublicKey(row.PublicKey)
 		if len(pub) != ed25519.PublicKeySize {
@@ -125,6 +142,36 @@ func (c *Coordinator) listDevices(owner Owner) ([]Device, error) {
 	}
 	sort.Slice(devices, func(i, j int) bool { return devices[i].ID < devices[j].ID })
 	return devices, nil
+}
+
+// EnrollmentForAccountKey reconciles a lost Finish response without creating a
+// new key, pending enrollment or account identity. It discloses only the active
+// record owned by this freshly verified manager and matching the entire key.
+func (c *Coordinator) EnrollmentForAccountKey(principal VerifiedOwner, public ed25519.PublicKey) (Device, error) {
+	var device Device
+	if c == nil || !principal.HasScope("devices:manage", c.now()) || len(public) != ed25519.PublicKeySize {
+		return device, ErrDenied
+	}
+	err := c.db.View(func(tx *bolt.Tx) error {
+		id := tx.Bucket(knownKeysBucket).Get(hashString(hex.EncodeToString(public)))
+		if id == nil {
+			return ErrDenied
+		}
+		if err := decode(tx.Bucket(devicesBucket).Get(id), &device); err != nil {
+			return err
+		}
+		if device.Owner != principal.Owner() || subtle.ConstantTimeCompare(device.PublicKey, public) != 1 {
+			return ErrDenied
+		}
+		if device.Revoked {
+			return ErrRevoked
+		}
+		return nil
+	})
+	if err != nil {
+		return Device{}, err
+	}
+	return device, nil
 }
 
 func (c *Coordinator) revoke(owner Owner, deviceID string) error {

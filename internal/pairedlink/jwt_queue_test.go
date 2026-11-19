@@ -57,6 +57,7 @@ func TestSignedJWTExpiryWhileQueuedSendsNoDeviceFrame(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer client.Close()
+	announceTestExecutor(t, ctx, f, client)
 	backend, err := f.server.WorkspaceForAccount(owner, f.device.ID)
 	if err != nil {
 		t.Fatal(err)

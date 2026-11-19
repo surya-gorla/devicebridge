@@ -235,6 +235,7 @@ func TestDurableUncertainDispatchNeverRetriesAfterCancelDisconnectOrStoreLoss(t 
 				t.Fatal(err)
 			}
 			defer func() { _ = client.Close() }()
+			announceTestExecutor(t, ctx, f, client)
 			grant := strings.Repeat("A", 16) + "." + strings.Repeat("B", 16) + "." + strings.Repeat("C", 16)
 			requestCtx, stop := context.WithCancel(ctx)
 			defer stop()
@@ -260,6 +261,21 @@ func TestDurableUncertainDispatchNeverRetriesAfterCancelDisconnectOrStoreLoss(t 
 			}
 			switch cause {
 			case "cancel":
+				// This case tests cancellation while awaiting a result and
+				// then sends a late result on the still-usable connection.
+				// Receiving bytes does not mean the sender finished Write:
+				// synchronize with its writer before canceling. Cancellation
+				// during Write has a separate deterministic transport test.
+				f.server.mu.Lock()
+				session := f.server.active[f.device.ID]
+				f.server.mu.Unlock()
+				if session == nil {
+					t.Fatal("ready executor disappeared before cancellation")
+				}
+				if err := session.writeMu.Acquire(ctx, 1); err != nil {
+					t.Fatal(err)
+				}
+				session.writeMu.Release(1)
 				stop()
 			case "disconnect":
 				_ = client.Close()
@@ -298,11 +314,15 @@ func TestDurableUncertainDispatchNeverRetriesAfterCancelDisconnectOrStoreLoss(t 
 				}
 			}
 			if cause == "disconnect" {
+				if !errors.Is(got.err, ErrOffline) {
+					t.Fatalf("uncancelled disconnect returned %v", got.err)
+				}
 				waitUntil(t, func() bool { return !f.server.IsConnected(f.device.ID) })
 				client, err = Connect(ctx, f.url, f.device.ID, f.private)
 				if err != nil {
 					t.Fatal(err)
 				}
+				announceTestExecutor(t, ctx, f, client)
 			}
 			duplicate, err := backend.Execute(ctx, durableID(1), "read", "synthetic.txt", grant)
 			if err != nil || !duplicate.Duplicate || duplicate.Status.State != operationlog.Unknown {

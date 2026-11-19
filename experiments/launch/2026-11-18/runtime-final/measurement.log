@@ -1,0 +1,4 @@
+=== RUN   TestMeasurePrivateRuntimeSequential
+    measurement_test.go:169: wrote bounded metadata-only measurement JSON to the explicitly selected new file
+--- PASS: TestMeasurePrivateRuntimeSequential (0.24s)
+PASS

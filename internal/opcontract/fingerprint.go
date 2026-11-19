@@ -79,11 +79,20 @@ func validApproval(raw string) bool {
 	return true
 }
 
-func (r Request) Validate() error {
+// ValidateIntent checks the bounded operation's syntax without an approval.
+// It does not authenticate the account, device, workspace or owner consent.
+func (r Request) ValidateIntent() error {
 	if !idPattern.MatchString(r.Tenant) || !idPattern.MatchString(r.Owner) ||
 		!devicePattern.MatchString(r.Device) || !idPattern.MatchString(r.Workspace) ||
 		(r.Operation != "read" && r.Operation != "list") ||
-		!validPath(r.Operation, r.Path) || !validApproval(r.Approval) {
+		!validPath(r.Operation, r.Path) {
+		return ErrInvalid
+	}
+	return nil
+}
+
+func (r Request) Validate() error {
+	if r.ValidateIntent() != nil || !validApproval(r.Approval) {
 		return ErrInvalid
 	}
 	return nil

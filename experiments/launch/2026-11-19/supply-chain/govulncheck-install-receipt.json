@@ -1,0 +1,15 @@
+{
+  "command": [
+    "go",
+    "install",
+    "golang.org/x/vuln/cmd/govulncheck@v1.10.0"
+  ],
+  "tool_module": "golang.org/x/vuln",
+  "tool_version": "v1.10.0",
+  "module_timestamp": "2026-11-17T20:25:28Z",
+  "discovery": "go list -m -json golang.org/x/vuln@latest",
+  "started_at": "2026-11-19T00:34:02.636300+00:00",
+  "completed_at": "2026-11-19T00:34:32.245750+00:00",
+  "exit_code": 0,
+  "source_binding_note": "Scan covers listed production-file hashes; base HEAD predates uncommitted implementation. Final validation receipt maps them to frozen commit."
+}

@@ -1,0 +1,135 @@
+{
+  "candidate_executables_run": false,
+  "check_count": 14,
+  "checks": [
+    "initial-file-stage",
+    "duplicate-stage-preserves-state",
+    "wrong-current-denied",
+    "tampered-update-denied",
+    "customer-release-remains-denied",
+    "upgrade-preserves-synthetic-state",
+    "unauthorized-rollback-denied",
+    "exact-rollback-retains-high-water-and-synthetic-state",
+    "unknown-rollback-denied",
+    "missing-state-denied",
+    "corrupt-state-denied",
+    "owned-child-recovery-during-copy",
+    "owned-child-recovery-before-pointer",
+    "owned-child-recovery-after-pointer"
+  ],
+  "customer_release_authorized": false,
+  "host_os": "Linux",
+  "initial_manifest_sha256": "90208ed664955930083c9934c1e5252c356d2c3c56f4ea71d8a61f7d9d0dba52",
+  "initial_source_commit": "5bee989f80b7145397d46f7527740ffe4d31f21f",
+  "initial_version": "0.0.1",
+  "kind": "private-file-stage-recovery-smoke",
+  "native_signature_denial_checked": false,
+  "native_windows": false,
+  "packager_sha256": "cbcd96a96255d4ec03a6e7d769a32a89f63cb5af899f30f3fcddc7e81fb0dd80",
+  "passed": true,
+  "python_version": "3.12.14",
+  "schema": 1,
+  "seconds": 3.415,
+  "signed_installation_accepted": false,
+  "smoke_script_sha256": "0246520ae30610bd5e58497b37fbc436b121fb6709e902bac130581995e289cb",
+  "synthetic_state_only": true,
+  "target_arch": "amd64",
+  "update_manifest_sha256": "3ea36edeaf7fb7871f33cbdf844af764a50441358247ecb439759801f87535c4",
+  "update_source_commit": "5bee989f80b7145397d46f7527740ffe4d31f21f",
+  "update_version": "0.0.2",
+  "observed_exit_code": 0,
+  "stderr_bytes": 0,
+  "started_at": "2026-11-17T23:42:51.482996+00:00",
+  "finished_at": "2026-11-17T23:42:55.082737+00:00",
+  "purpose": "Priority D, private file staging/update/recovery verification only",
+  "base_commit": "957f008178ce2b42c4bb723034525af597efe3f8",
+  "binary_source_tree": "57302744cfdb386e2da207b2d476878194f62087",
+  "go_version": "go1.27.4",
+  "input_combined_bytes": 33379620,
+  "input_budget_bytes": 67108864,
+  "initial_archive_sha256": "639ee55d6037e0466b960e9122151017390bd915e061fda2af777a890aee09c9",
+  "update_archive_sha256": "e0265f46b5820bbd66cc68e7e0e31a5aaf153b9c16cf1fce5821ee811777ffdd",
+  "update_build_config": {
+    "binaries": [
+      {
+        "name": "device-agent.exe",
+        "package": "./cmd/device-agent"
+      },
+      {
+        "name": "devicectl.exe",
+        "package": "./cmd/devicectl"
+      }
+    ],
+    "go_version": "go1.27.4",
+    "goarch": "amd64",
+    "schema": 1,
+    "sequence": 2,
+    "version": "0.0.2"
+  },
+  "changed_manifest_artifact_paths": [
+    "metadata/build-config.json"
+  ],
+  "regression_tests_sha256": "11f7df5aaf7d2ba7376e1c7e2ef607ad548d2f2337522aa07388d8e282de586d",
+  "unchanged_native_signature_verifier_sha256": "341459a0b494e162a6053703791bc35f3fe9d90b856f85491abb82c8e2a6d9ac",
+  "executed_command": [
+    "python3",
+    "scripts/release/smoke_private_update.py",
+    "--initial-bundle",
+    "<VERIFIED_INITIAL_BUNDLE>",
+    "--initial-manifest-sha256",
+    "90208ed664955930083c9934c1e5252c356d2c3c56f4ea71d8a61f7d9d0dba52",
+    "--update-bundle",
+    "<VERIFIED_UPDATE_BUNDLE>",
+    "--update-manifest-sha256",
+    "3ea36edeaf7fb7871f33cbdf844af764a50441358247ecb439759801f87535c4",
+    "--allow-unsigned-private-test"
+  ],
+  "unit_tests": {
+    "command": "python3 -W error::ResourceWarning -m unittest discover -s scripts/release -p test_candidate.py -v",
+    "baseline_architecture_regression": "FAIL: old stage accepted the valid arm64 update after an active amd64 candidate; 12 other methods passed",
+    "baseline_methods": 13,
+    "baseline_seconds": 0.389,
+    "final_methods": 17,
+    "final_seconds": 1.022,
+    "final_result": "PASS"
+  },
+  "isolation": {
+    "app_directory": "newly created OS-temporary child; never caller-selected",
+    "initial_and_update_inputs_modified": false,
+    "persistent_state": "synthetic read-only profile, consumed/revoked/outcome and non-key marker bytes only",
+    "faults": "three trusted Python children exit via os._exit(73) during copy, before pointer replacement and after pointer replacement",
+    "recovery": "only this smoke owner marker and confirmed terminated child; expected authoritative state bytes and recorded versions rechecked; unrecorded copy quarantined; no history restoration or reset",
+    "external_system_changes": false,
+    "customer_release_authorized": false
+  },
+  "reuse": {
+    "repository": "edmen12/deskmcp",
+    "commit": "ee228a439b5468ce62f289b609bcc4ea34e6ec8d",
+    "license": "Apache-2.0",
+    "reviewed": [
+      "src/update-policy.ts",
+      "tests/update-policy.test.ts",
+      "scripts/test-installer-release.ps1",
+      ".github/workflows/release-live-upgrade.yml",
+      "LICENSE"
+    ],
+    "decision": "KEEP DeviceBridge packager/Python standard library; ADAPT isolation, interruption, architecture and state-preservation scenarios; REJECT unsigned auto-install eligibility and real-user installer/hosted-runner execution in this scope",
+    "upstream_code_copied": false,
+    "upstream_tests_rerun": false
+  },
+  "limits": [
+    "Native Windows smoke and native signature-gate execution are not claimed by this Linux receipt.",
+    "No candidate executable, installed service, live agent, provider or network listener runs.",
+    "Synthetic sentinel equality is not DPAPI/key or real authorization-database compatibility evidence.",
+    "The update changes version/sequence metadata with identical binary source; it is not a state-schema migration test.",
+    "Process interruption is exercised, not abrupt power loss or a filesystem durability certification.",
+    "Recovery is confined to the smoke-owned stopped child; existing apps, unknown locks and corrupted histories are not repaired.",
+    "Publisher signing, signed installation/update/rollback and customer release acceptance remain unfulfilled by this test."
+  ],
+  "source_review": {
+    "reviewer_role": "separate agent authority/correctness review",
+    "result": "No material objection to owned recovery boundaries, architecture guard or failure reporting",
+    "tests_executed_by_reviewer": false,
+    "native_acceptance_claimed": false
+  }
+}

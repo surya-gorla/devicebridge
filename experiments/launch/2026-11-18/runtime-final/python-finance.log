@@ -1,0 +1,33 @@
+test_conflicting_identity_and_fingerprint_denied (test_credit_ledger.CreditLedgerTests.test_conflicting_identity_and_fingerprint_denied) ... ok
+test_deleted_or_modified_credit_policy_fails_closed (test_credit_ledger.CreditLedgerTests.test_deleted_or_modified_credit_policy_fails_closed) ... ok
+test_deleted_schema_denies_subsequent_transactions (test_credit_ledger.CreditLedgerTests.test_deleted_schema_denies_subsequent_transactions) ... ok
+test_failed_reservation_is_returned_and_reused (test_credit_ledger.CreditLedgerTests.test_failed_reservation_is_returned_and_reused) ... ok
+test_file_removed_or_corrupted_fails_closed (test_credit_ledger.CreditLedgerTests.test_file_removed_or_corrupted_fails_closed) ... ok
+test_free_reserve_complete_and_exactly_once (test_credit_ledger.CreditLedgerTests.test_free_reserve_complete_and_exactly_once) ... ok
+test_invalid_inputs_and_double_init_rejected (test_credit_ledger.CreditLedgerTests.test_invalid_inputs_and_double_init_rejected) ... ok
+test_malformed_untrusted_inputs_are_denied_not_crashed (test_credit_ledger.CreditLedgerTests.test_malformed_untrusted_inputs_are_denied_not_crashed) ... ok
+test_month_boundary_does_not_duplicate_or_erase_old_reservation (test_credit_ledger.CreditLedgerTests.test_month_boundary_does_not_duplicate_or_erase_old_reservation) ... ok
+test_paid_credits_never_overdraw_under_concurrency (test_credit_ledger.CreditLedgerTests.test_paid_credits_never_overdraw_under_concurrency) ... ok
+test_paid_topup_and_refund_without_money_flow (test_credit_ledger.CreditLedgerTests.test_paid_topup_and_refund_without_money_flow) ... ok
+test_parallel_dispatched_only_once (test_credit_ledger.CreditLedgerTests.test_parallel_dispatched_only_once) ... ok
+test_parallel_reservation_cannot_overdraw_free_allowance (test_credit_ledger.CreditLedgerTests.test_parallel_reservation_cannot_overdraw_free_allowance) ... ok
+test_parallel_settlement_and_payment_event_replay (test_credit_ledger.CreditLedgerTests.test_parallel_settlement_and_payment_event_replay) ... ok
+test_production_free_allowance_is_bounded (test_credit_ledger.CreditLedgerTests.test_production_free_allowance_is_bounded) ... ok
+test_unknown_is_held_until_explicit_reconciliation (test_credit_ledger.CreditLedgerTests.test_unknown_is_held_until_explicit_reconciliation) ... ok
+test_charge_count_includes_retries_and_paid_topups (test_model.FinancialScenarioTests.test_charge_count_includes_retries_and_paid_topups) ... ok
+test_default_never_claims_profit_without_rate_or_egress (test_model.FinancialScenarioTests.test_default_never_claims_profit_without_rate_or_egress) ... ok
+test_explicit_scenario_gives_only_provisional_contribution (test_model.FinancialScenarioTests.test_explicit_scenario_gives_only_provisional_contribution) ... ok
+test_financial_json_cannot_contain_nan_or_infinity (test_model.FinancialScenarioTests.test_financial_json_cannot_contain_nan_or_infinity) ... ok
+test_free_tier_cannot_be_exceeded (test_model.FinancialScenarioTests.test_free_tier_cannot_be_exceeded) ... ok
+test_idle_accounts_still_need_gateway_allocation (test_model.FinancialScenarioTests.test_idle_accounts_still_need_gateway_allocation) ... ok
+test_invalid_provider_inputs_and_type_confusion_rejected (test_model.FinancialScenarioTests.test_invalid_provider_inputs_and_type_confusion_rejected) ... ok
+test_large_payload_increases_network_cost (test_model.FinancialScenarioTests.test_large_payload_increases_network_cost) ... ok
+test_nonfinite_values_are_rejected_before_financial_reporting (test_model.FinancialScenarioTests.test_nonfinite_values_are_rejected_before_financial_reporting) ... ok
+test_payment_fixed_fee_matters_for_two_dollar_pack (test_model.FinancialScenarioTests.test_payment_fixed_fee_matters_for_two_dollar_pack) ... ok
+test_reference_language_matches_all_approved_vectors (test_operation_fingerprint.FingerprintContractTests.test_reference_language_matches_all_approved_vectors) ... ok
+test_vectors_are_unambiguous_and_do_not_publish_approvals (test_operation_fingerprint.FingerprintContractTests.test_vectors_are_unambiguous_and_do_not_publish_approvals) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.808s
+
+OK

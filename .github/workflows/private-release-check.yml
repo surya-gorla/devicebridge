@@ -1,0 +1,80 @@
+name: Prepared private Windows release check
+
+# PREPARED / NOT EXECUTED. This label, runner and approved exact checkout are
+# prerequisites, not infrastructure created or verified by this workflow.
+# No source transfer, runner registration, hosted job or service is authorized
+# by committing this file. Dispatch only after the destination is approved.
+on:
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: Approved exact commit, identical to this dispatch ref
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-windows-release-check
+  cancel-in-progress: false
+
+jobs:
+  local-offline-check:
+    runs-on: [self-hosted, Windows, X64, devicebridge-private-release]
+    timeout-minutes: 15
+    steps:
+      # No actions/checkout, fetch, module download, custom secret, publication
+      # or artifact upload. An operator must already have provisioned the clean
+      # approved checkout at GITHUB_WORKSPACE and trusted tools/module cache.
+      - name: Check preapproved source and build offline
+        shell: powershell
+        env:
+          EXPECTED_SOURCE: ${{ inputs.source_commit }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:EXPECTED_SOURCE -cnotmatch '^[a-f0-9]{40}$' -or
+              $env:EXPECTED_SOURCE -cne $env:GITHUB_SHA) {
+            throw 'Dispatch ref and approved source pin must match exactly.'
+          }
+          Set-Location -LiteralPath $env:GITHUB_WORKSPACE
+          # Ambient Git routing must not make another clean worktree vouch for
+          # the directory whose scripts and Go tests will actually execute.
+          Get-ChildItem Env:GIT_* | ForEach-Object {
+            [Environment]::SetEnvironmentVariable($_.Name, $null, 'Process')
+          }
+          $env:GIT_CONFIG_NOSYSTEM = '1'; $env:GIT_CONFIG_GLOBAL = 'NUL'
+          $env:GIT_NO_REPLACE_OBJECTS = '1'
+          $head = git -c core.fsmonitor=false -c core.untrackedCache=false rev-parse --verify 'HEAD^{commit}'
+          if ($LASTEXITCODE -ne 0 -or $head.Trim() -cne $env:EXPECTED_SOURCE) {
+            throw 'An already-approved exact source checkout is required.'
+          }
+          $dirty = git -c core.fsmonitor=false -c core.untrackedCache=false status --porcelain
+          if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Approved source checkout must be clean.' }
+          $env:DEVICEBRIDGE_CHECK_GO = (Get-Command go -CommandType Application -ErrorAction Stop).Source
+          # Bootstrap from the exact local Git blobs, never worktree scripts or
+          # ignored bytecode. This is local read-only Git; no fetch or checkout.
+          @'
+          import json, os, pathlib, subprocess, sys, tempfile
+          try:
+              repo = pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+              revision = os.environ['EXPECTED_SOURCE']
+              with tempfile.TemporaryDirectory(prefix='devicebridge-ci-bootstrap-') as temporary:
+                  tools = pathlib.Path(temporary)
+                  for name in ('check_private_release.py', 'candidate.py'):
+                      result = subprocess.run(['git', 'show', revision + ':scripts/release/' + name],
+                          cwd=repo, capture_output=True, timeout=30, check=True)
+                      if len(result.stdout) > 262144:
+                          raise ValueError('bootstrap bound')
+                      (tools / name).write_bytes(result.stdout)
+                  output = tools.parent / ('devicebridge-ci-' + os.urandom(16).hex())
+                  result = subprocess.run([sys.executable, '-I', str(tools / 'check_private_release.py'),
+                      '--repo', str(repo), '--revision', revision, '--output', str(output),
+                      '--go', os.environ['DEVICEBRIDGE_CHECK_GO']], check=False, timeout=720)
+                  raise SystemExit(result.returncode)
+          except Exception:
+              print(json.dumps({'kind':'private-native-release-check','passed':False,
+                  'failed_phase':'workflow-bootstrap','customer_release_authorized':False}))
+              raise SystemExit(1)
+          '@ | py -3 -I -
+          if ($LASTEXITCODE -ne 0) { throw 'Private native release checks failed or were blocked.' }

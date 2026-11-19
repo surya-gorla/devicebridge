@@ -1,0 +1,161 @@
+{
+  "local_code_commit": "18bc2496abea46788e606806ad3f343ecbf216e8",
+  "local_code_tree": "2355459244ccbb7edf6f769c42dd8b54b5b37dbd",
+  "go_version": "go version go1.27.4 linux/amd64",
+  "tested_packages": 22,
+  "additional_packages_without_tests": 10,
+  "go_runs": [
+    {
+      "name": "go-race",
+      "command": "go test -race -count=1 -timeout=120s ./...",
+      "started_utc": "2026-11-17T21:57:34.750994+00:00",
+      "seconds": 31.477,
+      "exit_code": 0,
+      "log": "go-race.log"
+    },
+    {
+      "name": "go-vet",
+      "command": "go vet ./...",
+      "started_utc": "2026-11-17T21:58:06.234093+00:00",
+      "seconds": 1.089,
+      "exit_code": 0,
+      "log": "go-vet.log"
+    },
+    {
+      "name": "go-mod-verify",
+      "command": "go mod verify",
+      "started_utc": "2026-11-17T21:58:07.323220+00:00",
+      "seconds": 0.315,
+      "exit_code": 0,
+      "log": "go-mod-verify.log"
+    },
+    {
+      "name": "windows-vet",
+      "command": "GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet ./...",
+      "started_utc": "2026-11-17T21:58:07.639027+00:00",
+      "seconds": 1.325,
+      "exit_code": 0,
+      "log": "windows-vet.log"
+    },
+    {
+      "name": "pairedlink-windows-compile",
+      "command": "GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o <compile-output>/pairedlink.test.exe ./internal/pairedlink",
+      "started_utc": "2026-11-17T21:58:08.966489+00:00",
+      "seconds": 2.049,
+      "exit_code": 0,
+      "log": "pairedlink-windows-compile.log"
+    }
+  ],
+  "python_runs": {
+    "source_commit": "f7824ba6bdb2ed3c42a0e3219f519b536aa129cf",
+    "runs": [
+      {
+        "name": "finance",
+        "command": "python -W error::ResourceWarning -m unittest discover -s finance -p test_*.py -q",
+        "started_utc": "2026-11-17T21:53:08.885132+00:00",
+        "seconds": 0.805,
+        "exit_code": 0,
+        "log": "finance.log"
+      },
+      {
+        "name": "conformance",
+        "command": "python -W error::ResourceWarning -m unittest discover -s tests/conformance -p test_*.py -q",
+        "started_utc": "2026-11-17T21:53:09.690755+00:00",
+        "seconds": 0.369,
+        "exit_code": 0,
+        "log": "conformance.log"
+      },
+      {
+        "name": "handoff",
+        "command": "python -W error::ResourceWarning -m unittest discover -s scripts/handoff -p test_*.py -q",
+        "started_utc": "2026-11-17T21:53:10.060081+00:00",
+        "seconds": 0.218,
+        "exit_code": 0,
+        "log": "handoff.log"
+      },
+      {
+        "name": "release",
+        "command": "python -W error::ResourceWarning -m unittest discover -s scripts/release -p test_*.py -q",
+        "started_utc": "2026-11-17T21:53:10.278509+00:00",
+        "seconds": 0.768,
+        "exit_code": 0,
+        "log": "release.log"
+      },
+      {
+        "name": "handoff-evidence",
+        "command": "python scripts/handoff/verify_evidence.py",
+        "started_utc": "2026-11-17T21:53:11.046774+00:00",
+        "seconds": 0.215,
+        "exit_code": 0,
+        "log": "handoff-evidence.log"
+      }
+    ]
+  },
+  "python_test_counts": {
+    "finance": 28,
+    "conformance": 16,
+    "handoff": 4,
+    "release": 10
+  },
+  "prior_windows_compilation": {
+    "source_commit": "f7824ba6bdb2ed3c42a0e3219f519b536aa129cf",
+    "target": "windows/amd64",
+    "native_executed": false,
+    "runs": [
+      {
+        "name": "windows-vet",
+        "command": "GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet ./...",
+        "started_utc": "2026-11-17T21:54:14.068167+00:00",
+        "seconds": 6.566,
+        "exit_code": 0,
+        "log": "windows-vet.log"
+      },
+      {
+        "name": "keycustody-windows-compile",
+        "command": "GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o <compile-output>/keycustody.test.exe ./internal/keycustody",
+        "started_utc": "2026-11-17T21:54:20.635069+00:00",
+        "seconds": 0.827,
+        "exit_code": 0,
+        "log": "keycustody-windows-compile.log"
+      },
+      {
+        "name": "devicectl-windows-compile",
+        "command": "GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o <compile-output>/devicectl.test.exe ./cmd/devicectl",
+        "started_utc": "2026-11-17T21:54:21.462783+00:00",
+        "seconds": 1.122,
+        "exit_code": 0,
+        "log": "devicectl-windows-compile.log"
+      },
+      {
+        "name": "pairedlink-windows-compile",
+        "command": "GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o <compile-output>/pairedlink.test.exe ./internal/pairedlink",
+        "started_utc": "2026-11-17T21:54:22.585432+00:00",
+        "seconds": 1.777,
+        "exit_code": 0,
+        "log": "pairedlink-windows-compile.log"
+      },
+      {
+        "name": "devicemcp-windows-compile",
+        "command": "GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o <compile-output>/devicemcp.test.exe ./internal/devicemcp",
+        "started_utc": "2026-11-17T21:54:24.364456+00:00",
+        "seconds": 1.629,
+        "exit_code": 0,
+        "log": "devicemcp-windows-compile.log"
+      }
+    ]
+  },
+  "native_windows_tests_executed": false,
+  "history_verification": {
+    "artifacts": 113,
+    "bytes": 80883,
+    "source_revision": "3c191e4cd0589512195323b4880945e6021f5821"
+  },
+  "scope_notes": [
+    "The local source commit/tree will be mapped to a published source snapshot in docs/release/VALIDATION_2026-11-18.md.",
+    "Python test inputs and provider experiment files are unchanged from f7824ba to the final code commit; Go and Windows vet and pairedlink Windows test compilation were rerun after the legacy transport correction.",
+    "Windows compile-only outputs are not native passes. No Mac, Rust execution, public deployment, high-load traffic or customer workload was used.",
+    "The maintained-provider flow and durable-outcome tests are separate evidence: the 23-case provider helper does not configure OperationStore."
+  ],
+  "published_equivalent_source_commit": "cfe257da471136b29a2dce10ee5d05f5d79b4f3c",
+  "input_object_mapping": "release-candidate.json"
+}

@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "kind": "final-source-vulnerability-summary",
+  "source_revision": "a609256e348f514f25c79fa47eff13c748ab18ff",
+  "source_tree": "beb1eb3312b78fbdc6762801a77182bd2a3ebc10",
+  "source_sha256": "2f16632917241ae21f4405801acfdeb34612423af6c804d803e3c4f6e3c90b27",
+  "source_file_count": 82,
+  "production_delta": [
+    "internal/pairedlink/relay.go"
+  ],
+  "expected_relay_sha256": "ca119de65bb7746fb95ef6ea5b18e5437cc531436d5e784db5085c6dd5431266",
+  "scanner_version": "v1.10.0",
+  "scanner_binary_sha256": "6ab19074d86f9b88873d50150c49f1174a38f741e27dfeed0acdc10588631d5f",
+  "toolchain": "go1.27.4",
+  "scan_mode": "source",
+  "scan_level": "symbol",
+  "tests_included": false,
+  "database": "https://vuln.go.dev",
+  "database_mode": "online",
+  "timeout_seconds_per_target": 120,
+  "GOMAXPROCS": "2",
+  "results": [
+    {
+      "target": "linux",
+      "result": "PASS_NO_FINDINGS",
+      "receipt": "govulncheck-final-linux-receipt.json",
+      "started_at": "2026-11-19T00:49:29.521720+00:00",
+      "completed_at": "2026-11-19T00:49:50.437688+00:00",
+      "elapsed_seconds": 20.916,
+      "finding_count": 0,
+      "exit_code": 0,
+      "timed_out": false,
+      "stderr_bytes": 0,
+      "output_sha256": "aff69c7a7b8147a3b93c2350b155ee46de1b8adc93ce86f7d71f91d14517a60c",
+      "database_last_modified": "2026-11-11T02:51:11Z",
+      "go_version": "go1.27.4",
+      "source_unchanged_during_scan": true
+    },
+    {
+      "target": "windows",
+      "result": "PASS_NO_FINDINGS",
+      "receipt": "govulncheck-final-windows-receipt.json",
+      "started_at": "2026-11-19T00:49:50.516213+00:00",
+      "completed_at": "2026-11-19T00:50:12.754722+00:00",
+      "elapsed_seconds": 22.238,
+      "finding_count": 0,
+      "exit_code": 0,
+      "timed_out": false,
+      "stderr_bytes": 0,
+      "output_sha256": "1584eae8dca9f96a5c424b70a01512ea4cf1f51e8a8546d27e4a4191d48c1238",
+      "database_last_modified": "2026-11-11T02:51:11Z",
+      "go_version": "go1.27.4",
+      "source_unchanged_during_scan": true
+    }
+  ],
+  "limitations": [
+    "Known-vulnerability source analysis; not a complete security audit.",
+    "Windows-targeted analysis runs on Linux and is not native Windows acceptance.",
+    "Database timestamp is reported by the live service; no newer database content is asserted."
+  ],
+  "prior_evidence_preserved": true,
+  "repository_modified": false
+}

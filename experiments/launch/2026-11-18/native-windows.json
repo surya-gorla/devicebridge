@@ -1,0 +1,28 @@
+{
+  "observed_local_date": "2026-11-18",
+  "timezone": "Asia/Kolkata",
+  "scope": "authorized Windows developer computer; isolated private checkout; disposable native unit tests",
+  "source_commit": "ebe7fdd622dcde8c5a8de95cd745abf03d04c4d2",
+  "platform": "Windows 11 Home Single Language 10.0.26200 amd64",
+  "reported_go": "go1.27.4 windows/amd64",
+  "native_command": "go test -count=1 -v -timeout=90s -run ^TestWindows ./internal/keycustody",
+  "native_test_result": "blocked_before_tests",
+  "native_package_executed": false,
+  "diagnostic_sanitized": "go: error obtaining buildID for go tool compile: fork/exec <approved-user-toolchain>/pkg/tool/windows_amd64/compile.exe: An Application Control policy has blocked this file.",
+  "security_policy_changed": false,
+  "certificate_data_exported": false,
+  "valid_current_user_code_signing_certificates_with_private_key": 0,
+  "certificate_inventory_method": "Get-ChildItem Cert:\\CurrentUser\\My -CodeSigningCert; count currently valid certificates with HasPrivateKey; return count only",
+  "docker_server": "linux 29.9.3",
+  "docker_native_windows_claim": false,
+  "limits": [
+    "A cross-compiled Windows binary is not a native test pass.",
+    "The inspected certificate store is CurrentUser only, not all possible external signing services.",
+    "No machine-wide trust changes, security exceptions, code signing, paid service or customer installation occurred."
+  ],
+  "private_git_bundle_transfer": "stopped_after_automatic_approval_review_rejection",
+  "transfer_rejection_reason": "Sensitive private-source egress to Windows destination was not specifically authorized for this payload; no workaround attempted.",
+  "bundle_decoded_or_imported": false,
+  "source_persistence_alternative": "authorized project GitHub connector; no further Windows source transfer",
+  "partial_transfer_cleanup_confirmed": true
+}

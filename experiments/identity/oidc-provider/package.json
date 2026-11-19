@@ -1,0 +1,13 @@
+{
+  "name": "devicebridge-disposable-identity-protocol-fixture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "python3 run.py",
+    "protocol": "node probe.mjs --protocol-only"
+  },
+  "dependencies": {
+    "oidc-provider": "9.15.0",
+    "openid-client": "6.9.0"
+  }
+}

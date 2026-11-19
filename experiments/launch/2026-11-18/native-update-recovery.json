@@ -1,0 +1,26 @@
+{
+  "source_commit": "df2b700f036f5a16131f8d8c508fa8a2210ec5d6",
+  "source_tree": "29ce580de9817afd18ae93f6c07dfbc986f0c32e",
+  "artifact_source": "5bee989f80b7145397d46f7527740ffe4d31f21f",
+  "started_utc": "2026-11-17T23:48:39.085578+00:00",
+  "phases": {
+    "release_tests": {
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_bundle_bytes_ignore_windows_path_comparison (test_candidate.BuildReproducibilityTests.test_bundle_bytes_ignore_windows_path_comparison) ... ok\ntest_source_archive_ignores_checkout_line_ending_settings (test_candidate.BuildReproducibilityTests.test_source_archive_ignores_checkout_line_ending_settings) ... ok\ntest_duplicate_json_and_unbounded_metadata_rejected (test_candidate.CandidateTests.test_duplicate_json_and_unbounded_metadata_rejected) ... ok\ntest_lock_and_capacity_fail_closed (test_candidate.CandidateTests.test_lock_and_capacity_fail_closed) ... ok\ntest_loss_corruption_and_current_tamper_do_not_reset_history (test_candidate.CandidateTests.test_loss_corruption_and_current_tamper_do_not_reset_history) ... ok\ntest_paths_links_extra_files_and_wrong_architecture_are_denied (test_candidate.CandidateTests.test_paths_links_extra_files_and_wrong_architecture_are_denied) ... ok\ntest_private_smoke_exercises_owned_crashes_and_keeps_release_denied (test_candidate.CandidateTests.test_private_smoke_exercises_owned_crashes_and_keeps_release_denied) ... ok\ntest_private_smoke_failed_cli_omits_paths_and_fixture_contents (test_candidate.CandidateTests.test_private_smoke_failed_cli_omits_paths_and_fixture_contents) ... ok\ntest_private_smoke_recovery_refuses_unowned_or_unconfirmed_interruption (test_candidate.CandidateTests.test_private_smoke_recovery_refuses_unowned_or_unconfirmed_interruption) ... ok\ntest_private_smoke_rejects_missing_ack_pin_or_newer_version_before_staging (test_candidate.CandidateTests.test_private_smoke_rejects_missing_ack_pin_or_newer_version_before_staging) ... ok\ntest_private_upgrade_exact_rollback_and_high_water (test_candidate.CandidateTests.test_private_upgrade_exact_rollback_and_high_water) ... ok\ntest_rollback_cannot_authorize_unknown_old_bundle (test_candidate.CandidateTests.test_rollback_cannot_authorize_unknown_old_bundle) ... ok\ntest_signing_copy_reseal_never_claims_signed_or_allows_metadata_changes (test_candidate.CandidateTests.test_signing_copy_reseal_never_claims_signed_or_allows_metadata_changes) ... ok\ntest_tampered_binary_and_manifest_are_denied (test_candidate.CandidateTests.test_tampered_binary_and_manifest_are_denied) ... ok\ntest_unknown_signer_unsigned_and_no_timestamp_are_denied (test_candidate.CandidateTests.test_unknown_signer_unsigned_and_no_timestamp_are_denied) ... ok\ntest_upgrade_cannot_change_active_architecture (test_candidate.CandidateTests.test_upgrade_cannot_change_active_architecture) ... ok\ntest_verify_requires_out_of_band_pin_and_rejects_customer_release (test_candidate.CandidateTests.test_verify_requires_out_of_band_pin_and_rejects_customer_release) ... ok\n\n----------------------------------------------------------------------\nRan 17 tests in 50.952s\n\nOK\n"
+    },
+    "build_update": {
+      "exit_code": 0,
+      "stdout": "{\"archive_sha256\": \"e0265f46b5820bbd66cc68e7e0e31a5aaf153b9c16cf1fce5821ee811777ffdd\", \"customer_release_authorized\": false, \"manifest_sha256\": \"3ea36edeaf7fb7871f33cbdf844af764a50441358247ecb439759801f87535c4\", \"source_commit\": \"5bee989f80b7145397d46f7527740ffe4d31f21f\"}\n",
+      "stderr": ""
+    },
+    "native_stage_recovery": {
+      "exit_code": 0,
+      "stdout": "{\"candidate_executables_run\": false, \"check_count\": 15, \"checks\": [\"initial-file-stage\", \"duplicate-stage-preserves-state\", \"wrong-current-denied\", \"tampered-update-denied\", \"customer-release-remains-denied\", \"upgrade-preserves-synthetic-state\", \"unauthorized-rollback-denied\", \"exact-rollback-retains-high-water-and-synthetic-state\", \"unknown-rollback-denied\", \"missing-state-denied\", \"corrupt-state-denied\", \"owned-child-recovery-during-copy\", \"owned-child-recovery-before-pointer\", \"owned-child-recovery-after-pointer\", \"native-unapproved-signature-denied\"], \"customer_release_authorized\": false, \"host_os\": \"Windows\", \"initial_manifest_sha256\": \"90208ed664955930083c9934c1e5252c356d2c3c56f4ea71d8a61f7d9d0dba52\", \"initial_source_commit\": \"5bee989f80b7145397d46f7527740ffe4d31f21f\", \"initial_version\": \"0.0.1\", \"kind\": \"private-file-stage-recovery-smoke\", \"native_signature_denial_checked\": true, \"native_windows\": true, \"packager_sha256\": \"a4074bb7fc607ec48f6d02f64f9673289502ca85cae4e218bb17b06d1f7902e1\", \"passed\": true, \"python_version\": \"3.13.9\", \"schema\": 1, \"seconds\": 64.857, \"signed_installation_accepted\": false, \"smoke_script_sha256\": \"2b2f2341ffac3e420abf745cbb82c978fb52eaac3eb7cbad6ec1bdb882c6b286\", \"synthetic_state_only\": true, \"target_arch\": \"amd64\", \"update_manifest_sha256\": \"3ea36edeaf7fb7871f33cbdf844af764a50441358247ecb439759801f87535c4\", \"update_source_commit\": \"5bee989f80b7145397d46f7527740ffe4d31f21f\", \"update_version\": \"0.0.2\"}\n",
+      "stderr": ""
+    }
+  },
+  "finished_utc": "2026-11-17T23:50:42.071136+00:00",
+  "worktree_clean": true,
+  "passed": true
+}

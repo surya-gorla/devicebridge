@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/surya-gorla/devicebridge/internal/statefile"
 	bolt "go.etcd.io/bbolt"
 )
 
@@ -37,20 +38,26 @@ type Store struct {
 	namespace string
 	limit     int
 	failed    bool
+	private   bool
+	custody   *statefile.Custody
 }
 
 // Initialize is an explicit provisioning action; it refuses an existing file.
-func Initialize(filename, namespace string, maxRecords int) (*Store, error) {
-	return openStore(filename, namespace, maxRecords, true)
+func Initialize(filename, namespace string, maxRecords int, custodyOptions ...statefile.Options) (*Store, error) {
+	return openStore(filename, namespace, maxRecords, true, custodyOptions...)
 }
 
 // OpenExisting never creates a missing journal. Recovery makes unfinished
 // dispatches unknown and unfinished queued work failed; neither is retried.
-func OpenExisting(filename, namespace string, maxRecords int) (*Store, error) {
-	return openStore(filename, namespace, maxRecords, false)
+func OpenExisting(filename, namespace string, maxRecords int, custodyOptions ...statefile.Options) (*Store, error) {
+	return openStore(filename, namespace, maxRecords, false, custodyOptions...)
 }
 
-func openStore(filename, namespace string, limit int, initialize bool) (*Store, error) {
+func openStore(filename, namespace string, limit int, initialize bool, custodyOptions ...statefile.Options) (*Store, error) {
+	private, err := statefile.Required(custodyOptions...)
+	if err != nil {
+		return nil, ErrUnavailable
+	}
 	if !filepath.IsAbs(filename) || filepath.Base(filename) != "operations.db" ||
 		!namePattern.MatchString(namespace) || limit < 1 || limit > MaxRecords {
 		return nil, ErrInvalid
@@ -72,9 +79,18 @@ func openStore(filename, namespace string, limit int, initialize bool) (*Store, 
 	} else if !initialize || !os.IsNotExist(err) {
 		return nil, ErrUnavailable
 	}
-	store := &Store{filename: filename, directory: directory, namespace: namespace, limit: limit}
+	store := &Store{filename: filename, directory: directory, namespace: namespace, limit: limit, private: private}
+	complete := false
+	defer func() {
+		if !complete {
+			store.custody.Close()
+		}
+	}()
 	options := &bolt.Options{Timeout: 250 * time.Millisecond, MaxSize: maxDatabaseBytes, NoSync: false, NoFreelistSync: false, NoGrowSync: false}
-	options.OpenFile = func(_ string, _ int, _ os.FileMode) (*os.File, error) {
+	options.OpenFile = func(requestedPath string, requestedFlags int, requestedMode os.FileMode) (*os.File, error) {
+		if private && (store.custody != nil || requestedPath != filename || requestedFlags != os.O_RDWR|os.O_CREATE || requestedMode != 0600) {
+			return nil, ErrUnavailable
+		}
 		root, err := os.OpenRoot(dir)
 		if err != nil {
 			return nil, err
@@ -88,7 +104,12 @@ func openStore(filename, namespace string, limit int, initialize bool) (*Store, 
 		if initialize {
 			flags |= os.O_CREATE | os.O_EXCL
 		}
-		file, err := root.OpenFile("operations.db", flags, 0600)
+		var file *os.File
+		if private {
+			file, store.custody, err = statefile.Open(filename, initialize, directory, existingFile, maxDatabaseBytes)
+		} else {
+			file, err = root.OpenFile("operations.db", flags, 0600)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -107,6 +128,10 @@ func openStore(filename, namespace string, limit int, initialize bool) (*Store, 
 		return nil, ErrUnavailable
 	}
 	store.db = db
+	if !store.sameFile() {
+		db.Close()
+		return nil, ErrUnavailable
+	}
 	if initialize {
 		err = db.Update(func(tx *bolt.Tx) error {
 			meta, err := tx.CreateBucket(metadataBucket)
@@ -145,6 +170,7 @@ func openStore(filename, namespace string, limit int, initialize bool) (*Store, 
 		db.Close()
 		return nil, ErrUnavailable
 	}
+	complete = true
 	return store, nil
 }
 
@@ -169,6 +195,9 @@ func statePathInfo(name string) (os.FileInfo, error) {
 }
 
 func (s *Store) sameFile() bool {
+	if s.private && s.custody.Check() != nil {
+		return false
+	}
 	directory, err := statePathInfo(filepath.Dir(s.filename))
 	if err != nil || !directory.IsDir() || !privateMode(directory) || !os.SameFile(directory, s.directory) {
 		return false
@@ -370,11 +399,12 @@ func (s *Store) Close() error {
 	defer s.mu.Unlock()
 	s.failed = true
 	if s.db == nil {
-		return nil
+		return s.custody.Close()
 	}
 	err := s.db.Close()
 	s.db = nil
-	if err != nil {
+	custodyErr := s.custody.Close()
+	if err != nil || custodyErr != nil {
 		return ErrUnavailable
 	}
 	return nil

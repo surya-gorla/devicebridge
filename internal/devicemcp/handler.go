@@ -40,14 +40,19 @@ type Config struct {
 	// never a caller argument. Neither value authorizes a file operation.
 	OperationStore *operationlog.Store
 	WorkspaceID    string
+	// RequireDurableOperations makes an explicit caller operation ID mandatory
+	// for every read/list. It requires the opened journal and WorkspaceID above;
+	// ordinary optional-recovery callers retain their existing behavior.
+	RequireDurableOperations bool
 }
 
 type service struct {
-	coordinator *pairing.Coordinator
-	relay       *pairedlink.Server
-	now         func() time.Time
-	operations  *operationlog.Store
-	workspaceID string
+	coordinator    *pairing.Coordinator
+	relay          *pairedlink.Server
+	now            func() time.Time
+	operations     *operationlog.Store
+	workspaceID    string
+	requireDurable bool
 }
 
 type deviceSummary struct {
@@ -85,7 +90,7 @@ type statusArgs struct {
 	OperationID string `json:"operation_id"`
 }
 
-func fileSchema(recovery bool) map[string]any {
+func fileSchema(recovery, required bool) map[string]any {
 	properties := map[string]any{
 		"device_id": map[string]any{"type": "string", "pattern": "^dev_[0-9a-f]{32}$", "description": "Explicitly selected enrolled device ID"},
 		"path":      map[string]any{"type": "string", "minLength": 1, "maxLength": 512, "description": "Canonical path relative to the approved device workspace"},
@@ -94,9 +99,13 @@ func fileSchema(recovery bool) map[string]any {
 	if recovery {
 		properties["operation_id"] = operationIDSchema()
 	}
+	requiredFields := []string{"device_id", "path", "approval"}
+	if required {
+		requiredFields = append(requiredFields, "operation_id")
+	}
 	return map[string]any{
 		"type": "object", "additionalProperties": false,
-		"required": []string{"device_id", "path", "approval"}, "properties": properties,
+		"required": requiredFields, "properties": properties,
 	}
 }
 
@@ -146,6 +155,9 @@ func (s *service) workspace(ctx context.Context, id string) (*pairedlink.Authori
 }
 
 func (s *service) readFile(ctx context.Context, _ *mcp.CallToolRequest, input fileArgs) (*mcp.CallToolResult, readResult, error) {
+	if s.requireDurable && input.OperationID == "" {
+		return nil, readResult{}, errDenied
+	}
 	if input.OperationID != "" {
 		result, err := s.executeDurable(ctx, demorpc.OperationRead, input)
 		if err != nil {
@@ -174,6 +186,9 @@ func (s *service) readFile(ctx context.Context, _ *mcp.CallToolRequest, input fi
 }
 
 func (s *service) listDirectory(ctx context.Context, _ *mcp.CallToolRequest, input fileArgs) (*mcp.CallToolResult, listResult, error) {
+	if s.requireDurable && input.OperationID == "" {
+		return nil, listResult{}, errDenied
+	}
 	if input.OperationID != "" {
 		result, err := s.executeDurable(ctx, demorpc.OperationList, input)
 		if err != nil {
@@ -256,7 +271,8 @@ func NewLocalHandler(cfg Config) (http.Handler, error) {
 		return nil, errors.New("configured access-token guard, enrollment coordinator and relay required")
 	}
 	if (cfg.OperationStore == nil) != (cfg.WorkspaceID == "") ||
-		(cfg.OperationStore != nil && !workspaceIDPattern.MatchString(cfg.WorkspaceID)) {
+		(cfg.OperationStore != nil && !workspaceIDPattern.MatchString(cfg.WorkspaceID)) ||
+		(cfg.RequireDurableOperations && cfg.OperationStore == nil) {
 		return nil, errors.New("operation recovery requires a durable store and fixed workspace identifier")
 	}
 	resource, err := url.Parse(cfg.Guard.ResourceID())
@@ -269,15 +285,16 @@ func NewLocalHandler(cfg Config) (http.Handler, error) {
 	if now == nil {
 		now = time.Now
 	}
-	s := &service{coordinator: cfg.Coordinator, relay: cfg.Relay, now: now, operations: cfg.OperationStore, workspaceID: cfg.WorkspaceID}
+	s := &service{coordinator: cfg.Coordinator, relay: cfg.Relay, now: now, operations: cfg.OperationStore,
+		workspaceID: cfg.WorkspaceID, requireDurable: cfg.RequireDurableOperations}
 	server := mcp.NewServer(&mcp.Implementation{Name: "devicebridge-enrolled-local", Version: "0.1.0"}, &mcp.ServerOptions{
 		Capabilities: &mcp.ServerCapabilities{},
 		Instructions: "Local enrolled-device integration. Select an owned device. Each file operation needs files:read and a separate one-use owner-signed permission.",
 	})
 	mcp.AddTool(server, &mcp.Tool{Name: "list_devices", Description: "List this account's enrolled devices; requires devices:list."}, s.listDevices)
 	recovery := cfg.OperationStore != nil
-	mcp.AddTool(server, &mcp.Tool{Name: "read_text_file", Description: "Read a bounded UTF-8 file from the selected enrolled device's approved workspace.", InputSchema: fileSchema(recovery)}, s.readFile)
-	mcp.AddTool(server, &mcp.Tool{Name: "list_directory", Description: "List bounded entries in the selected enrolled device's approved workspace.", InputSchema: fileSchema(recovery)}, s.listDirectory)
+	mcp.AddTool(server, &mcp.Tool{Name: "read_text_file", Description: "Read a bounded UTF-8 file from the selected enrolled device's approved workspace.", InputSchema: fileSchema(recovery, cfg.RequireDurableOperations)}, s.readFile)
+	mcp.AddTool(server, &mcp.Tool{Name: "list_directory", Description: "List bounded entries in the selected enrolled device's approved workspace.", InputSchema: fileSchema(recovery, cfg.RequireDurableOperations)}, s.listDirectory)
 	if recovery {
 		mcp.AddTool(server, &mcp.Tool{Name: "operation_status", Description: "Read broker outcome metadata for an owned device; requires files:read. Returns no file content and does not dispatch a device operation.", InputSchema: map[string]any{
 			"type": "object", "additionalProperties": false, "required": []string{"device_id", "operation_id"},

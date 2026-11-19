@@ -1,0 +1,24 @@
+{
+  "observed_utc": "2026-11-17T21:45:52.128273+00:00",
+  "completed_utc": "2026-11-17T21:46:17.768011+00:00",
+  "metadata_url": "https://go.dev/dl/?mode=json",
+  "download_url": "https://go.dev/dl/go1.27.4.linux-amd64.tar.gz",
+  "final_url": "https://dl.google.com/go/go1.27.4.linux-amd64.tar.gz",
+  "filename": "go1.27.4.linux-amd64.tar.gz",
+  "sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
+  "size": 70680823,
+  "version": "go version go1.27.4 linux/amd64",
+  "source_config_modified": false,
+  "support_policy_url": "https://go.dev/doc/devel/release",
+  "supported_release_families": [
+    "1.27",
+    "1.26"
+  ],
+  "candidate_version": "go1.27.4",
+  "older_go1_25_status": "outside two-newer-major support window since Go1.27.0 on 2026-08-19",
+  "archive_checksum_matches_official_metadata": true,
+  "archive_size_matches_official_metadata": true,
+  "archive_extracted_only_after_verification": true,
+  "existing_toolchain_replaced": false,
+  "native_windows_acceptance": false
+}

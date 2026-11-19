@@ -1,0 +1,18 @@
+{
+  "baseline_commit": "432d1abd98d3b0781602dcb5d4535048f5dca97c",
+  "scope": "synthetic Linux fixtures only",
+  "results": [
+    {
+      "case": "queued-cancellation",
+      "test_exit_code": 1,
+      "expected_failure_reproduced": true,
+      "output": "--- FAIL: TestProbeCancelledQueuedReadLeavesDeviceConnected (0.19s)\n    baseline_probe_linux_test.go:55: request cancellation did not interrupt the wait for the per-device writer\n    baseline_probe_linux_test.go:62: cancelled queued call returned enrolled synthetic device is offline, want context.Canceled\nFAIL\nFAIL\tgithub.com/surya-gorla/devicebridge/internal/pairedlink\t0.204s\nFAIL\n"
+    },
+    {
+      "case": "fifo",
+      "test_exit_code": 1,
+      "expected_failure_reproduced": true,
+      "output": "--- FAIL: TestFIFOsRejectedWithoutWaitingForWriter (4.02s)\n    --- FAIL: TestFIFOsRejectedWithoutWaitingForWriter/read/pipe (1.00s)\n        baseline_probe_linux_test.go:55: FIFO rejection waited for a writer\n    --- FAIL: TestFIFOsRejectedWithoutWaitingForWriter/read/link (1.00s)\n        baseline_probe_linux_test.go:55: FIFO rejection waited for a writer\n    --- FAIL: TestFIFOsRejectedWithoutWaitingForWriter/list/pipe (1.00s)\n        baseline_probe_linux_test.go:55: FIFO rejection waited for a writer\n    --- FAIL: TestFIFOsRejectedWithoutWaitingForWriter/list/link (1.01s)\n        baseline_probe_linux_test.go:55: FIFO rejection waited for a writer\nFAIL\nFAIL\tgithub.com/surya-gorla/devicebridge/internal/agent\t4.035s\nFAIL\n"
+    }
+  ]
+}

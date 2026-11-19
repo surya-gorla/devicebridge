@@ -1,0 +1,10 @@
+{
+  "remote_commit": "432d1abd98d3b0781602dcb5d4535048f5dca97c",
+  "command": "go test -race -count=1 -p=2 ./...",
+  "exit_code": 0,
+  "elapsed_seconds": 96.279,
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "GOMAXPROCS": 2,
+  "GOMEMLIMIT": "512MiB (soft, not hard isolation)",
+  "go": "1.25.14"
+}

@@ -1,0 +1,124 @@
+{
+  "source_commit": "5bee989f80b7145397d46f7527740ffe4d31f21f",
+  "source_tree": "57302744cfdb386e2da207b2d476878194f62087",
+  "started_at_utc": "2026-11-17T23:39:22.2589620Z",
+  "finished_at_utc": "2026-11-17T23:40:52.4587133Z",
+  "native_platform": "windows/amd64",
+  "go_version": "go1.27.4",
+  "python_version": "3.13.9",
+  "go_test_exit": 0,
+  "release_python_test_exit": 0,
+  "release_python_tests": 12,
+  "release_python_elapsed_seconds": 27.956,
+  "build_exit_codes": [
+    0,
+    0
+  ],
+  "worktree_clean": true,
+  "zip_sha256": "639ee55d6037e0466b960e9122151017390bd915e061fda2af777a890aee09c9",
+  "manifest_sha256": "90208ed664955930083c9934c1e5252c356d2c3c56f4ea71d8a61f7d9d0dba52",
+  "binary_sha256": {
+    "device-agent.exe": "90c51a33f0181e2aa8084f018bdb15dcb02e8d5bbc2df3d193ce6c80e74e804d",
+    "devicectl.exe": "77a3809870de3e6f51174a7b165793ea0141333a6292a180c2e67668ea63b36c"
+  },
+  "all_four_builds_byte_identical": true,
+  "linux_builds": 2,
+  "windows_builds": 2,
+  "go_packages": [
+    {
+      "package": "github.com/surya-gorla/devicebridge/cmd/bench-sustained",
+      "elapsed": "4.611s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/cmd/device-simulator",
+      "elapsed": "1.232s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/cmd/devicectl",
+      "elapsed": "2.787s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/cmd/gateway-go",
+      "elapsed": "1.262s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/cmd/mcp-local-go",
+      "elapsed": "2.134s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/agent",
+      "elapsed": "1.064s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/broker",
+      "elapsed": "2.358s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/demodevice",
+      "elapsed": "2.421s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/demoowner",
+      "elapsed": "2.242s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/demorpc",
+      "elapsed": "1.864s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/devicemcp",
+      "elapsed": "6.005s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/gateway",
+      "elapsed": "1.558s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/keycustody",
+      "elapsed": "1.561s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/mcplocal",
+      "elapsed": "2.696s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/oauthmcp",
+      "elapsed": "1.513s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/oauthmeta",
+      "elapsed": "1.667s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/opauth",
+      "elapsed": "2.860s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/opcontract",
+      "elapsed": "1.290s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/operationlog",
+      "elapsed": "3.102s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/pairedlink",
+      "elapsed": "13.996s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/pairing",
+      "elapsed": "6.878s"
+    },
+    {
+      "package": "github.com/surya-gorla/devicebridge/internal/resourceauth",
+      "elapsed": "4.519s"
+    }
+  ],
+  "go_packages_without_tests": 10,
+  "customer_release_authorized": false,
+  "limits": [
+    "Exact source, toolchain and committed attributes; explicit local attribute overrides are not normalized.",
+    "Unsigned private local-utility bundle, not an installed remote product.",
+    "PowerShell wraps Python stderr in a NativeCommandError display record; explicit Python process exit is zero and unittest reports OK."
+  ]
+}

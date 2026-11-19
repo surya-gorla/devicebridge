@@ -1,0 +1,12 @@
+{
+  "observed_utc": "2026-11-17T21:55:04.728598+00:00",
+  "action_rejected": "polling the started online source-scan session",
+  "reason": "Automatic approval review stated that vulnerability-service requests could disclose repository-derived module metadata without explicit end-user authorization.",
+  "prior_network_requests": "not established; the start had returned a running session before polling was rejected",
+  "no_further_online_repo_derived_request_retried": true,
+  "owned_processes_found_and_stopped_by_artifact_descriptor": 0,
+  "source_scan_result_available": false,
+  "raw_output_bytes": 0,
+  "stderr_bytes": 0,
+  "safer_alternative": "download the generic complete public database independently of repository contents, then analyze locally through file:// only"
+}

@@ -1,0 +1,336 @@
+{
+  "algorithm": "sha256 of sorted <file_sha256>  <relative_path> newline records",
+  "scope": "all tracked/untracked non-test Go sources plus go.mod/go.sum; tests and docs excluded",
+  "sha256": "82fa74332b9e9b462e8cb7990023c05621ab48d75130a6ab0ceb07a08ada7392",
+  "file_count": 82,
+  "files": [
+    {
+      "path": "cmd/bench-local/main.go",
+      "sha256": "d2c8d6312d780a9c66a5c1204669642cd1443caf781c05fceb7b47211bc99c2c"
+    },
+    {
+      "path": "cmd/bench-sustained/main.go",
+      "sha256": "ca1a9a3e338b4bba2ea13fd3ec4880dfdf0b9f4d582bd1f03387f199e0ea6bf4"
+    },
+    {
+      "path": "cmd/broker-conformance/main.go",
+      "sha256": "a387d0e0995f37441d87b84111213be3652e6ef31aed2a5b92b558ab237abeee"
+    },
+    {
+      "path": "cmd/broker-go/main.go",
+      "sha256": "190cabee6dd40649292ce59d4f4faf61627ca4985ab5f189a01fec94a3672915"
+    },
+    {
+      "path": "cmd/demo-bridge/main.go",
+      "sha256": "748dbe26ea20cc110ba2e44833964eff8d73ac399f9922bb75d081da6e374290"
+    },
+    {
+      "path": "cmd/demo-client/main.go",
+      "sha256": "248dd2c967e04577cdebd0233e8483c1eb0fd93bbb3d59f5c4c2db7201a4e828"
+    },
+    {
+      "path": "cmd/demo-device/main.go",
+      "sha256": "e144fe53cafff3f1dd0af3d99b9b159ef168ddd844b2395e66feff4b5ed9488f"
+    },
+    {
+      "path": "cmd/demo-owner/main.go",
+      "sha256": "10ba61ceffe8b2a5a5f5cb63e107771c554545e9b7683d06e7173f84689d452a"
+    },
+    {
+      "path": "cmd/device-agent/main.go",
+      "sha256": "d8130c516758c3982b8c4d04dc5455fbb9c08f93238fd4e1a5cc63778b8d460a"
+    },
+    {
+      "path": "cmd/device-agent/runtime.go",
+      "sha256": "f62e7bf1c9f2c65beb11ff23fba12f5e014fb1333101b190a6b85e023ca33a10"
+    },
+    {
+      "path": "cmd/device-simulator/main.go",
+      "sha256": "1ae052439ca5650cd51261422fa867b4809965b7c7b8fc16f5671b9a1e09f2a1"
+    },
+    {
+      "path": "cmd/devicebridge/main.go",
+      "sha256": "37ba86fc9afe87aa4d6b1d62867393d13eb30ee18c577a2f9671e8589279e594"
+    },
+    {
+      "path": "cmd/devicectl/command.go",
+      "sha256": "0e2998ffdb00744b130887d3fc5affce95ece77e701a5340563bf11976d7d501"
+    },
+    {
+      "path": "cmd/devicectl/main.go",
+      "sha256": "17f4304edc31d52c4081485e3cb2e7e28401b49c5be80dcf7337699c66d178ea"
+    },
+    {
+      "path": "cmd/devicectl/network.go",
+      "sha256": "35aafc3c357008e67d7c625f66599de4ee337ef28f86de87d6606b8dcf3919e7"
+    },
+    {
+      "path": "cmd/devicectl/platform_other.go",
+      "sha256": "18aa131e6ca71097b9c70a12f828fe21c8cdcdde405098bc4ec7b7c548643310"
+    },
+    {
+      "path": "cmd/devicectl/platform_windows.go",
+      "sha256": "18f8b6f28eeca3101dc7d26415cf65ccf18bd046d4eb85303770512d176d0bea"
+    },
+    {
+      "path": "cmd/devicectl/request.go",
+      "sha256": "2393f5431835c8b3ca944e90e54356aaa2b4db9ccd30d97cdacea745fbcba710"
+    },
+    {
+      "path": "cmd/gateway-go/main.go",
+      "sha256": "18aa15fd1ac6bf9b54275c37e2af5cf5bee70294b7783d618ae46efff849145c"
+    },
+    {
+      "path": "cmd/mcp-local-go/main.go",
+      "sha256": "6025958ab22bb2277c492f9187a91a279d0343d15909f1f9e3cf150b87767d78"
+    },
+    {
+      "path": "cmd/pairing-lab/main.go",
+      "sha256": "0a99dbf99ff75b71287eac252ed09373f63c9be85f42f481c56a505ad999c472"
+    },
+    {
+      "path": "experiments/identity/oidc-provider/bridgeprobe/main.go",
+      "sha256": "60e5a0c29509f24ea4f9d2f4ef547213b043facdf28c25de1f6687bca051a874"
+    },
+    {
+      "path": "go.mod",
+      "sha256": "848930c8dd0bcb57955aa1d9078ce3dc73973d11e4959d5a1a03cd5402fa3307"
+    },
+    {
+      "path": "go.sum",
+      "sha256": "bc6f8b41fd5b956f551760ee40a3a1e4756b847fec7f327d07396af38dde8f8c"
+    },
+    {
+      "path": "internal/agent/files.go",
+      "sha256": "82ce5dd596fb65964b4d03ec19dd92ca3f695135ab0ce67acc895f9213b2e307"
+    },
+    {
+      "path": "internal/agent/open_linux.go",
+      "sha256": "6f04d3f4200574226ff2ff8157e403d833a6af0dc850c0f2df7968495ecd287b"
+    },
+    {
+      "path": "internal/agent/open_other.go",
+      "sha256": "3581b9814ccf357d7281ad7abc81098b8bc0121fb8cc5a02641b5af11d3ba286"
+    },
+    {
+      "path": "internal/broker/broker.go",
+      "sha256": "5e2ad0d37351a96c1805626d2fdbe80cee94a4b3c7f1fa18f5e8a4ee01997864"
+    },
+    {
+      "path": "internal/demodevice/device.go",
+      "sha256": "fac62999dad0d153cf0fadcb62baac68d24fb37186171795e9ec7aa59a1d40c8"
+    },
+    {
+      "path": "internal/demodevice/execute.go",
+      "sha256": "0799250924c44ad64ba884dd9d1b669d9d8e6eb52f02c99c4219711b5d174c01"
+    },
+    {
+      "path": "internal/demodevice/reconnect.go",
+      "sha256": "58f09f366aea93fef3495b80555f260bb2769459173bdc4566a319000627afdd"
+    },
+    {
+      "path": "internal/demodevice/state.go",
+      "sha256": "0d73a754de408c4236104634e3bda010e19fd069b2f240d5a285aacdbff92a41"
+    },
+    {
+      "path": "internal/demoowner/owner.go",
+      "sha256": "20912b59f07bd52bfd47c1d49c58b0114c3f6a2839d017d02a13be6584197ace"
+    },
+    {
+      "path": "internal/demorpc/broker.go",
+      "sha256": "132764bb526ffc04a4bbca7511c78aaf25b678e9fa7fbdc12b54368d1db4c2de"
+    },
+    {
+      "path": "internal/demorpc/handler.go",
+      "sha256": "690ff49abeb4965feea95d3c5c682dcf4b8ae6e0d9318a820f8d1888ceb45d00"
+    },
+    {
+      "path": "internal/devicemcp/handler.go",
+      "sha256": "32faf81bcf344bd80ac02f7e7c4d325a1320169ecdd17393b396933133e509b5"
+    },
+    {
+      "path": "internal/gateway/gateway.go",
+      "sha256": "b228976fca02c91c932dba0183df9d73bd00672b6bd82012d99fd6b8288314f3"
+    },
+    {
+      "path": "internal/keycustody/database_windows.go",
+      "sha256": "c55ccf45084a33bb47ac128e7a59c5fd8085254c92ce9a10984f5fcb8f068a88"
+    },
+    {
+      "path": "internal/keycustody/directory_windows.go",
+      "sha256": "3111f31d629a9f8afae642740fc4b6d665bd50d93625f664454f50ce8821990a"
+    },
+    {
+      "path": "internal/keycustody/platform_other.go",
+      "sha256": "3d210a8bd00e806494fc99881455f501b9c9b1267944b416b099948678293e49"
+    },
+    {
+      "path": "internal/keycustody/protection_windows.go",
+      "sha256": "ec3389b3e880045f24ee619ad589a35f9cb34d2e2664ea4eac0b78f46e63eaa3"
+    },
+    {
+      "path": "internal/keycustody/storage_windows.go",
+      "sha256": "e5d5bd621288210469b4d886b742eadbb3a05214924d87e7d03a14b5c9c70278"
+    },
+    {
+      "path": "internal/keycustody/vault.go",
+      "sha256": "254cb354c8769b87d863542611c33f74f75b523e1eb11ad16022c0107cde7f8d"
+    },
+    {
+      "path": "internal/mcplocal/mcplocal.go",
+      "sha256": "03c58c0ee5da11debc5aea2a09588ef886c7ea68abdb0aca2d49b7c9af85dc70"
+    },
+    {
+      "path": "internal/oauthmcp/local.go",
+      "sha256": "293cbb2ff43859536faf945dc0c728b206e0b6cf1117081c3f1e5565486e3600"
+    },
+    {
+      "path": "internal/oauthmeta/metadata.go",
+      "sha256": "44baa05b9b35ad46a8af420efe6a08d3dd34948077c7d532f8ab05375d647677"
+    },
+    {
+      "path": "internal/opauth/grants.go",
+      "sha256": "fba0ee5b8518c3db521b2d2a3b2e62c8fbb217d2392250d3a0982f3ad90a7df5"
+    },
+    {
+      "path": "internal/opauth/store_bbolt.go",
+      "sha256": "a6b5f9b1daaa618aac955a57e012f5b90105fee96e07a5b4c8c1d7e47d75e4e7"
+    },
+    {
+      "path": "internal/opcontract/fingerprint.go",
+      "sha256": "352dd6047adee44cf88c4db9ad9e5e0359d1ee3c2a4670efe7ef990901ebd1d5"
+    },
+    {
+      "path": "internal/operationlog/operations.go",
+      "sha256": "f8d43d248156263b0cb877798b36034e8431bc89bc3f92366f954d5f2ce2125d"
+    },
+    {
+      "path": "internal/operationlog/store.go",
+      "sha256": "a16d76e17ac7f74f6c0a9951854deaf5aaaf181e3306318ab927b094e60c4906"
+    },
+    {
+      "path": "internal/ownerclient/client.go",
+      "sha256": "c8e1bf958bf6c27a7e19f8970c2babbd6193b69d526045ed67f16417f13a8cb6"
+    },
+    {
+      "path": "internal/ownerclient/enrollment.go",
+      "sha256": "a46013ededd2acefbad5e276c470962eeb6fe7281c55db48461c80f46ad2e822"
+    },
+    {
+      "path": "internal/ownerclient/files.go",
+      "sha256": "07c8f3dd8d9d9fac0737dfb6b798f47e299f21b6527088fe7ff29312ebf64256"
+    },
+    {
+      "path": "internal/ownerclient/files_other.go",
+      "sha256": "e1197ca29b3b34e1ad9b3c90cf66d832401e15aed62afc5a8bdf6f9cc7d1b2c2"
+    },
+    {
+      "path": "internal/ownerclient/files_windows.go",
+      "sha256": "2e2d886bd9795c888411c18dc073356a469659572bf73dd80491c80bd2521990"
+    },
+    {
+      "path": "internal/ownerclient/mcp.go",
+      "sha256": "816e462c14397568bea74c670261da945e98e8418440cc6917ab6a405f95cc74"
+    },
+    {
+      "path": "internal/ownerclient/request.go",
+      "sha256": "4fa9a274ceaa6849d9c74b05d51b547720b4075b2d5cd776796b55e7cfde4c2c"
+    },
+    {
+      "path": "internal/pairedlink/client.go",
+      "sha256": "f617038ca31d168211768747e26ef50b8c86eec50dcd6f7244aef8dc8eb558cc"
+    },
+    {
+      "path": "internal/pairedlink/durable.go",
+      "sha256": "fc1d70813a0faed28dfae21f1486c461740da0bcd4af8297d0767fbe5836d644"
+    },
+    {
+      "path": "internal/pairedlink/relay.go",
+      "sha256": "775b1a56b70725c8c5def689935c8e37d612a57c497e5459a0b4fbffc51e82a6"
+    },
+    {
+      "path": "internal/pairedlink/server.go",
+      "sha256": "1a45b74b9abccde09f79e47db64f352393a72b98c8bee3d3fd14bf294b0c76bc"
+    },
+    {
+      "path": "internal/pairedlink/synthetic_agent.go",
+      "sha256": "845bf279c33307bceb977d965e7b6388f60d947f34bd1d3e0564ed473b15b647"
+    },
+    {
+      "path": "internal/pairedlink/tls.go",
+      "sha256": "78e991e6447a8450ea704dd1ac4eb3dd5a2c095deccce594fb46413550e3e935"
+    },
+    {
+      "path": "internal/pairing/auth.go",
+      "sha256": "3e397284a819671fabf8cc82affeff0d1efedd8c4bc977f6be8d9d93373832fc"
+    },
+    {
+      "path": "internal/pairing/enroll.go",
+      "sha256": "561c8043a7f5454caf858aec1a325a76b9b1f3b13258c4b09ee36f51792f68e2"
+    },
+    {
+      "path": "internal/pairing/store.go",
+      "sha256": "745b7ea9be9ed2dbf76211d92b5409478d1b91fe1ada6b663a98f35d0ce58680"
+    },
+    {
+      "path": "internal/pairing/types.go",
+      "sha256": "b4ea7637adc86d3bf6ee8ac6b940384f93f560a110037f28954fb4674099a99f"
+    },
+    {
+      "path": "internal/resourceauth/http_guard.go",
+      "sha256": "b5b245049ce92c36cab3948f5d08be12736ed228ce092aaba5f476e8f2c77943"
+    },
+    {
+      "path": "internal/resourceauth/remote.go",
+      "sha256": "215d0fe368afa5ff1780b81381fef3dab6abf1b4641ebbf2cb0c2acfcd8ee53d"
+    },
+    {
+      "path": "internal/resourceauth/verifier.go",
+      "sha256": "7d9878eeb61d9497ea751ba09152f9a6d50c4e39f0620ebc88916bddcaff883b"
+    },
+    {
+      "path": "internal/runtimehost/config.go",
+      "sha256": "5ebdac72cdbd678eb831963c5efd0dcf4a64b5aa1dd9b27565dca571a6289310"
+    },
+    {
+      "path": "internal/runtimehost/device.go",
+      "sha256": "023c728b4372b2285da4e1351e53152c4ca551b275bf64b371535a8ead7adde9"
+    },
+    {
+      "path": "internal/runtimehost/directory_other.go",
+      "sha256": "0e1ee648e888be4c882f2a9095b244acf9de8e9bdf37037bb59d35d556ed7f37"
+    },
+    {
+      "path": "internal/runtimehost/directory_windows.go",
+      "sha256": "7a50b8b72fdce81a3ab7e1d52843d745acccf1eb42ac99fdc2aca8bc0a31fb4a"
+    },
+    {
+      "path": "internal/runtimehost/management.go",
+      "sha256": "a19667f795471b5c5636468e4425bce893d9fd32c58882a74656136991b8aaa3"
+    },
+    {
+      "path": "internal/runtimehost/provision.go",
+      "sha256": "1d0ee60afde8f210d4a6cd28aa7081f408372a95f97905ac24a3f023ed03613c"
+    },
+    {
+      "path": "internal/runtimehost/server.go",
+      "sha256": "0f5b74022485388e709a86eaa7c4e60b6751e3d648470a820aac6b5e082f8bf0"
+    },
+    {
+      "path": "internal/runtimehost/state.go",
+      "sha256": "6db9c7b7b61c7ec8b1d8c62de4f5d7438e2c86541ae316a19bc7e15014805903"
+    },
+    {
+      "path": "internal/statefile/custody.go",
+      "sha256": "46b6317c57fe3987e3d99df2fc721fda7baf225c58f125e5bff9476207c930b9"
+    },
+    {
+      "path": "internal/statefile/custody_other.go",
+      "sha256": "604f87ae865a8be557de8e9d7c149f14467fb2da5f97db1c0dc95db6b6c7385e"
+    },
+    {
+      "path": "internal/statefile/custody_windows.go",
+      "sha256": "1a0f956bdfa58974eb2738f990d652b6694d8ab337dd5276362525d929caba1b"
+    }
+  ]
+}

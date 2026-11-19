@@ -8,6 +8,7 @@
 package pairing
 
 import (
+	"crypto"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
@@ -131,16 +132,42 @@ func EnrollmentProof(private ed25519.PrivateKey, deviceSecret, challenge string)
 	if len(private) != ed25519.PrivateKeySize {
 		return nil, ErrDenied
 	}
+	return EnrollmentProofWithKey(private, deviceSecret, challenge)
+}
+
+func EnrollmentProofWithKey(key crypto.Signer, deviceSecret, challenge string) ([]byte, error) {
 	if len(deviceSecret) != 64 || len(challenge) != 64 {
 		return nil, ErrDenied
 	}
-	return ed25519.Sign(private, hashString(enrollmentDomain+deviceSecret+":"+challenge)), nil
+	return signProof(key, hashString(enrollmentDomain+deviceSecret+":"+challenge))
 }
 func ConnectionProof(private ed25519.PrivateKey, deviceID, challenge string) ([]byte, error) {
-	if len(private) != ed25519.PrivateKeySize || !validDeviceID(deviceID) || len(challenge) != 64 {
+	if len(private) != ed25519.PrivateKeySize {
 		return nil, ErrDenied
 	}
-	return ed25519.Sign(private, hashString(connectionDomain+deviceID+":"+challenge)), nil
+	return ConnectionProofWithKey(private, deviceID, challenge)
+}
+
+func ConnectionProofWithKey(key crypto.Signer, deviceID, challenge string) ([]byte, error) {
+	if !validDeviceID(deviceID) || len(challenge) != 64 {
+		return nil, ErrDenied
+	}
+	return signProof(key, hashString(connectionDomain+deviceID+":"+challenge))
+}
+
+func signProof(key crypto.Signer, message []byte) ([]byte, error) {
+	if key == nil {
+		return nil, ErrDenied
+	}
+	public, ok := key.Public().(ed25519.PublicKey)
+	if !ok || len(public) != ed25519.PublicKeySize {
+		return nil, ErrDenied
+	}
+	signature, err := key.Sign(rand.Reader, message, crypto.Hash(0))
+	if err != nil || len(signature) != ed25519.SignatureSize || !ed25519.Verify(public, message, signature) {
+		return nil, ErrDenied
+	}
+	return signature, nil
 }
 func validDeviceID(id string) bool {
 	return len(id) == 36 && strings.HasPrefix(id, "dev_") && validHex(id[4:])

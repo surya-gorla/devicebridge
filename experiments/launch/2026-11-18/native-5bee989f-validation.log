@@ -1,0 +1,68 @@
+?   	github.com/surya-gorla/devicebridge/cmd/bench-local	[no test files]
+ok  	github.com/surya-gorla/devicebridge/cmd/bench-sustained	4.611s
+?   	github.com/surya-gorla/devicebridge/cmd/broker-conformance	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/broker-go	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/demo-bridge	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/demo-client	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/demo-device	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/demo-owner	[no test files]
+?   	github.com/surya-gorla/devicebridge/cmd/device-agent	[no test files]
+ok  	github.com/surya-gorla/devicebridge/cmd/device-simulator	1.232s
+ok  	github.com/surya-gorla/devicebridge/cmd/devicectl	2.787s
+ok  	github.com/surya-gorla/devicebridge/cmd/gateway-go	1.262s
+ok  	github.com/surya-gorla/devicebridge/cmd/mcp-local-go	2.134s
+?   	github.com/surya-gorla/devicebridge/cmd/pairing-lab	[no test files]
+?   	github.com/surya-gorla/devicebridge/experiments/identity/oidc-provider/bridgeprobe	[no test files]
+ok  	github.com/surya-gorla/devicebridge/internal/agent	1.064s
+ok  	github.com/surya-gorla/devicebridge/internal/broker	2.358s
+ok  	github.com/surya-gorla/devicebridge/internal/demodevice	2.421s
+ok  	github.com/surya-gorla/devicebridge/internal/demoowner	2.242s
+ok  	github.com/surya-gorla/devicebridge/internal/demorpc	1.864s
+ok  	github.com/surya-gorla/devicebridge/internal/devicemcp	6.005s
+ok  	github.com/surya-gorla/devicebridge/internal/gateway	1.558s
+ok  	github.com/surya-gorla/devicebridge/internal/keycustody	1.561s
+ok  	github.com/surya-gorla/devicebridge/internal/mcplocal	2.696s
+ok  	github.com/surya-gorla/devicebridge/internal/oauthmcp	1.513s
+ok  	github.com/surya-gorla/devicebridge/internal/oauthmeta	1.667s
+ok  	github.com/surya-gorla/devicebridge/internal/opauth	2.860s
+ok  	github.com/surya-gorla/devicebridge/internal/opcontract	1.290s
+ok  	github.com/surya-gorla/devicebridge/internal/operationlog	3.102s
+ok  	github.com/surya-gorla/devicebridge/internal/pairedlink	13.996s
+ok  	github.com/surya-gorla/devicebridge/internal/pairing	6.878s
+ok  	github.com/surya-gorla/devicebridge/internal/resourceauth	4.519s
+python : test_bundle_bytes_ignore_windows_path_comparison 
+(test_candidate.BuildReproducibilityTests.test_bundle_bytes_ignore_windows_path_comparison) ... ok
+At line:25 char:1
++ python -W error::ResourceWarning -m unittest discover -s scripts/rele ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_bundle_byt...parison) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_source_archive_ignores_checkout_line_ending_settings 
+(test_candidate.BuildReproducibilityTests.test_source_archive_ignores_checkout_line_ending_settings) ... ok
+test_duplicate_json_and_unbounded_metadata_rejected 
+(test_candidate.CandidateTests.test_duplicate_json_and_unbounded_metadata_rejected) ... ok
+test_lock_and_capacity_fail_closed (test_candidate.CandidateTests.test_lock_and_capacity_fail_closed) ... ok
+test_loss_corruption_and_current_tamper_do_not_reset_history 
+(test_candidate.CandidateTests.test_loss_corruption_and_current_tamper_do_not_reset_history) ... ok
+test_paths_links_extra_files_and_wrong_architecture_are_denied 
+(test_candidate.CandidateTests.test_paths_links_extra_files_and_wrong_architecture_are_denied) ... ok
+test_private_upgrade_exact_rollback_and_high_water 
+(test_candidate.CandidateTests.test_private_upgrade_exact_rollback_and_high_water) ... ok
+test_rollback_cannot_authorize_unknown_old_bundle 
+(test_candidate.CandidateTests.test_rollback_cannot_authorize_unknown_old_bundle) ... ok
+test_signing_copy_reseal_never_claims_signed_or_allows_metadata_changes 
+(test_candidate.CandidateTests.test_signing_copy_reseal_never_claims_signed_or_allows_metadata_changes) ... ok
+test_tampered_binary_and_manifest_are_denied 
+(test_candidate.CandidateTests.test_tampered_binary_and_manifest_are_denied) ... ok
+test_unknown_signer_unsigned_and_no_timestamp_are_denied 
+(test_candidate.CandidateTests.test_unknown_signer_unsigned_and_no_timestamp_are_denied) ... ok
+test_verify_requires_out_of_band_pin_and_rejects_customer_release 
+(test_candidate.CandidateTests.test_verify_requires_out_of_band_pin_and_rejects_customer_release) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 27.956s
+
+OK
+{"archive_sha256": "639ee55d6037e0466b960e9122151017390bd915e061fda2af777a890aee09c9", "customer_release_authorized": false, "manifest_sha256": "90208ed664955930083c9934c1e5252c356d2c3c56f4ea71d8a61f7d9d0dba52", "source_commit": "5bee989f80b7145397d46f7527740ffe4d31f21f"}
+{"archive_sha256": "639ee55d6037e0466b960e9122151017390bd915e061fda2af777a890aee09c9", "customer_release_authorized": false, "manifest_sha256": "90208ed664955930083c9934c1e5252c356d2c3c56f4ea71d8a61f7d9d0dba52", "source_commit": "5bee989f80b7145397d46f7527740ffe4d31f21f"}

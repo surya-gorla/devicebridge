@@ -1,0 +1,11 @@
+{
+  "exit_code": 0,
+  "stderr": "",
+  "command": [
+    "govulncheck",
+    "-db=file:///<OFFLINE_PUBLIC_DATABASE>",
+    "-mode=convert",
+    "-show=verbose"
+  ],
+  "analysis_repeated": false
+}

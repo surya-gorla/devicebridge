@@ -113,12 +113,8 @@ func (b *AuthorizedWorkspace) operationWithAttempt(ctx context.Context, op, file
 		session.device.Owner != record.Owner {
 		return empty, ErrOffline
 	}
-	select {
-	case <-session.ready:
-	case <-session.done:
+	if !b.server.currentExecutor(b.deviceID, session) {
 		return empty, ErrOffline
-	case <-ctx.Done():
-		return empty, ctx.Err()
 	}
 	var requestID string
 	if attempt != nil {
@@ -150,11 +146,15 @@ func (b *AuthorizedWorkspace) operationWithAttempt(ctx context.Context, op, file
 	workCtx, cancel := context.WithTimeout(ctx, requestDeadline)
 	defer cancel()
 	// A previously verified principal may EXPIRE while its operation waits
-	// for session readiness or the device's serialized writer. The earlier
+	// for the device's serialized writer. The earlier
 	// check is insufficient: re-authorize under writeMu immediately before
 	// sending any computer request, not merely when the MCP call begins.
 	if err := session.writeMu.Acquire(workCtx, 1); err != nil {
 		return empty, err
+	}
+	if !b.server.currentExecutor(b.deviceID, session) {
+		session.writeMu.Release(1)
+		return empty, ErrOffline
 	}
 	current, checkErr := b.server.coordinator.DeviceForWorkspaceRead(b.principal, b.deviceID)
 	if checkErr != nil || current.ID != record.ID || current.Owner != record.Owner {
@@ -190,6 +190,10 @@ func (b *AuthorizedWorkspace) operationWithAttempt(ctx context.Context, op, file
 			session.writeMu.Release(1)
 			return empty, err
 		}
+		if !b.server.currentExecutor(b.deviceID, session) {
+			session.writeMu.Release(1)
+			return empty, ErrOffline
+		}
 	}
 	err = wsjson.Write(workCtx, session.conn, demorpc.Message{
 		Type: "request", DeviceID: b.deviceID, ID: requestID,
@@ -197,12 +201,23 @@ func (b *AuthorizedWorkspace) operationWithAttempt(ctx context.Context, op, file
 	})
 	session.writeMu.Release(1)
 	if err != nil {
+		// A canceled WebSocket write can close the socket after some or all
+		// request bytes reached the peer. Preserve the caller's cause without
+		// claiming the operation was not dispatched or making it retryable.
+		if contextErr := workCtx.Err(); contextErr != nil {
+			return empty, contextErr
+		}
 		return empty, ErrOffline
 	}
 	select {
 	case <-workCtx.Done():
 		return empty, workCtx.Err()
 	case <-session.done:
+		// Cancellation and transport shutdown can become ready together.
+		// Selecting shutdown must not erase an already canceled context.
+		if contextErr := workCtx.Err(); contextErr != nil {
+			return empty, contextErr
+		}
 		return empty, ErrOffline
 	case result := <-reply:
 		if result.Type != "result" || result.ID != requestID ||
@@ -214,6 +229,9 @@ func (b *AuthorizedWorkspace) operationWithAttempt(ctx context.Context, op, file
 		if result.Error != "" {
 			// Do not expose arbitrary device-provided exception contents.
 			return empty, ErrDeviceRejected
+		}
+		if !b.server.currentExecutor(b.deviceID, session) {
+			return empty, ErrOffline
 		}
 		// Never return a device result after the original verified account
 		// principal expires or loses device membership. This cannot undo a
