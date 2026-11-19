@@ -24,6 +24,108 @@ c = importlib.util.module_from_spec(_spec)
 exec(compile(Path(c.__file__).read_bytes(), c.__file__, 'exec'), c.__dict__)
 
 
+GO_PACKAGE = 'github.com/surya-gorla/devicebridge'
+REQUIRED_NATIVE_GO_TESTS = (
+    (GO_PACKAGE + '/cmd/devicectl', 'TestWindowsRetainedRequestApprovalAndFileProtection'),
+    (GO_PACKAGE + '/internal/runtimehost', 'TestRetainedRequestThroughAuthenticatedRuntime'),
+    (GO_PACKAGE + '/internal/runtimehost', 'TestRetainedRequestDisconnectRecoveryKeepsUnknownWithoutReplay'),
+    (GO_PACKAGE + '/internal/runtimehost', 'TestPrivateRuntimeTunnelResourceContract'),
+)
+GO_ACTIONS = {'start', 'run', 'pause', 'cont', 'pass', 'bench', 'fail', 'output', 'skip', 'attr', 'artifacts'}
+GO_TERMINAL = {'pass', 'fail', 'skip'}
+
+
+def go_test_summary(data):
+    """Keep bounded public package/top-level test identities and action counts.
+
+    Output, attributes, artifact paths and dynamic subtest labels never enter
+    the receipt. This consumes go test -json, not text scraped from test logs.
+    """
+    c.require(isinstance(data, bytes) and 0 < len(data) <= 8 << 20 and data.endswith(b'\n'),
+              'native Go JSON stream unavailable or exceeds bound')
+    packages, tests = {}, {}
+    subtests = {action: 0 for action in ('run', 'pass', 'fail', 'skip')}
+    builds = {'build-output': 0, 'build-fail': 0}
+    fields = {'Time', 'Action', 'Package', 'Test', 'Elapsed', 'Output', 'OutputType',
+              'FailedBuild', 'Key', 'Value', 'Path', 'ImportPath'}
+    lines = data.splitlines()
+    c.require(len(lines) <= 100000, 'native Go JSON event count exceeds bound')
+    for line in lines:
+        try:
+            event = c.decode(line)
+        except (RecursionError, OverflowError):
+            raise c.CandidateError('invalid native Go JSON structure') from None
+        c.require(isinstance(event, dict) and set(event) <= fields, 'invalid native Go JSON event')
+        for key in fields - {'Elapsed'}:
+            c.require(key not in event or isinstance(event[key], str), 'invalid native Go JSON field')
+        if 'Elapsed' in event:
+            value = event['Elapsed']
+            c.require(type(value) in (int, float) and 0 <= value <= 600,
+                      'invalid native Go JSON elapsed value')
+        action = event.get('Action')
+        if action in builds:
+            c.require('Package' not in event and 'Test' not in event and
+                      0 < len(event.get('ImportPath', '')) <= 512, 'invalid native Go build event')
+            builds[action] += 1
+            continue
+        c.require(action in GO_ACTIONS, 'invalid native Go JSON action')
+        package = event.get('Package', '')
+        c.require(len(package) <= 240 and re.fullmatch(re.escape(GO_PACKAGE) + r'(?:/[A-Za-z0-9_-]+)*', package),
+                  'invalid native Go package identity')
+        if action == 'start':
+            c.require(package not in packages and 'Test' not in event and len(packages) < 256,
+                      'invalid native Go package start')
+            packages[package] = {'package': package, 'actions': {'start': 1}}
+            continue
+        c.require(package in packages, 'native Go package did not start')
+        record = packages[package]
+        c.require(not any(record['actions'].get(key, 0) for key in GO_TERMINAL),
+                  'native Go package already finished')
+        name = event.get('Test')
+        if name is not None:
+            c.require(0 < len(name) <= 4096 and all(ord(char) >= 32 and ord(char) != 127 for char in name),
+                      'invalid native Go test identity')
+            top = name.split('/', 1)[0]
+            c.require(re.fullmatch(r'(?:Test|Example|Fuzz|Benchmark)[A-Za-z0-9_]{0,191}', top),
+                      'invalid native Go top-level test identity')
+            if '/' in name:
+                c.require((package, top) in tests, 'native Go subtest has no parent')
+                if action in subtests:
+                    subtests[action] += 1
+                continue
+            key = (package, name)
+            if action == 'run':
+                c.require(key not in tests and len(tests) < 4096, 'invalid native Go test start')
+                tests[key] = {'package': package, 'test': name, 'actions': {'run': 1}}
+                continue
+            c.require(key in tests, 'native Go test did not run')
+            record = tests[key]
+            if action != 'output':
+                c.require(not any(record['actions'].get(key, 0) for key in GO_TERMINAL),
+                          'native Go test already finished')
+        else:
+            c.require(action in GO_TERMINAL | {'output'}, 'invalid native Go package action')
+        record['actions'][action] = record['actions'].get(action, 0) + 1
+    c.require(packages and all(sum(item['actions'].get(key, 0) for key in GO_TERMINAL) == 1
+                              for item in [*packages.values(), *tests.values()]),
+              'native Go JSON stream is incomplete')
+    counts = {action: sum(item['actions'].get(action, 0) for item in tests.values())
+              for action in ('run', 'pass', 'fail', 'skip')}
+    required = [{'package': package, 'test': name,
+                 'actions': dict(tests.get((package, name), {}).get('actions', {}))}
+                for package, name in REQUIRED_NATIVE_GO_TESTS]
+    passed = all(item['actions'].get('run') == 1 and item['actions'].get('pass') == 1 and
+                 not any(item['actions'].get(key, 0) for key in ('fail', 'skip')) for item in required)
+    passed = passed and all(packages[package]['actions'].get('pass') == 1
+                            for package, _ in REQUIRED_NATIVE_GO_TESTS if package in packages)
+    passed = passed and not counts['fail'] and not subtests['fail'] and not builds['build-fail']
+    passed = passed and all(not item['actions'].get('fail', 0) for item in packages.values())
+    return {'schema': 1, 'events': len(lines), 'packages': [packages[key] for key in sorted(packages)],
+            'tests': [tests[key] for key in sorted(tests)], 'test_counts': counts,
+            'subtest_counts': subtests, 'build_actions': builds,
+            'required_tests': required, 'required_tests_passed': passed}
+
+
 class CheckFailure(c.CandidateError):
     def __init__(self, result, reason):
         super().__init__(reason)
@@ -100,6 +202,18 @@ def run(repo, revision, output, go):
                               status='passed' if completed.returncode == 0 else 'failed')
                 # Never forward raw tool output: errors may contain local paths.
                 c.require(len(completed.stdout) + len(completed.stderr) <= 8 << 20, 'local check output exceeds bound')
+                if name == 'native-go-tests':
+                    try:
+                        summary = go_test_summary(completed.stdout)
+                    except c.CandidateError:
+                        record.update(status='failed', go_test_metadata_valid=False)
+                        if completed.returncode == 0:
+                            raise
+                    else:
+                        record.update(go_test_metadata_valid=True, go_tests=summary)
+                        if not summary['required_tests_passed']:
+                            record['status'] = 'failed'
+                            c.require(completed.returncode != 0, 'required native Go tests did not execute and pass')
                 c.require(completed.returncode == 0, 'local native check failed or was blocked')
                 if name == 'release-tests':
                     text = completed.stderr.decode('utf-8', errors='replace')
@@ -114,7 +228,7 @@ def run(repo, revision, output, go):
                       'native host or Go version differs from candidate pin')
             output.mkdir(mode=0o700); owned_output = output
             execute('go-mod-verify', [go, 'mod', 'verify'], 60)
-            execute('native-go-tests', [go, 'test', '-count=1', '-timeout=120s', './...'])
+            execute('native-go-tests', [go, 'test', '-json', '-count=1', '-timeout=120s', './...'])
             execute('native-go-vet', [go, 'vet', './...'])
             execute('release-tests', [sys.executable, '-I', '-W', 'error::ResourceWarning', '-m',
                 'unittest', 'discover', '-s', 'scripts/release', '-p', 'test_*.py', '-v'])

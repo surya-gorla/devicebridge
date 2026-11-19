@@ -1,6 +1,6 @@
 # DeviceBridge — current handoff
 
-**Updated:** 18 November 2026, Asia/Kolkata, after the founder's Autonomous Execution Amendment. **Execution rule:** continue the highest-value unblocked engineering/research task; active customer engagement, sales and payments are excluded. Technical release readiness and commercial claims remain separate from component progress.
+**Updated:** 19 November 2026, Asia/Calcutta, for the founder's Decide, Validate, Then Build v2 execution. **Execution rule:** continue the highest-value unblocked engineering/research task; active customer engagement, sales and payments are excluded. Technical release readiness and commercial claims remain separate from component progress.
 
 ## Start here
 
@@ -9,6 +9,16 @@ Read [founder intent and full responsibilities](../product/FOUNDER_INTENT.md), l
 The CEO/CTO/CFO, competitor/source-reuse, security, distributed-systems, performance, QA, release, platform/licensing and skeptical-review responsibilities remain active. The DeviceBridge-native income objective, open permission/language choices and post-initial-release GUI timing remain intact. Current read/list behavior is a milestone, not the permanent product. No Mac access or OS-security weakening is permitted.
 
 Commercial questions now belong in [DEFERRED_COMMERCIAL_REVIEW.md](../commercial/DEFERRED_COMMERCIAL_REVIEW.md). Its eight-field records preserve dated research, alternatives, economics and reversal criteria. No customer interview, buyer reply or payment is a prerequisite for independently executable engineering. The old [FIRST_PAYMENT.md](../commercial/FIRST_PAYMENT.md) is historical research; its action packet, scripts and payment/discovery schedules are superseded.
+
+## Current v2 decision and continuation
+
+The [provisional first-release decision](../product/FIRST_RELEASE_DECISION_V1_2026-11-19.md) selects a reusable approved project-evidence handoff, with a narrow remote job workflow as a conditional fallback. The [retained-request guide](../runtime/RETAINED_REQUEST_WORKFLOW.md) documents the implemented prepare → separate owner approval → submit → status journey. The [19 November validation record](../release/RETAINED_REQUEST_VALIDATION_2026-11-19.md) and its machine-readable receipt are authoritative for this run's exact source, artifacts, executed checks, corrected failures and pending gates. [The native acceptance contract](RETAINED_REQUEST_ACCEPTANCE_2026-11-19.md) supplies the bounded source-bound commands and expected positive/negative results.
+
+The current private profile is not an implemented remote ChatGPT integration. The tunnel-contract experiment preserved its exact resource/audience and forwarding checks; real provider/account policy, separate approval delivery, changed-source Windows execution and signing remain acceptance gates. The previous source-transfer rejection has not been bypassed and the Mac remains unavailable. Read issue #62 before selecting the next task; no separate queue is created here.
+
+Scratch content from the previous execution was absent. This run restored all 467 source blobs with Git-object checks through the authorized GitHub connector; ordinary authenticated clone was unavailable. Consequential source and evidence are preserved in the existing aggregate draft PR #61. There is no verified indefinite background worker.
+
+The sections below retain **18 November historical observations**. Their source pins, native passes and missing-component descriptions must not be treated as current results or used to overwrite the v2 receipt.
 
 ## Published repository snapshot and persistence
 

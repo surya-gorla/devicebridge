@@ -27,6 +27,92 @@ def pe():
     return bytes(body)
 
 
+NATIVE_REQUIRED_CASES = (
+    ('github.com/surya-gorla/devicebridge/cmd/devicectl', 'TestWindowsRetainedRequestApprovalAndFileProtection'),
+    ('github.com/surya-gorla/devicebridge/internal/runtimehost', 'TestRetainedRequestThroughAuthenticatedRuntime'),
+    ('github.com/surya-gorla/devicebridge/internal/runtimehost', 'TestRetainedRequestDisconnectRecoveryKeepsUnknownWithoutReplay'),
+    ('github.com/surya-gorla/devicebridge/internal/runtimehost', 'TestPrivateRuntimeTunnelResourceContract'),
+)
+
+
+def native_go_json(overrides=None):
+    """Synthetic Go events; never an observation of native test execution."""
+    overrides = overrides or {}
+    events = []
+    for package in sorted({package for package, _ in NATIVE_REQUIRED_CASES}):
+        events.append({'Action': 'start', 'Package': package})
+        found = False
+        for key in NATIVE_REQUIRED_CASES:
+            if key[0] != package or overrides.get(key, 'pass') is None:
+                continue
+            found = True
+            name = key[1]
+            def event(action, **extra):
+                events.append({'Action': action, 'Package': package, 'Test': name, **extra})
+            event('run')
+            event('output', Output='PRIVATE_DIAGNOSTIC C:\\Users\\PRIVATE_OWNER\\secret.txt')
+            event('attr', Key='PRIVATE_KEY', Value='PRIVATE_VALUE')
+            event('artifacts', Path='C:\\Users\\PRIVATE_OWNER\\artifact')
+            subtest = name + '/PRIVATE_DYNAMIC_LABEL'
+            events.append({'Action': 'run', 'Package': package, 'Test': subtest})
+            events.append({'Action': 'pass', 'Package': package, 'Test': subtest})
+            event(overrides.get(key, 'pass'))
+        events.append({'Action': 'pass' if found else 'skip', 'Package': package})
+    return b''.join(c.canonical(event) for event in events)
+
+
+class NativeGoMetadataTests(unittest.TestCase):
+    def test_required_native_metadata_records_execution_and_pass_without_output(self):
+        self.assertEqual(check.REQUIRED_NATIVE_GO_TESTS, NATIVE_REQUIRED_CASES)
+        summary = check.go_test_summary(native_go_json())
+        self.assertTrue(summary['required_tests_passed'])
+        self.assertEqual(summary['test_counts'], {'run': 4, 'pass': 4, 'fail': 0, 'skip': 0})
+        self.assertEqual(summary['subtest_counts'], {'run': 4, 'pass': 4, 'fail': 0, 'skip': 0})
+        self.assertEqual(len(summary['packages']), 2)
+        self.assertEqual({(item['package'], item['test']) for item in summary['required_tests']}, set(NATIVE_REQUIRED_CASES))
+        serialized = json.dumps(summary)
+        for private in ['PRIVATE_', 'Users', 'Output', 'Path', 'Value']:
+            self.assertNotIn(private, serialized)
+        for item in summary['tests']:
+            self.assertEqual(set(item), {'package', 'test', 'actions'})
+            self.assertEqual(item['actions']['run'], 1)
+            self.assertEqual(item['actions']['pass'], 1)
+
+    def test_missing_skipped_failed_and_no_tests_are_not_native_acceptance(self):
+        first = NATIVE_REQUIRED_CASES[0]
+        cases = [{first: None}, {first: 'skip'}, {first: 'fail'}, {key: None for key in NATIVE_REQUIRED_CASES}]
+        for overrides in cases:
+            with self.subTest(overrides=overrides):
+                summary = check.go_test_summary(native_go_json(overrides))
+                self.assertFalse(summary['required_tests_passed'])
+        skipped = check.go_test_summary(native_go_json({first: 'skip'}))
+        self.assertEqual(skipped['test_counts']['skip'], 1)
+        failed = check.go_test_summary(native_go_json({first: 'fail'}))
+        self.assertEqual(failed['test_counts']['fail'], 1)
+        events = [json.loads(line) for line in native_go_json().splitlines()]
+        for event in events:
+            if 'Test' not in event and event['Action'] == 'pass':
+                event['Action'] = 'skip'
+        self.assertFalse(check.go_test_summary(b''.join(c.canonical(event) for event in events))['required_tests_passed'])
+
+    def test_malformed_incomplete_or_unsafe_go_metadata_is_denied(self):
+        package, name = NATIVE_REQUIRED_CASES[0]
+        prefix = c.canonical({'Action': 'start', 'Package': package})
+        cases = [b'PRIVATE_DIAGNOSTIC\n', b'[]\n', native_go_json().rstrip(b'\n'),
+                 b'{"Action":"start","Action":"pass"}\n',
+                 c.canonical({'Action': 'start', 'Package': 'C:\\Users\\PRIVATE_OWNER'}),
+                 prefix + c.canonical({'Action': 'pass', 'Package': package, 'Test': name}),
+                 prefix + c.canonical({'Action': 'run', 'Package': package, 'Test': 'PRIVATE_TEST'}),
+                 prefix + c.canonical({'Action': 'output', 'Package': package, 'Output': {'secret': 'PRIVATE'}}),
+                 prefix + c.canonical({'Action': 'output', 'Package': package, 'PrivatePath': 'PRIVATE'}),
+                 prefix + c.canonical({'Action': 'pass', 'Package': package, 'Elapsed': float('nan')}),
+                 prefix + c.canonical({'Action': 'output', 'Package': package, 'Output': 'x' * 65536}),
+                 b'{"Output":' + b'[' * 2000 + b']' * 2000 + b'}\n']
+        for index, stream in enumerate(cases):
+            with self.subTest(case=index), self.assertRaises(check.c.CandidateError):
+                check.go_test_summary(stream)
+
+
 class CandidateTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='devicebridge-release-test-')
@@ -688,7 +774,7 @@ class BuildReproducibilityTests(unittest.TestCase):
                     c.source_snapshot(self.repo, commit, output)
             self.assertFalse(output.exists())
 
-    def test_local_ci_failure_receipt_keeps_phase_exit_or_timeout_without_logs(self):
+    def native_check_source(self):
         for name in ['candidate.py', 'check_private_release.py']:
             c.put(self.repo, 'scripts/release/' + name, Path(c.__file__).with_name(name).read_bytes())
         c.put(self.repo, 'scripts/release/candidate.json', self.config.read_bytes())
@@ -696,6 +782,49 @@ class BuildReproducibilityTests(unittest.TestCase):
         self.git('-c', 'user.name=Release fixture', '-c', 'user.email=fixture@example.invalid',
                  '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Synthetic native-check metadata fixture')
         self.commit = self.git('rev-parse', 'HEAD').decode().strip()
+
+    def test_local_ci_go_json_gate_requires_named_passes_and_redacts_receipt(self):
+        self.native_check_source()
+        real_run = subprocess.run
+        cases = [('valid', native_go_json(), True),
+                 ('missing', native_go_json({NATIVE_REQUIRED_CASES[0]: None}), False),
+                 ('skipped', native_go_json({NATIVE_REQUIRED_CASES[0]: 'skip'}), False),
+                 ('no-tests', native_go_json({key: None for key in NATIVE_REQUIRED_CASES}), False),
+                 ('malformed', b'PRIVATE_DIAGNOSTIC\n', False)]
+        for label, stream, accepted in cases:
+            def guarded_run(args, **kwargs):
+                if args[0] != 'synthetic-go': return real_run(args, **kwargs)
+                if args[1] == 'env':
+                    return subprocess.CompletedProcess(args, 0, json.dumps({'GOVERSION': 'go1.27.4',
+                        'GOHOSTOS': 'windows', 'GOHOSTARCH': 'amd64'}).encode(), b'')
+                if args[1:3] == ['mod', 'verify']: return subprocess.CompletedProcess(args, 0, b'', b'')
+                if args[1] == 'test':
+                    self.assertIn('-json', args)
+                    return subprocess.CompletedProcess(args, 0, stream, b'PRIVATE_STDERR')
+                # A later deliberate failure proves the valid test gate passed;
+                # no real vet, build, candidate launch or Windows operation runs.
+                self.assertTrue(accepted)
+                self.assertEqual(args[1], 'vet')
+                return subprocess.CompletedProcess(args, 9, b'PRIVATE_DIAGNOSTIC', b'')
+            output = self.root / ('metadata-' + label)
+            with self.subTest(case=label), mock.patch.object(check.sys, 'platform', 'win32'), \
+                    mock.patch.object(subprocess, 'run', side_effect=guarded_run):
+                with self.assertRaises(check.CheckFailure) as caught:
+                    check.run(self.repo, self.commit, output, 'synthetic-go')
+            result = caught.exception.result
+            self.assertEqual(result['failed_phase'], 'native-go-vet' if accepted else 'native-go-tests')
+            record = next(item for item in result['checks'] if item['check'] == 'native-go-tests')
+            self.assertEqual(record['status'], 'passed' if accepted else 'failed')
+            if label != 'malformed':
+                self.assertEqual(record['go_tests']['required_tests_passed'], accepted)
+            else:
+                self.assertFalse(record['go_test_metadata_valid'])
+            for private in ['PRIVATE_', 'Users', 'Output', 'Path']:
+                self.assertNotIn(private, json.dumps(result))
+            self.assertEqual(c.decode((output / 'CHECK-RESULT.json').read_bytes()), result)
+
+    def test_local_ci_failure_receipt_keeps_phase_exit_or_timeout_without_logs(self):
+        self.native_check_source()
         real_run = subprocess.run
         for timeout in [False, True]:
             def guarded_run(args, **kwargs):

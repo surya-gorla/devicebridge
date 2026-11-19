@@ -50,6 +50,15 @@ The native Go suite must include and pass the new
 key, file, path, state and runtime suites. A cross-compiled test executable or
 "no tests to run" does not satisfy these requirements.
 
+The runner now parses the actual `go test -json` stream and retains bounded
+package/top-level-test names and action counts. It requires an executed PASS for
+each of those four named tests and their packages. A missing, skipped or failed
+required test, malformed/incomplete stream or nonzero command fails the gate.
+Raw test output, artifact paths, attribute values and dynamic subtest labels are
+discarded. The receipt itself therefore supplies checkable native test identities
+without forwarding potentially private diagnostic output. Portable parser tests
+are preparation evidence only; they do not manufacture a native PASS.
+
 | Test ID | Required positive result | Required negative result | Consequence of failure |
 | --- | --- | --- | --- |
 | native-request-custody | Protected request round trip and actual owner-purpose signing succeed | Existing file, wrong key/purpose/root and hard-link request cannot produce approval | Block native request acceptance; fix portable/native implementation in the principal stream |

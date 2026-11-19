@@ -201,12 +201,23 @@ func (b *AuthorizedWorkspace) operationWithAttempt(ctx context.Context, op, file
 	})
 	session.writeMu.Release(1)
 	if err != nil {
+		// A canceled WebSocket write can close the socket after some or all
+		// request bytes reached the peer. Preserve the caller's cause without
+		// claiming the operation was not dispatched or making it retryable.
+		if contextErr := workCtx.Err(); contextErr != nil {
+			return empty, contextErr
+		}
 		return empty, ErrOffline
 	}
 	select {
 	case <-workCtx.Done():
 		return empty, workCtx.Err()
 	case <-session.done:
+		// Cancellation and transport shutdown can become ready together.
+		// Selecting shutdown must not erase an already canceled context.
+		if contextErr := workCtx.Err(); contextErr != nil {
+			return empty, contextErr
+		}
 		return empty, ErrOffline
 	case result := <-reply:
 		if result.Type != "result" || result.ID != requestID ||
