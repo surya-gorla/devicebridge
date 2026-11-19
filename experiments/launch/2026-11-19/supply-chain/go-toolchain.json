@@ -1,0 +1,10 @@
+{
+  "observed_at": "2026-11-19T00:24:33.482140+00:00",
+  "metadata_url": "https://go.dev/dl/?mode=json",
+  "download_url": "https://dl.google.com/go/go1.27.4.linux-amd64.tar.gz",
+  "sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
+  "size": 70680823,
+  "version": "go version go1.27.4 linux/amd64",
+  "isolated": true,
+  "verification_before_extraction": true
+}

@@ -2,6 +2,8 @@
 
 **Updated:** 18 November 2026, Asia/Kolkata. This records the founder's **ASTRA — DeviceBridge Master Mandate** together with the **Autonomous Execution Amendment & Continuation Order** of the same date. The amendment preserves the original mission and responsibilities; it changes active commercial work, engineering continuation, stale environment assumptions and handoff behavior. It does not authorize a product pivot or weakened security.
 
+**19 November 2026 — Decision-to-Delivery v2 amendment:** preserve the responsibilities and restrictions below while comparing product/development alternatives, running six bounded challenges, locking a provisional outcome and proceeding with justified reversible implementation in the same execution. The [first-release decision v1](FIRST_RELEASE_DECISION_V1_2026-11-19.md) selects approved project-evidence handoff for investigation and implementation, with native/real-client/commercial acceptance pending; it establishes no permanent read-only limit, broader privileges, public deployment or payment authority. [Deferred commercial review](../commercial/DEFERRED_COMMERCIAL_REVIEW.md) remains canonical for human-only commercial decisions; issue #62 remains the sole engineering queue.
+
 ## CONFIRMED product intent
 
 - Develop DeviceBridge into a differentiated, secure, reliable, maintainable and economically viable remote-computer capability for compatible AI assistants. DeviceBridge-specific income remains the business objective; unrelated freelancing, agency work or an easier unrelated product is not a substitute.

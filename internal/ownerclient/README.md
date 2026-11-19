@@ -121,3 +121,11 @@ The protocol suite uses real local TLS, the existing live-introspection verifier
 Negative checks include untrusted/mutated roots, alternate endpoints, ambient transports/proxies, redirects, ambiguous/oversized responses, invalid tokens, cancellation, consent mismatch, wrong account/key/pin, expired enrollment, lost finish reconciliation, missing operation IDs, changed/expired grant scope, lost operation responses without retry, fresh scope/token revocation, metadata-only status, failed protected output, unavailable existing vaults and unsupported non-Windows protected file I/O.
 
 An independent bounded source review found no material forwarding, retry, consent, pin-binding or output-disclosure objection. An early test-fixture cleanup wait was corrected; protocol testing also exposed and corrected the Begin/Inspect expiry precision mismatch described above. No new native Windows execution, real human login/MFA policy, public exposure or signed-release acceptance is claimed by these results.
+## Retained request workflow — 19 November 2026
+
+Use the [retained-request guide](../../docs/runtime/RETAINED_REQUEST_WORKFLOW.md)
+for the new `prepare`, `approve-request`, `submit-request` and `status-request`
+forms. They preserve a request before approval, reuse the original authority
+checks and never treat the unsigned request file as permission. The older
+explicit-flag commands below remain supported. Current acceptance and source
+pins are recorded through [issue #62](https://github.com/surya-gorla/devicebridge/issues/62).

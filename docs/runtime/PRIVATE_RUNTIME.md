@@ -168,3 +168,9 @@ Keep broker databases, device replay/revocation state, key vaults and trusted pr
 All four runtime provisioning/start entrypoints require private custody for `pairing.db`, `operations.db` and `permissions.db`. Windows creates those files with an explicit protected current-user DACL and retains their read/write handles and private parents. Each guarded transaction validates ownership, protection and link count before and after use. An observed failure stays latched even if metadata is restored; a failed post-check does not prove that no transaction committed. Startup never repairs permissions or recreates missing history. The compatibility defaults of older isolated lab constructors do not qualify them for this runtime. [ADR-0021](../adr/0021-private-authority-database-custody.md) records the reproduced hard-link defect, correction and remaining native verification limits.
 
 The journal is configured for 1–1,024 records and fails closed at capacity. It is not an unbounded production usage ledger, retention service or exactly-once effects guarantee. File contents are not stored in it. State migration, retention, production identity policy, actual AI-client linking, signed installation and authorized public deployment remain distinct acceptance work. Fixture-provider tests, portable ephemeral-key controls and Windows cross-compilation must be labeled separately from executed native protected-key tests.
+## Retained-request continuation — 19 November 2026
+
+The [retained-request workflow](RETAINED_REQUEST_WORKFLOW.md) adds preparation,
+explicit approval, submission and recovery from one protected request file.
+Its [provisional product decision](../product/FIRST_RELEASE_DECISION_V1_2026-11-19.md)
+does not expand the private trust boundary or establish real-client/native acceptance.

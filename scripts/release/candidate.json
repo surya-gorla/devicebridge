@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": "0.0.3",
-  "sequence": 3,
+  "version": "0.0.4",
+  "sequence": 4,
   "go_version": "go1.27.4",
   "goarch": "amd64",
   "binaries": [

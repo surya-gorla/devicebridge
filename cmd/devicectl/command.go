@@ -201,10 +201,13 @@ func checkedFixture(directory string, expected opauth.Identity) (string, error) 
 func (a *application) run(args []string) error {
 	if len(args) == 0 || (len(args) == 1 && (args[0] == "help" || args[0] == "--help")) ||
 		(len(args) == 2 && args[1] == "--help") {
-		_, err := io.WriteString(a.out, usage)
+		_, err := io.WriteString(a.out, usage+requestUsage)
 		return err
 	}
 	command := args[0]
+	if requestCommand(command) {
+		return a.runRequest(command, args[1:])
+	}
 	if networkCommand(command) {
 		return a.runNetwork(command, args[1:])
 	}

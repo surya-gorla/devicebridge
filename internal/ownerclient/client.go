@@ -59,11 +59,11 @@ type Client struct {
 	now              func() time.Time
 }
 
-func New(cfg Config) (*Client, error) {
-	u, err := url.Parse(cfg.ResourceID)
-	if err != nil || len(cfg.ResourceID) > 512 || u.Scheme != "https" || u.Path != "/mcp" ||
+func parseResource(resource string) (*url.URL, error) {
+	u, err := url.Parse(resource)
+	if err != nil || len(resource) > 512 || u.Scheme != "https" || u.Path != "/mcp" ||
 		u.User != nil || u.Opaque != "" || u.RawPath != "" || u.RawQuery != "" || u.ForceQuery ||
-		u.Fragment != "" || u.RawFragment != "" || u.String() != cfg.ResourceID || cfg.Roots == nil {
+		u.Fragment != "" || u.RawFragment != "" || u.String() != resource {
 		return nil, ErrConfig
 	}
 	host, port, err := net.SplitHostPort(u.Host)
@@ -71,6 +71,14 @@ func New(cfg Config) (*Client, error) {
 	number, portErr := strconv.Atoi(port)
 	if err != nil || ipErr != nil || !ip.IsLoopback() || ip.Is4In6() || ip.Zone() != "" || ip.String() != host ||
 		portErr != nil || number < 1 || number > 65535 || strconv.Itoa(number) != port || net.JoinHostPort(host, port) != u.Host {
+		return nil, ErrConfig
+	}
+	return u, nil
+}
+
+func New(cfg Config) (*Client, error) {
+	u, err := parseResource(cfg.ResourceID)
+	if err != nil || cfg.Roots == nil {
 		return nil, ErrConfig
 	}
 	transport := &http.Transport{

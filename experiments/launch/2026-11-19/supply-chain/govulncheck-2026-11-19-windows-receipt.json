@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "command": [
+    "govulncheck",
+    "-json",
+    "-mode=source",
+    "-scan=symbol",
+    "-db=https://vuln.go.dev",
+    "./..."
+  ],
+  "cwd": "repository root",
+  "head": "f7c9495230093cbb305abc5ad3917ff16331ccef",
+  "source_sha256": "82fa74332b9e9b462e8cb7990023c05621ab48d75130a6ab0ceb07a08ada7392",
+  "source_file_count": 82,
+  "source_unchanged_during_scan": true,
+  "complete_source_path_set_unchanged": true,
+  "source_after_sha256": "82fa74332b9e9b462e8cb7990023c05621ab48d75130a6ab0ceb07a08ada7392",
+  "same_source_as_linux_scan": true,
+  "source_inventory": "production-sources.json",
+  "scanner_module": "golang.org/x/vuln",
+  "scanner_version": "v1.10.0",
+  "scanner_binary_sha256": "6ab19074d86f9b88873d50150c49f1174a38f741e27dfeed0acdc10588631d5f",
+  "database_mode": "live HTTPS https://vuln.go.dev; no offline DB or replacement proxy",
+  "environment": {
+    "GOOS": "windows",
+    "GOARCH": "amd64",
+    "CGO_ENABLED": "0",
+    "GOMAXPROCS": "2",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local"
+  },
+  "started_at": "2026-11-19T00:36:14.226579+00:00",
+  "completed_at": "2026-11-19T00:36:32.526505+00:00",
+  "timeout_seconds": 120,
+  "timed_out": false,
+  "exit_code": 0,
+  "json_parse_error": null,
+  "configuration": [
+    {
+      "protocol_version": "v1.0.0",
+      "scanner_name": "govulncheck",
+      "scanner_version": "v1.10.0",
+      "db": "https://vuln.go.dev",
+      "db_last_modified": "2026-11-11T02:51:11Z",
+      "go_version": "go1.27.4",
+      "scan_level": "symbol",
+      "scan_mode": "source"
+    }
+  ],
+  "finding_count": 0,
+  "findings": [],
+  "output_message_counts": {
+    "config": 1,
+    "SBOM": 1,
+    "progress": 2,
+    "osv": 198
+  },
+  "progress": [
+    {
+      "message": "Fetching vulnerabilities from the database..."
+    },
+    {
+      "message": "Checking the code against the vulnerabilities..."
+    }
+  ],
+  "output_sha256": "4aba1a68c9bc235de05247c419d26e0c861e2057664de4099b65990bf4f49140",
+  "boundary": "Windows amd64 source analysis performed by a Linux process; no Windows binary or native operation executed",
+  "source_binding_note": "Scan covers listed production-file hashes; base HEAD predates uncommitted implementation. Final validation receipt maps them to frozen commit.",
+  "stderr_empty": true,
+  "summary_output": "govulncheck-windows-summary.json",
+  "raw_output_note": "Raw scanner JSON remains an intermediate; its SHA-256 is retained in output_sha256. Condensed output preserves configuration/SBOM/findings and all OSV IDs without copying public database bodies."
+}
